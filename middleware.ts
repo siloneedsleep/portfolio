@@ -13,6 +13,7 @@ const MOONYS_PUBLIC_PATHS = new Set([
   "/api/auth/discord/login",
   "/api/auth/discord/callback",
   "/api/health",
+  "/api/leaderboard",
 ]);
 const VALID_ROLES = new Set([
   "owner",
