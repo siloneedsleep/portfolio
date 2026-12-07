@@ -3,6 +3,9 @@ import { verifyOAuthStateToken } from "@/lib/moonys/auth";
 import {
   getSessionSecret,
   loginWithDiscordIdentity,
+  MOONYS_SESSION_COOKIE,
+  MOONYS_SESSION_DURATION,
+  sessionCookieOptions,
 } from "@/lib/moonys/dashboard-auth";
 import {
   exchangeDiscordCode,
@@ -57,7 +60,7 @@ export async function GET(request: NextRequest) {
     });
 
     const { user, guilds } = await fetchDiscordIdentity({ accessToken });
-    await loginWithDiscordIdentity({
+    const loginResult = await loginWithDiscordIdentity({
       discordId: user.id,
       username: user.username,
       globalName: user.global_name ?? null,
@@ -67,6 +70,11 @@ export async function GET(request: NextRequest) {
     });
 
     const response = NextResponse.redirect(new URL("/moonys", request.url));
+    response.cookies.set(
+      MOONYS_SESSION_COOKIE,
+      loginResult.token,
+      sessionCookieOptions(MOONYS_SESSION_DURATION),
+    );
     response.cookies.delete({ name: OAUTH_STATE_COOKIE, path: "/moonys" });
     return response;
   } catch {

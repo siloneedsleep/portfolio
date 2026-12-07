@@ -5,7 +5,12 @@ import {
   fetchDiscordIdentity,
   getDiscordOAuthConfig,
 } from "@/lib/moonys/discord-oauth";
-import { loginWithDiscordIdentity } from "@/lib/moonys/dashboard-auth";
+import {
+  loginWithDiscordIdentity,
+  MOONYS_SESSION_COOKIE,
+  MOONYS_SESSION_DURATION,
+  sessionCookieOptions,
+} from "@/lib/moonys/dashboard-auth";
 import { checkOrigin, limitedJson } from "@/lib/moonys/http";
 import { getLiveUserProfile } from "@/src/lib/moonys-db";
 
@@ -55,7 +60,7 @@ export async function POST(request: NextRequest) {
       fallbackAvatarUrl: loginResult.avatarUrl,
     });
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       ok: true,
       access_token: accessToken,
       role: loginResult.role,
@@ -67,6 +72,12 @@ export async function POST(request: NextRequest) {
       },
       profile,
     });
+    response.cookies.set(
+      MOONYS_SESSION_COOKIE,
+      loginResult.token,
+      sessionCookieOptions(MOONYS_SESSION_DURATION),
+    );
+    return response;
   } catch {
     return NextResponse.json(
       { error: "Không thể xác thực phiên Discord Activity. Vui lòng thử lại." },
