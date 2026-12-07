@@ -246,6 +246,25 @@ export function PublicProfileShowcase({ profile }: { profile: LiveUserProfile })
                 </strong>
               </div>
             </div>
+
+            {profile.uno && profile.uno.games > 0 ? (
+              <div className="uno-profile-strip" aria-label="Thành tích UNO">
+                <span className="uno-profile-title">🃏 UNO Cổ Điển</span>
+                <span>
+                  🏆 Thắng UNO <strong className="mapp-mono">{profile.uno.wins.toLocaleString("vi-VN")}</strong>
+                  <span className="muted"> / {profile.uno.games} trận ({profile.uno.winRatePercent}%)</span>
+                </span>
+                <span>
+                  ⭐ Điểm UNO <strong className="mapp-mono">{profile.uno.points.toLocaleString("vi-VN")}</strong>
+                </span>
+                <span>
+                  🚨 Bắt lỗi UNO <strong className="mapp-mono">{profile.uno.catches}</strong>
+                </span>
+                <span>
+                  ⚔️ Thách thức +4 <strong className="mapp-mono">{profile.uno.challengesWon}</strong>
+                </span>
+              </div>
+            ) : null}
           </div>
         </SpotlightGlassCard>
       </Tilt3DCard>

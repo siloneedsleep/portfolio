@@ -24,7 +24,7 @@ const PLANNED_GAMES: readonly GameSpec[] = [
     icon: "🃏",
     title: "UNO Cổ Điển 1:1",
     subtitle: "108 lá chuẩn gốc • Thách thức +4 • 2v2 & AI",
-    badge: "Flagship • Mở cửa Phase 2",
+    badge: "🟢 Đang Hoạt Động — Chơi Ngay!",
     flagship: true,
     players: "2 – 4 người chơi • 2v2 & Bot AI",
     description:
@@ -148,9 +148,11 @@ function GameVectorEmblem({ id }: { id: GameSpec["id"] }) {
 export function GamesHub({
   inDebt,
   formattedWallet,
+  unoActiveRooms = 0,
 }: {
   inDebt: boolean;
   formattedWallet: string;
+  unoActiveRooms?: number;
 }) {
   const flagship = PLANNED_GAMES[0];
   const arcadeGrid = PLANNED_GAMES.slice(1);
@@ -277,6 +279,16 @@ export function GamesHub({
                 {chip}
               </span>
             ))}
+          </div>
+
+          <div className="uno-hub-cta">
+            <Link href="/moonys/games/uno" className="mapp-btn mapp-cta-btn">
+              🃏 Chơi UNO Ngay
+            </Link>
+            <span className="badge badge-good">
+              <Users size={12} aria-hidden="true" />
+              {unoActiveRooms.toLocaleString("vi-VN")} phòng đang hoạt động
+            </span>
           </div>
         </SpotlightGlassCard>
       </Tilt3DCard>

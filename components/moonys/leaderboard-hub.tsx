@@ -54,9 +54,21 @@ type LeaderboardPayload = {
     snowballsHit: number;
     vipFrostFrame: boolean;
   }>;
+  uno?: Array<{
+    rank: number;
+    userId: string;
+    displayName: string;
+    avatarUrl: string;
+    unoWins: number;
+    unoGames: number;
+    unoPoints: number;
+    unoCatches: number;
+    unoChallengesWon: number;
+    winRatePercent: number;
+  }>;
 };
 
-type TabKey = "mooncoin" | "level" | "couples" | "winter";
+type TabKey = "mooncoin" | "level" | "couples" | "winter" | "uno";
 
 type NormalizedEntry = {
   key: string;
@@ -102,6 +114,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
     { key: "level", label: "⭐ Level" },
     { key: "couples", label: "💍 Cặp Đôi" },
     { key: "winter", label: "❄️ Mùa Đông" },
+    { key: "uno", label: "🃏 Top UNO" },
   ];
 
   const entries: NormalizedEntry[] =
@@ -153,6 +166,20 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                 </span>
               ),
             }))
+          : tab === "uno"
+            ? (data.uno ?? []).map((e) => ({
+                key: e.userId,
+                rank: e.rank,
+                title: e.displayName,
+                href: `/moonys/u/${e.userId}`,
+                avatarUrl: e.avatarUrl,
+                subtitle: `${e.unoGames.toLocaleString("vi-VN")} trận · Tỉ lệ thắng ${e.winRatePercent}% · ${e.unoPoints.toLocaleString("vi-VN")} điểm · 🚨 ${e.unoCatches} · ⚔️ ${e.unoChallengesWon}`,
+                metricNode: (
+                  <span style={{ color: "#C8B6FF" }}>
+                    🏆 <AnimatedNumber value={e.unoWins} /> thắng
+                  </span>
+                ),
+              }))
           : data.winter.map((e) => ({
               key: e.userId,
               rank: e.rank,

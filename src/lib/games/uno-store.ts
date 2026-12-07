@@ -46,6 +46,11 @@ export const UNO_ROUND_INTERMISSION_MS = 6_500;
 export const UNO_ROOM_TTL_MS = 2 * 3600 * 1000;
 export const UNO_EMOTE_COOLDOWN_MS = 3_000;
 export const MAX_SOLO_AI_WAGER = 5_000;
+export const SOLO_AI_MULTIPLIER: Record<BotDifficulty, number> = {
+  easy: 2,
+  normal: 2.5,
+  hard: 3,
+};
 
 export const UNO_ALLOWED_WAGERS = [
   0,
@@ -519,12 +524,7 @@ async function settleFinishedMatchIfNeeded(
     if (soloVsAi) {
       const soloHuman = humanSeats[0];
       if (soloHuman && winnerSeatSet.has(soloHuman.seat)) {
-        const multiplier =
-          engine.mode === "classic" && engine.seats.length === 4
-            ? 3
-            : engine.mode === "classic" && engine.seats.length === 3
-              ? 2.5
-              : 2;
+        const multiplier = SOLO_AI_MULTIPLIER[room.botDifficulty] ?? 2;
         const payout = Math.floor(room.wager * multiplier);
         await mutateUserWalletForUno({
           db,

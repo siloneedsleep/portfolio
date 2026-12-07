@@ -543,7 +543,42 @@ export type LiveUserProfile = {
     boughtEventRole: boolean;
   };
   marriage: LiveMarriageInfo | null;
+  uno: LiveUnoStats;
 };
+
+export type LiveUnoStats = {
+  games: number;
+  wins: number;
+  points: number;
+  catches: number;
+  challengesWon: number;
+  winRatePercent: number;
+};
+
+export type UnoStatsDoc = {
+  _id: string;
+  guild_id?: Long | number;
+  userIdStr?: string;
+  user_id?: Long | number;
+  uno_games?: number;
+  uno_wins?: number;
+  uno_points?: number;
+  uno_uno_catches?: number;
+  uno_challenges_won?: number;
+};
+
+export function decodeUnoStats(doc: Partial<UnoStatsDoc> | null | undefined): LiveUnoStats {
+  const games = asNonNegInt(doc?.uno_games, 0);
+  const wins = asNonNegInt(doc?.uno_wins, 0);
+  return {
+    games,
+    wins,
+    points: asNonNegInt(doc?.uno_points, 0),
+    catches: asNonNegInt(doc?.uno_uno_catches, 0),
+    challengesWon: asNonNegInt(doc?.uno_challenges_won, 0),
+    winRatePercent: games > 0 ? Math.round((wins / games) * 100) : 0,
+  };
+}
 
 function decodeWalletState(doc: StoredRecordDoc | null) {
   const body = doc?.body ?? {};
@@ -599,12 +634,16 @@ export async function getLiveUserProfile(params: {
   const { userId } = params;
   const records = db.collection<StoredRecordDoc>("records");
 
-  const [walletDoc, levelDoc, winterDoc, profileMap, botAdmins] = await Promise.all([
+  const [walletDoc, levelDoc, winterDoc, profileMap, botAdmins, unoDoc] = await Promise.all([
     records.findOne({ _id: recordDocId("wallet", guildId, userId) }),
     records.findOne({ _id: recordDocId("user_level_data", guildId, userId) }),
     records.findOne({ _id: recordDocId("user_winter_data", guildId, userId) }),
     getDiscordProfilesMap([userId], db),
     getBotAdminIds(db),
+    db
+      .collection<UnoStatsDoc>("user_game_stats")
+      .findOne({ _id: `${guildId}:${userId}` })
+      .catch(() => null),
   ]);
 
   const w = decodeWalletState(walletDoc);
@@ -753,6 +792,7 @@ export async function getLiveUserProfile(params: {
       boughtEventRole: Boolean(winterDoc?.body?.bought_event_role),
     },
     marriage,
+    uno: decodeUnoStats(unoDoc),
   };
 }
 
@@ -1874,7 +1914,7 @@ export async function getLeaderboards(params: {
   const limit = Math.max(5, Math.min(50, Math.trunc(params.limit ?? 25)));
   const records = db.collection<StoredRecordDoc>("records");
 
-  const [walletDocs, levelDocs, coupleDocs, winterDocs] = await Promise.all([
+  const [walletDocs, levelDocs, coupleDocs, winterDocs, unoDocs] = await Promise.all([
     records
       .find({ guild: guildLong, bucket: "wallet" })
       .sort({ score: -1, key: 1 })
@@ -1895,12 +1935,23 @@ export async function getLeaderboards(params: {
       .sort({ score: -1, key: 1 })
       .limit(limit)
       .toArray(),
+    db
+      .collection<UnoStatsDoc>("user_game_stats")
+      .find({ guild_id: guildLong, uno_games: { $gt: 0 } })
+      .sort({ uno_wins: -1, uno_points: -1 })
+      .limit(limit)
+      .toArray()
+      .catch(() => [] as UnoStatsDoc[]),
   ]);
+
+  const unoUserId = (doc: UnoStatsDoc): string =>
+    doc.userIdStr || (doc.user_id !== undefined ? longToString(doc.user_id) : doc._id.split(":")[1] || "0");
 
   const userIdsToResolve = new Set<string>();
   for (const d of walletDocs) userIdsToResolve.add(longToString(d.key));
   for (const d of levelDocs) userIdsToResolve.add(longToString(d.key));
   for (const d of winterDocs) userIdsToResolve.add(longToString(d.key));
+  for (const d of unoDocs) userIdsToResolve.add(unoUserId(d));
   for (const d of coupleDocs) {
     const partners = Array.isArray(d.body?.partners) ? d.body.partners : [];
     for (const pid of partners) userIdsToResolve.add(longToString(pid));
@@ -2016,12 +2067,31 @@ export async function getLeaderboards(params: {
     };
   });
 
+  const uno = unoDocs.map((doc, idx) => {
+    const uid = unoUserId(doc);
+    const prof = profiles.get(uid);
+    const s = decodeUnoStats(doc);
+    return {
+      rank: idx + 1,
+      userId: uid,
+      displayName: prof?.displayName || `Thành viên #${uid.slice(-4)}`,
+      avatarUrl: prof?.avatarUrl || discordAvatarUrl(uid, null),
+      unoWins: s.wins,
+      unoGames: s.games,
+      unoPoints: s.points,
+      unoCatches: s.catches,
+      unoChallengesWon: s.challengesWon,
+      winRatePercent: s.winRatePercent,
+    };
+  });
+
   return {
     guildId,
     mooncoin,
     level,
     couples,
     winter,
+    uno,
   };
 }
 

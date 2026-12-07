@@ -2,6 +2,7 @@ import { ActivityAutoGate } from "@/components/moonys/activity-gate";
 import { MoonysAppShell } from "@/components/moonys/app-shell";
 import { GamesHub } from "@/components/moonys/games-hub";
 import { loadMoonysPageContext } from "@/lib/moonys/page-context";
+import { countActiveUnoRooms } from "@/src/lib/games/uno-store";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ export default async function MoonysGamesPage({
   }
 
   const { profile } = ctx;
+  const unoActiveRooms = await countActiveUnoRooms().catch(() => 0);
 
   return (
     <MoonysAppShell
@@ -26,7 +28,11 @@ export default async function MoonysGamesPage({
       roleBadge={profile.roleBadge}
       isAdmin={ctx.isAdmin}
     >
-      <GamesHub inDebt={profile.inDebt} formattedWallet={profile.formattedWallet} />
+      <GamesHub
+        inDebt={profile.inDebt}
+        formattedWallet={profile.formattedWallet}
+        unoActiveRooms={unoActiveRooms}
+      />
     </MoonysAppShell>
   );
 }
