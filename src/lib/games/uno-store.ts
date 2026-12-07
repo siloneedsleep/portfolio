@@ -4,8 +4,10 @@ import {
   asNonNegInt,
   asSignedInt,
   discordAvatarUrl,
+  evaluateDebtClearance,
   formatMoonCoin,
   INFINITE_RANK_SCORE,
+  markUserLoansRepaidInRecords,
   moonysDb,
   recordDocId,
   resolveActiveGuildId,
@@ -430,6 +432,10 @@ async function mutateUserWalletForUno(params: {
     body,
   };
   await records.replaceOne({ _id }, docWithoutId, { upsert: true });
+
+  if (evaluateDebtClearance(oldWallet, infinite, nextWallet, infinite)) {
+    await markUserLoansRepaidInRecords(records, guildLong, userLong);
+  }
 
   const appliedDelta = nextWallet - oldWallet;
   if (appliedDelta !== 0) {

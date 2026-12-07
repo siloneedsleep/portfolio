@@ -5,21 +5,29 @@ import {
   getOwnerBotId,
   isAdminRole,
   normalizeRoleTier,
+  pingDatabase,
+  resolveActiveGuildId,
+  resolveMongoDbName,
   roleBadgeMeta,
 } from "@/src/lib/moonys-db";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
     const session = await currentUser();
     if (!session) {
+      const [ping, guildId] = await Promise.all([pingDatabase(), resolveActiveGuildId()]);
       return NextResponse.json(
         {
           authenticated: false,
           user: null,
           profile: null,
-          error: "Chưa đăng nhập.",
+          database: resolveMongoDbName(),
+          guildId,
+          dbConnected: ping.ok,
         },
-        { status: 401 },
+        { headers: { "Cache-Control": "no-store" } },
       );
     }
 
@@ -38,30 +46,34 @@ export async function GET(request: NextRequest) {
       fallbackName: session.displayName || session.username,
     });
 
-    return NextResponse.json({
-      authenticated: true,
-      user: {
-        uid: session.uid,
-        discordId: effectiveDiscordId,
-        username: session.username,
-        displayName: session.displayName || profile.displayName,
-        avatarUrl: profile.avatarUrl,
-        role: tier,
-        roleBadge: roleBadgeMeta(tier),
-        isAdmin: isAdminRole(session.role),
-        authMode: session.authMode || "legacy_admin",
+    return NextResponse.json(
+      {
+        authenticated: true,
+        database: resolveMongoDbName(),
+        user: {
+          uid: session.uid,
+          discordId: effectiveDiscordId,
+          username: session.username,
+          displayName: session.displayName || profile.displayName,
+          avatarUrl: profile.avatarUrl,
+          role: tier,
+          roleBadge: roleBadgeMeta(tier),
+          isAdmin: isAdminRole(session.role),
+          authMode: session.authMode || "legacy_admin",
+        },
+        profile,
       },
-      profile,
-    });
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch {
     return NextResponse.json(
       {
         authenticated: false,
         user: null,
         profile: null,
-        error: "Không thể đồng bộ phiên đăng nhập.",
+        error: "Không thể kết nối cơ sở dữ liệu Moonys.",
       },
-      { status: 401 },
+      { status: 503 },
     );
   }
 }

@@ -2,12 +2,22 @@ import { NextResponse } from "next/server";
 import { isResponse, requireSession } from "@/lib/moonys/http";
 import { moonysDb } from "@/lib/moonys/mongodb";
 import { jsonSafe } from "@/lib/moonys/snowflake";
+import { resolveActiveGuildId } from "@/src/lib/moonys-db";
 
 export async function GET() {
   try {
     const user = await requireSession();
     if (isResponse(user)) return user;
-    const rows = await (await moonysDb()).collection("records").find({ bucket: "config" }).project({ guild: 1 }).limit(100).toArray();
-    return NextResponse.json({ guilds: rows.map(row => String(jsonSafe(row.guild))) });
-  } catch { return NextResponse.json({ error: "Không thể tải danh sách server." }, { status: 503 }); }
+    const db = await moonysDb();
+    const [activeGuild, rows] = await Promise.all([
+      resolveActiveGuildId(null, db),
+      db.collection("records").find({ bucket: "config" }).project({ guild: 1 }).limit(100).toArray(),
+    ]);
+    const list = Array.from(
+      new Set([activeGuild, ...rows.map((row) => String(jsonSafe(row.guild)))]),
+    ).filter((id) => /^[1-9]\d{16,19}$/.test(id));
+    return NextResponse.json({ guilds: list, activeGuild });
+  } catch {
+    return NextResponse.json({ error: "Không thể tải danh sách server." }, { status: 503 });
+  }
 }

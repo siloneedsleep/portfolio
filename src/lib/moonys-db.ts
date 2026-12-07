@@ -1,12 +1,17 @@
 import { createHash, randomInt } from "node:crypto";
 import { Long, type ClientSession, type Collection, type Db, type Document } from "mongodb";
-import { mongoClient, moonysDb, pingDatabase } from "../../lib/moonys/mongodb.ts";
+import {
+  mongoClient,
+  moonysDb,
+  pingDatabase,
+  resolveMongoDbName,
+} from "../../lib/moonys/mongodb.ts";
 import { jsonSafe, snowflakeToLong } from "../../lib/moonys/snowflake.ts";
 
-export { jsonSafe, mongoClient, moonysDb, pingDatabase, snowflakeToLong };
+export { jsonSafe, mongoClient, moonysDb, pingDatabase, resolveMongoDbName, snowflakeToLong };
 
 export const MOONYS_DEFAULT_OWNER_ID = "914831312295165982";
-export const MOONYS_DEFAULT_GUILD_ID = "1516046884609720350";
+export const MOONYS_DEFAULT_GUILD_ID = "1363104385135153192";
 export const INFINITE_RANK_BIGINT = 1n << 60n;
 export const INFINITE_RANK_SCORE = Long.fromString(INFINITE_RANK_BIGINT.toString());
 export const MAX_ADMIN_AMOUNT = 100_000_000_000;
@@ -544,6 +549,18 @@ export type LiveUserProfile = {
   };
   marriage: LiveMarriageInfo | null;
   uno: LiveUnoStats;
+  loans: LiveUserLoan[];
+};
+
+export type LiveUserLoan = {
+  loanId: string;
+  principal: number;
+  remaining: number;
+  reason: string | null;
+  createdAt: number;
+  dueAt: number;
+  warned24h: boolean;
+  status: "active" | "overdue";
 };
 
 export type LiveUnoStats = {
@@ -634,7 +651,10 @@ export async function getLiveUserProfile(params: {
   const { userId } = params;
   const records = db.collection<StoredRecordDoc>("records");
 
-  const [walletDoc, levelDoc, winterDoc, profileMap, botAdmins, unoDoc] = await Promise.all([
+  const guildLong = snowflakeToLong(guildId);
+  const userLong = snowflakeToLong(userId);
+
+  const [walletDoc, levelDoc, winterDoc, profileMap, botAdmins, unoDoc, loanDocs] = await Promise.all([
     records.findOne({ _id: recordDocId("wallet", guildId, userId) }),
     records.findOne({ _id: recordDocId("user_level_data", guildId, userId) }),
     records.findOne({ _id: recordDocId("user_winter_data", guildId, userId) }),
@@ -644,6 +664,17 @@ export async function getLiveUserProfile(params: {
       .collection<UnoStatsDoc>("user_game_stats")
       .findOne({ _id: `${guildId}:${userId}` })
       .catch(() => null),
+    records
+      .find({
+        guild: guildLong,
+        bucket: "user_loan",
+        "body.user_id": userLong,
+        "body.status": { $in: ["active", "overdue"] },
+      })
+      .sort({ score: 1, key: 1 })
+      .limit(20)
+      .toArray()
+      .catch(() => [] as StoredRecordDoc[]),
   ]);
 
   const w = decodeWalletState(walletDoc);
@@ -752,6 +783,20 @@ export async function getLiveUserProfile(params: {
   }
 
   const inDebt = !w.infiniteBalance && w.wallet < 0;
+  const loans: LiveUserLoan[] = loanDocs.map((doc) => {
+    const b = doc.body ?? {};
+    const rawStatus = String(b.status || "active").toLowerCase();
+    return {
+      loanId: String(b.loan_id || longToString(doc.key)),
+      principal: asNonNegInt(b.principal, 0),
+      remaining: asNonNegInt(b.remaining, 0),
+      reason: typeof b.reason === "string" && b.reason.trim() ? b.reason.trim() : null,
+      createdAt: asNonNegInt(b.created_at, 0),
+      dueAt: asNonNegInt(b.due_at, 0),
+      warned24h: Boolean(b.warned_24h),
+      status: rawStatus === "overdue" ? "overdue" : "active",
+    };
+  });
 
   return {
     guildId,
@@ -793,6 +838,7 @@ export async function getLiveUserProfile(params: {
     },
     marriage,
     uno: decodeUnoStats(unoDoc),
+    loans,
   };
 }
 
@@ -924,6 +970,45 @@ async function upsertRecord(
 ): Promise<void> {
   const { _id, ...withoutId } = doc;
   await records.replaceOne({ _id }, withoutId, { upsert: true, session });
+}
+
+export async function markUserLoansRepaidInRecords(
+  records: Collection<StoredRecordDoc>,
+  guildLong: Long,
+  userLong: Long,
+  session?: ClientSession,
+): Promise<number> {
+  const activeLoans = await records
+    .find(
+      {
+        guild: guildLong,
+        bucket: "user_loan",
+        "body.user_id": userLong,
+        "body.status": { $in: ["active", "overdue"] },
+      },
+      { session },
+    )
+    .toArray()
+    .catch(() => [] as StoredRecordDoc[]);
+  let updated = 0;
+  for (const doc of activeLoans) {
+    const nextBody: Document = {
+      ...(doc.body ?? {}),
+      status: "repaid",
+      remaining: 0,
+    };
+    await upsertRecord(
+      records,
+      {
+        ...doc,
+        score: 0,
+        body: nextBody,
+      },
+      session,
+    );
+    updated += 1;
+  }
+  return updated;
 }
 
 async function writeLedgerEntry(
@@ -1146,6 +1231,9 @@ export async function claimDailyAtomic(params: {
     );
 
     const debtCleared = evaluateDebtClearance(oldWallet, oldInf, finalWallet, oldInf);
+    if (debtCleared) {
+      await markUserLoansRepaidInRecords(records, guildLong, userLong, session);
+    }
     return {
       status: "ok",
       streak,
@@ -1295,6 +1383,9 @@ export async function claimWorkAtomic(params: {
     );
 
     const debtCleared = evaluateDebtClearance(oldWallet, oldInf, finalWallet, oldInf);
+    if (debtCleared) {
+      await markUserLoansRepaidInRecords(records, guildLong, userLong, session);
+    }
     return {
       status: "ok",
       jobTitle: JOB_TITLES_VI[tier],
@@ -1548,6 +1639,9 @@ export async function redeemGiftcodeAtomic(params: {
     }
 
     const debtCleared = evaluateDebtClearance(oldWallet, oldInf, finalWallet, oldInf);
+    if (debtCleared) {
+      await markUserLoansRepaidInRecords(records, guildLong, userLong, session);
+    }
     return {
       status: "ok",
       code: normCode,
@@ -1891,6 +1985,9 @@ export async function adminSetBalanceAtomic(params: {
     );
 
     const debtCleared = evaluateDebtClearance(oldWallet, oldInf, nextWallet, nextInf);
+    if (debtCleared) {
+      await markUserLoansRepaidInRecords(records, guildLong, userLong, session);
+    }
     return {
       userId: params.targetUserId,
       walletBefore: oldWallet,
