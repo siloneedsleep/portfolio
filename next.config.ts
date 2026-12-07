@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "https", hostname: "avatars.githubusercontent.com" },
+      { protocol: "https", hostname: "cdn.discordapp.com" },
     ],
   },
   async redirects() {
@@ -20,22 +21,34 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
+    const sharedSecurityHeaders = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+      {
+        key: "Permissions-Policy",
+        value:
+          "camera=(), microphone=(), geolocation=(), focus-without-user-activation=()",
+      },
+    ];
+
     return [
       {
-        source: "/(.*)",
+        source: "/((?!moonys(?:/|$)).*)",
         headers: [
-          { key: "X-Content-Type-Options", value: "nosniff" },
+          ...sharedSecurityHeaders,
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
           { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
-          {
-            key: "Permissions-Policy",
-            value:
-              "camera=(), microphone=(), geolocation=(), focus-without-user-activation=()",
-          },
         ],
+      },
+      {
+        source: "/moonys",
+        headers: sharedSecurityHeaders,
+      },
+      {
+        source: "/moonys/:path*",
+        headers: sharedSecurityHeaders,
       },
     ];
   },

@@ -10,6 +10,17 @@ const cookieName = "moonys_session";
 const duration = 7 * 86400;
 const dummyHash = `scrypt:${"0".repeat(32)}:${"0".repeat(128)}`;
 
+function sessionCookieOptions(maxAge: number) {
+  const isProd = process.env.NODE_ENV === "production";
+  return {
+    httpOnly: true,
+    sameSite: (isProd ? "none" : "lax") as "none" | "lax",
+    secure: isProd,
+    path: "/moonys",
+    maxAge,
+  };
+}
+
 async function hashSeedPassword(password: string): Promise<string> {
   if (password.length >= 12) return hashPassword(password);
   const salt = randomBytes(16);
@@ -72,7 +83,97 @@ export async function login(username: string, password: string, identity: string
     if (!updated) return "invalid";
   } finally { await transaction.endSession(); }
   await attempts.deleteOne({ _id: key });
-  (await cookies()).set(cookieName, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/moonys", maxAge: duration });
+  (await cookies()).set(cookieName, token, sessionCookieOptions(duration));
+  return "ok";
+}
+
+export async function loginWithDiscord(
+  discordId: string,
+  discordUsername: string,
+): Promise<"ok" | "forbidden"> {
+  const ownerId = (process.env.MOONYS_OWNER_ID || "914831312295165982").trim();
+  const db = await moonysDb();
+  const users = db.collection("dashboard_users");
+  await users.createIndex({ username: 1 }, { unique: true });
+
+  const isOwner = discordId === ownerId;
+  let existing = await users.findOne({ discord_id: discordId });
+  if (!existing && !isOwner) {
+    return "forbidden";
+  }
+
+  const now = new Date();
+  const sid = randomBytes(24).toString("hex");
+  const cleanName = (discordUsername || `discord_${discordId}`).slice(0, 64);
+
+  if (!existing) {
+    const adminDoc = await users.findOne({ username: "Admin" });
+    if (adminDoc) {
+      await users.updateOne(
+        { _id: adminDoc._id },
+        {
+          $set: {
+            discord_id: discordId,
+            discord_username: cleanName,
+            role: "owner",
+            last_login_at: now,
+            session_version: sid,
+          },
+        },
+      );
+      existing = await users.findOne({ _id: adminDoc._id });
+    } else {
+      const randomPassHash = await hashSeedPassword(randomBytes(24).toString("hex"));
+      const inserted = await users.insertOne({
+        username: cleanName,
+        discord_id: discordId,
+        discord_username: cleanName,
+        password_hash: randomPassHash,
+        role: "owner",
+        created_at: now,
+        last_login_at: now,
+        session_version: sid,
+      });
+      existing = await users.findOne({ _id: inserted.insertedId });
+    }
+  } else {
+    const nextRole = isOwner ? "owner" : (existing.role === "owner" ? "owner" : "staff");
+    await users.updateOne(
+      { _id: existing._id },
+      {
+        $set: {
+          discord_username: cleanName,
+          role: nextRole,
+          last_login_at: now,
+          session_version: sid,
+        },
+      },
+    );
+    existing = await users.findOne({ _id: existing._id });
+  }
+
+  if (!existing) return "forbidden";
+  const role: "owner" | "staff" = existing.role === "owner" ? "owner" : "staff";
+  const iat = Math.floor(Date.now() / 1000);
+  const token = signSession(
+    {
+      uid: existing._id.toString(),
+      username: String(existing.username),
+      role,
+      iat,
+      exp: iat + duration,
+      sid,
+    },
+    secret(),
+  );
+  await db.collection("dashboard_audit_logs").insertOne({
+    actor: String(existing.username),
+    action: "auth.discord_login",
+    guild_id: null,
+    target: discordId,
+    created_at: now,
+  });
+  (await cookies()).set(cookieName, token, sessionCookieOptions(duration));
   return "ok";
 }
 
@@ -86,6 +187,6 @@ export async function logout(): Promise<void> {
       );
     }
   } finally {
-    (await cookies()).set(cookieName, "", { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/moonys", maxAge: 0 });
+    (await cookies()).set(cookieName, "", sessionCookieOptions(0));
   }
 }

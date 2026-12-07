@@ -3,7 +3,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { routing } from "./i18n/routing";
 
 const handleI18nRouting = createMiddleware(routing);
-const MOONYS_PUBLIC_PATHS = new Set(["/login", "/api/auth/login", "/api/health"]);
+const MOONYS_PUBLIC_PATHS = new Set([
+  "/login",
+  "/api/auth/login",
+  "/api/auth/me",
+  "/api/auth/discord",
+  "/api/auth/discord/callback",
+  "/api/health",
+]);
 const MAX_SESSION_SECONDS = 7 * 86400;
 
 function decodeBase64Url(input: string): Uint8Array {
@@ -60,18 +67,27 @@ async function verifyMoonysSessionEdge(token: string, secret: string): Promise<b
   }
 }
 
-function buildCsp(nonce: string, isDev: boolean, isHttps: boolean): string {
+function buildCsp(
+  nonce: string,
+  isDev: boolean,
+  isHttps: boolean,
+  isMoonys: boolean,
+): string {
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: https:",
+    isMoonys ? "img-src 'self' data: blob: https:" : "img-src 'self' data: https:",
     "font-src 'self' data:",
-    "connect-src 'self'",
+    isMoonys
+      ? "connect-src 'self' https://discord.com https://*.discord.com https://*.discordsays.com"
+      : "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
-    "frame-ancestors 'none'",
-    "form-action 'self'",
+    isMoonys
+      ? "frame-ancestors 'self' https://discord.com https://*.discordsays.com"
+      : "frame-ancestors 'none'",
+    isMoonys ? "form-action 'self' https://discord.com" : "form-action 'self'",
   ];
 
   if (isHttps) {
@@ -87,14 +103,15 @@ export default async function middleware(request: NextRequest) {
   const isHttps =
     request.nextUrl.protocol === "https:" ||
     request.headers.get("x-forwarded-proto") === "https";
-  const cspHeader = buildCsp(nonce, isDev, isHttps);
+  const pathname = request.nextUrl.pathname;
+  const isMoonys = pathname === "/moonys" || pathname.startsWith("/moonys/");
+  const cspHeader = buildCsp(nonce, isDev, isHttps, isMoonys);
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("content-security-policy", cspHeader);
 
-  const pathname = request.nextUrl.pathname;
-  if (pathname === "/moonys" || pathname.startsWith("/moonys/")) {
+  if (isMoonys) {
     const subPath = pathname === "/moonys" ? "/" : pathname.slice(7);
     if (!MOONYS_PUBLIC_PATHS.has(subPath)) {
       const token = request.cookies.get("moonys_session")?.value;
@@ -102,13 +119,20 @@ export default async function middleware(request: NextRequest) {
       const authenticated = token ? await verifyMoonysSessionEdge(token, secret) : false;
       if (!authenticated) {
         if (subPath.startsWith("/api/")) {
-          return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
+          const denied = NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
+          denied.headers.set("Content-Security-Policy", cspHeader);
+          denied.headers.delete("X-Frame-Options");
+          return denied;
         }
-        return NextResponse.redirect(new URL("/moonys/login", request.url));
+        const redir = NextResponse.redirect(new URL("/moonys/login", request.url));
+        redir.headers.set("Content-Security-Policy", cspHeader);
+        redir.headers.delete("X-Frame-Options");
+        return redir;
       }
     }
     const response = NextResponse.next({ request: { headers: requestHeaders } });
     response.headers.set("Content-Security-Policy", cspHeader);
+    response.headers.delete("X-Frame-Options");
     return response;
   }
 
