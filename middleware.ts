@@ -6,10 +6,28 @@ const handleI18nRouting = createMiddleware(routing);
 const MOONYS_PUBLIC_PATHS = new Set([
   "/login",
   "/api/auth/login",
+  "/api/auth/logout",
   "/api/auth/me",
+  "/api/auth/activity-token",
   "/api/auth/discord",
+  "/api/auth/discord/login",
   "/api/auth/discord/callback",
   "/api/health",
+]);
+const VALID_ROLES = new Set([
+  "owner",
+  "staff",
+  "OWNER_BOT",
+  "OWNER_SERVER",
+  "BOT_ADMIN",
+  "MEMBER",
+]);
+const ADMIN_ROLES = new Set([
+  "owner",
+  "staff",
+  "OWNER_BOT",
+  "OWNER_SERVER",
+  "BOT_ADMIN",
 ]);
 const MAX_SESSION_SECONDS = 7 * 86400;
 
@@ -21,11 +39,19 @@ function decodeBase64Url(input: string): Uint8Array {
   return bytes;
 }
 
-async function verifyMoonysSessionEdge(token: string, secret: string): Promise<boolean> {
-  if (!secret || new TextEncoder().encode(secret).length < 32) return false;
+async function verifyMoonysSessionEdge(
+  token: string,
+  secret: string,
+): Promise<{ valid: false } | { valid: true; role: string }> {
+  if (!secret || new TextEncoder().encode(secret).length < 32) return { valid: false };
   const parts = token.split(".");
-  if (parts.length !== 2 || token.length > 4096 || !/^[A-Za-z0-9_-]+$/.test(parts[0]) || !/^[A-Za-z0-9_-]{43}$/.test(parts[1])) {
-    return false;
+  if (
+    parts.length !== 2 ||
+    token.length > 4096 ||
+    !/^[A-Za-z0-9_-]+$/.test(parts[0]) ||
+    !/^[A-Za-z0-9_-]{43}$/.test(parts[1])
+  ) {
+    return { valid: false };
   }
   try {
     const key = await crypto.subtle.importKey(
@@ -43,16 +69,17 @@ async function verifyMoonysSessionEdge(token: string, secret: string): Promise<b
       sigBytes.buffer as ArrayBuffer,
       dataBytes.buffer as ArrayBuffer,
     );
-    if (!valid) return false;
+    if (!valid) return { valid: false };
     const payloadJson = new TextDecoder().decode(decodeBase64Url(parts[0]));
     const session = JSON.parse(payloadJson) as Record<string, unknown>;
     const now = Math.floor(Date.now() / 1000);
-    return (
+    const role = typeof session.role === "string" ? session.role : "";
+    const ok =
       typeof session.uid === "string" &&
       session.uid.length > 0 &&
       typeof session.username === "string" &&
       session.username.length > 0 &&
-      (session.role === "owner" || session.role === "staff") &&
+      VALID_ROLES.has(role) &&
       typeof session.iat === "number" &&
       Number.isSafeInteger(session.iat) &&
       typeof session.exp === "number" &&
@@ -60,10 +87,10 @@ async function verifyMoonysSessionEdge(token: string, secret: string): Promise<b
       session.iat <= now &&
       session.exp > now &&
       session.exp > session.iat &&
-      session.exp - session.iat <= MAX_SESSION_SECONDS
-    );
+      session.exp - session.iat <= MAX_SESSION_SECONDS;
+    return ok ? { valid: true, role } : { valid: false };
   } catch {
-    return false;
+    return { valid: false };
   }
 }
 
@@ -80,7 +107,7 @@ function buildCsp(
     isMoonys ? "img-src 'self' data: blob: https:" : "img-src 'self' data: https:",
     "font-src 'self' data:",
     isMoonys
-      ? "connect-src 'self' https://discord.com https://*.discord.com https://*.discordsays.com"
+      ? "connect-src 'self' https://discord.com https://*.discord.com https://*.discordsays.com wss://*.discord.gg"
       : "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
@@ -95,6 +122,22 @@ function buildCsp(
   }
 
   return directives.join("; ");
+}
+
+function isPublicMoonysSubpath(subPath: string): boolean {
+  if (MOONYS_PUBLIC_PATHS.has(subPath)) return true;
+  if (subPath === "/u" || subPath.startsWith("/u/")) return true;
+  if (subPath.startsWith("/api/u/")) return true;
+  return false;
+}
+
+function isAdminOnlySubpath(subPath: string): boolean {
+  return (
+    subPath === "/admin" ||
+    subPath.startsWith("/admin/") ||
+    subPath.startsWith("/api/admin/") ||
+    subPath.startsWith("/api/dashboard/")
+  );
 }
 
 export default async function middleware(request: NextRequest) {
@@ -113,23 +156,51 @@ export default async function middleware(request: NextRequest) {
 
   if (isMoonys) {
     const subPath = pathname === "/moonys" ? "/" : pathname.slice(7);
-    if (!MOONYS_PUBLIC_PATHS.has(subPath)) {
+    const isActivityFrame =
+      !subPath.startsWith("/api/") &&
+      (request.nextUrl.searchParams.has("frame_id") ||
+        request.nextUrl.searchParams.has("instance_id"));
+
+    if (!isPublicMoonysSubpath(subPath)) {
       const token = request.cookies.get("moonys_session")?.value;
       const secret = process.env.DASHBOARD_SESSION_SECRET ?? "";
-      const authenticated = token ? await verifyMoonysSessionEdge(token, secret) : false;
-      if (!authenticated) {
+      const verified = token
+        ? await verifyMoonysSessionEdge(token, secret)
+        : { valid: false as const };
+
+      if (!verified.valid) {
         if (subPath.startsWith("/api/")) {
-          const denied = NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
+          const denied = NextResponse.json(
+            { error: "Vui lòng đăng nhập." },
+            { status: 401 },
+          );
           denied.headers.set("Content-Security-Policy", cspHeader);
           denied.headers.delete("X-Frame-Options");
           return denied;
         }
-        const redir = NextResponse.redirect(new URL("/moonys/login", request.url));
-        redir.headers.set("Content-Security-Policy", cspHeader);
-        redir.headers.delete("X-Frame-Options");
-        return redir;
+        if (!isActivityFrame) {
+          const redir = NextResponse.redirect(new URL("/moonys/login", request.url));
+          redir.headers.set("Content-Security-Policy", cspHeader);
+          redir.headers.delete("X-Frame-Options");
+          return redir;
+        }
+      } else if (isAdminOnlySubpath(subPath) && !ADMIN_ROLES.has(verified.role)) {
+        if (subPath.startsWith("/api/")) {
+          const forbidden = NextResponse.json(
+            { error: "Bạn không có quyền truy cập khu vực quản trị." },
+            { status: 403 },
+          );
+          forbidden.headers.set("Content-Security-Policy", cspHeader);
+          forbidden.headers.delete("X-Frame-Options");
+          return forbidden;
+        }
+        const redirHome = NextResponse.redirect(new URL("/moonys", request.url));
+        redirHome.headers.set("Content-Security-Policy", cspHeader);
+        redirHome.headers.delete("X-Frame-Options");
+        return redirHome;
       }
     }
+
     const response = NextResponse.next({ request: { headers: requestHeaders } });
     response.headers.set("Content-Security-Policy", cspHeader);
     response.headers.delete("X-Frame-Options");

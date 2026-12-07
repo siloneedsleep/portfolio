@@ -1,18 +1,17 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { LoginForm } from "./sign-in";
+import { currentUser } from "@/lib/moonys/dashboard-auth";
+import { SignIn } from "./sign-in";
 
-export default function LoginPage() {
+export const dynamic = "force-dynamic";
+
+export default async function LoginPage() {
+  if (await currentUser()) {
+    redirect("/moonys");
+  }
   return (
-    <main className="login-wrap">
-      <section className="login card">
-        <div className="brandmark">✦</div>
-        <p className="eyebrow">MOONYS COMMUNITY</p>
-        <h1>Chào mừng trở lại</h1>
-        <p className="muted">Đăng nhập để mở bảng điều khiển Moonys.</p>
-        <Suspense fallback={null}>
-          <LoginForm />
-        </Suspense>
-      </section>
-    </main>
+    <Suspense fallback={null}>
+      <SignIn />
+    </Suspense>
   );
 }

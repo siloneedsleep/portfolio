@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { currentUser } from "./dashboard-auth";
 import type { Session } from "./auth";
+import { isAdminRole } from "@/src/lib/moonys-db";
 
 export function checkOrigin(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
@@ -31,14 +32,33 @@ export function checkOrigin(request: NextRequest): boolean {
   if (/^\d{17,20}$/.test(clientId) && origin === `https://${clientId}.discordsays.com`) {
     return true;
   }
+  if (/^https:\/\/[0-9]{17,20}\.discordsays\.com$/i.test(origin) && !clientId) {
+    return true;
+  }
 
   return false;
 }
 
-export async function requireSession(): Promise<Session | NextResponse> {
+export async function requireAuthSession(): Promise<Session | NextResponse> {
   const user = await currentUser();
   return user || NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
 }
+
+export async function requireAdminSession(): Promise<Session | NextResponse> {
+  const user = await currentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
+  }
+  if (!isAdminRole(user.role)) {
+    return NextResponse.json(
+      { error: "Bạn không có quyền truy cập khu vực quản trị." },
+      { status: 403 },
+    );
+  }
+  return user;
+}
+
+export const requireSession = requireAdminSession;
 
 export function isResponse(value: Session | NextResponse): value is NextResponse {
   return value instanceof NextResponse;
