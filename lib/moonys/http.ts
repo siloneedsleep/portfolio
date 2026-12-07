@@ -4,10 +4,35 @@ import type { Session } from "./auth";
 
 export function checkOrigin(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
-  const publicOrigin = process.env.DASHBOARD_PUBLIC_ORIGIN;
+  if (!origin) return false;
   const host = request.headers.get("host");
   const directOrigin = host ? `${request.nextUrl.protocol}//${host}` : "";
-  return !!origin && (origin === request.nextUrl.origin || origin === directOrigin || (!!publicOrigin && origin === publicOrigin));
+  if (origin === request.nextUrl.origin || origin === directOrigin) return true;
+
+  const publicOrigin = process.env.DASHBOARD_PUBLIC_ORIGIN?.trim();
+  if (publicOrigin) {
+    if (origin === publicOrigin) return true;
+    try {
+      const parsed = new URL(publicOrigin);
+      const altHost = parsed.hostname.startsWith("www.")
+        ? parsed.hostname.slice(4)
+        : `www.${parsed.hostname}`;
+      if (origin === `${parsed.protocol}//${altHost}`) return true;
+    } catch {
+      // Ignore malformed DASHBOARD_PUBLIC_ORIGIN
+    }
+  }
+
+  const clientId = (
+    process.env.DISCORD_CLIENT_ID ||
+    process.env.NEXT_PUBLIC_DISCORD_CLIENT_ID ||
+    ""
+  ).trim();
+  if (/^\d{17,20}$/.test(clientId) && origin === `https://${clientId}.discordsays.com`) {
+    return true;
+  }
+
+  return false;
 }
 
 export async function requireSession(): Promise<Session | NextResponse> {
