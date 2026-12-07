@@ -1,8 +1,11 @@
 "use client";
 
-import { Coins, Gift, Snowflake, Sparkles, TicketCheck } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Coins, Gift, KeyRound, Snowflake, Sparkles, TicketCheck } from "lucide-react";
 import { FormEvent, useState } from "react";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
+import { AnimatedNumber } from "@/src/components/moonys/ui/animated-number";
+import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import { DebtClearedDialog } from "./debt-cleared-dialog";
 
 type ClaimReceipt = {
@@ -17,6 +20,7 @@ type ClaimReceipt = {
 };
 
 export function RedeemHub({ initialProfile }: { initialProfile: LiveUserProfile }) {
+  const prefersReduced = useReducedMotion();
   const [profile, setProfile] = useState<LiveUserProfile>(initialProfile);
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -69,24 +73,26 @@ export function RedeemHub({ initialProfile }: { initialProfile: LiveUserProfile 
   }
 
   return (
-    <div style={{ maxWidth: 720, marginInline: "auto" }}>
+    <div style={{ maxWidth: 740, marginInline: "auto" }}>
       <DebtClearedDialog
         open={debtClearedOpen}
         formattedBalance={profile.formattedWallet}
         onClose={() => setDebtClearedOpen(false)}
       />
 
-      <header style={{ marginBottom: 20 }}>
-        <span className="eyebrow">MOONYS REWARDS</span>
-        <h1 style={{ fontSize: 28, margin: "6px 0 8px" }}>🎁 Nhập Giftcode</h1>
+      <header style={{ marginBottom: 22 }}>
+        <span className="eyebrow">MOONYS REWARD VAULT</span>
+        <h1 style={{ fontSize: 28, margin: "6px 0 8px" }}>
+          🎁 Kho <span className="mapp-text-gradient">Giftcode</span> Ánh Trăng
+        </h1>
         <p className="muted" style={{ margin: 0 }}>
-          Đồng bộ chung 100% kho mã thưởng với lệnh <code>/redeem</code> và{" "}
-          <code>/admin addcode</code> trên Discord. Nếu ví đang âm nợ, phần thưởng MoonCoin sẽ tự
-          động trừ thẳng vào khoản nợ của bạn.
+          Đồng bộ 100% kho mã thưởng với lệnh <code>/redeem</code> và{" "}
+          <code>/admin addcode</code> trên Discord. Nếu tài khoản đang nợ âm, phần thưởng MoonCoin
+          sẽ tự động khấu trừ thẳng vào khoản nợ.
         </p>
       </header>
 
-      <section className="mapp-glass-card">
+      <SpotlightGlassCard beam beamDuration={10} variant="flagship" style={{ padding: 28 }}>
         <div
           style={{
             display: "flex",
@@ -94,46 +100,70 @@ export function RedeemHub({ initialProfile }: { initialProfile: LiveUserProfile 
             justifyContent: "space-between",
             alignItems: "center",
             gap: 12,
-            paddingBottom: 16,
-            marginBottom: 18,
-            borderBottom: "1px solid rgba(200, 182, 255, 0.12)",
+            paddingBottom: 18,
+            marginBottom: 20,
+            borderBottom: "1px solid rgba(165, 180, 252, 0.18)",
           }}
         >
-          <span style={{ fontSize: 13, color: "#b6b2ce" }}>Số dư ví hiện tại</span>
-          <strong
-            style={{
-              fontSize: 16,
-              color: profile.inDebt
-                ? "#ff8f85"
-                : profile.infiniteBalance
-                  ? "#ffe074"
-                  : "#e8dfff",
-            }}
-          >
-            {profile.formattedWallet}
-          </strong>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span className="metric-icon">
+              <KeyRound size={17} aria-hidden="true" />
+            </span>
+            <div>
+              <span style={{ fontSize: 11.5, color: "#9AA5CE", display: "block" }}>
+                Số dư ví đồng bộ hiện tại
+              </span>
+              <strong
+                style={{
+                  fontSize: 17,
+                  color: profile.inDebt
+                    ? "#FDA4AF"
+                    : profile.infiniteBalance
+                      ? "#FDE68A"
+                      : "#FFFFFF",
+                }}
+              >
+                {profile.infiniteBalance ? (
+                  <span className="mapp-mono">∞ Vô Cực</span>
+                ) : (
+                  <AnimatedNumber value={profile.wallet} suffix=" MoonCoin" />
+                )}
+              </strong>
+            </div>
+          </div>
+
+          {profile.inDebt ? (
+            <span className="badge badge-bad">🔴 Hỗ trợ trừ nợ tự động</span>
+          ) : (
+            <span className="mapp-sync-pill">
+              <span className="mapp-sync-dot" aria-hidden="true" />
+              Sẵn sàng nhận thưởng
+            </span>
+          )}
         </div>
 
         <form className="form" style={{ marginTop: 0 }} onSubmit={handleRedeem}>
           <div>
-            <label htmlFor="moonys-giftcode-input">Mã Giftcode sự kiện</label>
+            <label htmlFor="moonys-giftcode-input">Nhập mã Giftcode sự kiện</label>
             <input
               id="moonys-giftcode-input"
               name="giftcode"
               type="text"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="Ví dụ: MOONYS2027"
+              placeholder="MOONYS2027"
               spellCheck={false}
               autoCapitalize="characters"
               autoCorrect="off"
               maxLength={32}
               required
+              className="mapp-mono"
               style={{
-                fontFamily: "ui-monospace, monospace",
-                fontSize: 16,
-                letterSpacing: "0.06em",
+                fontSize: 18,
+                letterSpacing: "0.1em",
                 fontWeight: 700,
+                textAlign: "center",
+                minBlockSize: 56,
               }}
             />
           </div>
@@ -146,70 +176,84 @@ export function RedeemHub({ initialProfile }: { initialProfile: LiveUserProfile 
 
           <button
             type="submit"
-            className="mapp-btn mapp-btn-lav"
+            className="mapp-btn mapp-cta-btn"
             disabled={submitting || code.trim().length < 3}
-            style={{ height: 48, fontSize: 14 }}
+            style={{ minBlockSize: 52, fontSize: 15 }}
           >
-            <Gift size={18} aria-hidden="true" />
-            <span>{submitting ? "Đang kiểm tra & trao thưởng..." : "Nhận thưởng Giftcode"}</span>
+            <Gift size={19} aria-hidden="true" />
+            <span>
+              {submitting ? "Đang mở két & trao thưởng..." : "🎁 Nhận Quà Ngay"}
+            </span>
           </button>
         </form>
 
-        {receipt ? (
-          <div
-            role="status"
-            style={{
-              marginTop: 22,
-              padding: 18,
-              borderRadius: 16,
-              background: "rgba(46, 204, 113, 0.12)",
-              border: "1px solid rgba(46, 204, 113, 0.36)",
-              display: "grid",
-              gap: 10,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#9ff2c1" }}>
-              <TicketCheck size={19} aria-hidden="true" />
-              <strong style={{ fontSize: 16 }}>
-                Nhập mã <code>{receipt.code}</code> thành công!
-              </strong>
-            </div>
+        <AnimatePresence>
+          {receipt ? (
+            <motion.div
+              key={receipt.code}
+              initial={prefersReduced ? false : { opacity: 0, y: 10, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0 }}
+              role="status"
+              style={{
+                marginTop: 24,
+                padding: 20,
+                borderRadius: 18,
+                background:
+                  "linear-gradient(135deg, rgba(46, 204, 113, 0.16), rgba(56, 189, 248, 0.1))",
+                border: "1px solid rgba(46, 204, 113, 0.44)",
+                display: "grid",
+                gap: 12,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 9, color: "#B7F7D0" }}>
+                <TicketCheck size={20} aria-hidden="true" />
+                <strong style={{ fontSize: 16 }}>
+                  Mở khóa mã <code>{receipt.code}</code> thành công!
+                </strong>
+              </div>
 
-            {receipt.note ? (
-              <p style={{ margin: 0, fontSize: 13, color: "#d9f7e5" }}>
-                📝 Sự kiện: <strong>{receipt.note}</strong>
-              </p>
-            ) : null}
+              {receipt.note ? (
+                <p style={{ margin: 0, fontSize: 13, color: "#E2FBE8" }}>
+                  📝 Sự kiện: <strong>{receipt.note}</strong>
+                </p>
+              ) : null}
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 4 }}>
-              {receipt.mooncoin > 0 ? (
-                <span className="badge badge-good" style={{ fontSize: 12, padding: "6px 11px" }}>
-                  <Coins size={13} aria-hidden="true" style={{ marginRight: 5 }} />+
-                  {receipt.mooncoin.toLocaleString("vi-VN")} MoonCoin
-                </span>
-              ) : null}
-              {receipt.xp > 0 ? (
-                <span className="badge badge-good" style={{ fontSize: 12, padding: "6px 11px" }}>
-                  <Sparkles size={13} aria-hidden="true" style={{ marginRight: 5 }} />+
-                  {receipt.xp.toLocaleString("vi-VN")} EXP
-                </span>
-              ) : null}
-              {receipt.snowflakes > 0 ? (
-                <span className="badge badge-good" style={{ fontSize: 12, padding: "6px 11px" }}>
-                  <Snowflake size={13} aria-hidden="true" style={{ marginRight: 5 }} />+
-                  {receipt.snowflakes.toLocaleString("vi-VN")} Bông Tuyết
-                </span>
-              ) : null}
-            </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                {receipt.mooncoin > 0 ? (
+                  <span className="badge badge-good" style={{ fontSize: 12.5, padding: "7px 12px" }}>
+                    <Coins size={13} aria-hidden="true" />+
+                    <span className="mapp-mono">{receipt.mooncoin.toLocaleString("vi-VN")}</span>{" "}
+                    MoonCoin
+                  </span>
+                ) : null}
+                {receipt.xp > 0 ? (
+                  <span className="badge badge-aurora" style={{ fontSize: 12.5, padding: "7px 12px" }}>
+                    <Sparkles size={13} aria-hidden="true" />+
+                    <span className="mapp-mono">{receipt.xp.toLocaleString("vi-VN")}</span> EXP
+                  </span>
+                ) : null}
+                {receipt.snowflakes > 0 ? (
+                  <span className="badge badge-aurora" style={{ fontSize: 12.5, padding: "7px 12px" }}>
+                    <Snowflake size={13} aria-hidden="true" />+
+                    <span className="mapp-mono">{receipt.snowflakes.toLocaleString("vi-VN")}</span>{" "}
+                    Bông Tuyết
+                  </span>
+                ) : null}
+              </div>
 
-            <div style={{ fontSize: 12, color: "#b6e6c9" }}>
-              Số lượt còn lại toàn server: <strong>{receipt.remainingUses.toLocaleString("vi-VN")}</strong> /{" "}
-              {receipt.maxUses.toLocaleString("vi-VN")} · Số dư mới:{" "}
-              <strong>{profile.formattedWallet}</strong>
-            </div>
-          </div>
-        ) : null}
-      </section>
+              <div style={{ fontSize: 12, color: "#C5F2D6" }}>
+                Lượt còn lại toàn server:{" "}
+                <strong className="mapp-mono">
+                  {receipt.remainingUses.toLocaleString("vi-VN")} /{" "}
+                  {receipt.maxUses.toLocaleString("vi-VN")}
+                </strong>{" "}
+                · Số dư mới: <strong className="mapp-mono">{profile.formattedWallet}</strong>
+              </div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </SpotlightGlassCard>
     </div>
   );
 }

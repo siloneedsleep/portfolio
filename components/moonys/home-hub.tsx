@@ -1,28 +1,33 @@
 "use client";
 
-import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
   Briefcase,
   CalendarCheck2,
   Coins,
   Crown,
+  ExternalLink,
   Flame,
   Gamepad2,
   Gift,
   Heart,
   Landmark,
+  PartyPopper,
   Snowflake,
   Sparkles,
   Trophy,
 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
+import { AnimatedNumber } from "@/src/components/moonys/ui/animated-number";
+import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import { CopyProfileButton } from "./copy-profile-button";
 import { DebtClearedDialog } from "./debt-cleared-dialog";
 
 function formatCountdown(seconds: number): string {
-  if (seconds <= 0) return "Sẵn sàng ngay";
+  if (seconds <= 0) return "Sẵn sàng";
   const hrs = Math.floor(seconds / 3600);
   const mins = Math.floor((seconds % 3600) / 60);
   const secs = seconds % 60;
@@ -32,6 +37,7 @@ function formatCountdown(seconds: number): string {
 }
 
 export function HomeHub({ initialProfile }: { initialProfile: LiveUserProfile }) {
+  const prefersReduced = useReducedMotion();
   const [profile, setProfile] = useState<LiveUserProfile>(initialProfile);
   const [busyAction, setBusyAction] = useState<"daily" | "work" | null>(null);
   const [feedback, setFeedback] = useState<{ text: string; tone: "good" | "error" } | null>(
@@ -114,6 +120,9 @@ export function HomeHub({ initialProfile }: { initialProfile: LiveUserProfile })
     }
   }
 
+  const isOwnerBot = profile.role === "OWNER_BOT";
+  const isGoldAvatar = profile.roleBadge.tone === "gold";
+
   return (
     <div>
       <DebtClearedDialog
@@ -122,361 +131,472 @@ export function HomeHub({ initialProfile }: { initialProfile: LiveUserProfile })
         onClose={() => setDebtClearedOpen(false)}
       />
 
+      {/* Debt Lockdown Banner */}
       {profile.inDebt ? (
         <section className="mapp-debt-banner" role="alert">
           <AlertTriangle
             size={22}
             aria-hidden="true"
-            style={{ color: "#E74C3C", flexShrink: 0, marginTop: 2 }}
+            style={{ color: "#F43F5E", flexShrink: 0, marginTop: 2 }}
           />
-          <div>
-            <strong style={{ color: "#ffb4ae", fontSize: 15 }}>
-              🔴 Tài khoản đang ghi nhận khoản nợ {profile.debtAmount.toLocaleString("vi-VN")} MoonCoin
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <strong style={{ color: "#FECDD3", fontSize: 15 }}>
+              🔴 Tài khoản đang mang khoản nợ{" "}
+              <span className="mapp-mono">{profile.debtAmount.toLocaleString("vi-VN")}</span> MoonCoin
             </strong>
-            <p className="muted" style={{ margin: "6px 0 0", color: "#e5ced0", fontSize: 13 }}>
-              Các bàn chơi <strong>Giao hữu miễn phí (0 MoonCoin)</strong>,{" "}
-              <strong>Điểm Danh Ngày (Daily)</strong>, <strong>Làm Việc Nhanh (Work)</strong> và{" "}
-              <strong>Nhập Giftcode</strong> vẫn mở hoàn toàn để bạn cày MoonCoin trả nợ. Kèo cược
-              MoonCoin sẽ tự động mở khóa ngay khi số dư ví đạt <code>&ge; 0</code>.
+            <p className="muted" style={{ margin: "6px 0 12px", color: "#F3D3DB", fontSize: 13 }}>
+              Các bàn chơi <strong>Giao hữu miễn phí (0đ)</strong>,{" "}
+              <strong>Điểm Danh Ngày</strong>, <strong>Làm Việc Nhanh</strong> và{" "}
+              <strong>Kho Giftcode</strong> vẫn mở hoàn toàn để bạn cày MoonCoin trả nợ. Kèo cược
+              MoonCoin sẽ tự động mở khóa ngay khi ví đạt <code>&ge; 0</code>.
             </p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <a href="#moonys-quick-earn" className="mapp-btn mapp-btn-emerald" style={{ minBlockSize: 36, padding: "6px 12px", fontSize: 12 }}>
+                <Briefcase size={14} aria-hidden="true" />
+                <span>Cày trả nợ ngay</span>
+              </a>
+              <Link href="/moonys/redeem" className="mapp-btn mapp-btn-ghost" style={{ minBlockSize: 36, padding: "6px 12px", fontSize: 12 }}>
+                <Gift size={14} aria-hidden="true" />
+                <span>Nhập Giftcode trả nợ</span>
+              </Link>
+            </div>
           </div>
         </section>
       ) : null}
 
-      {/* Hero Profile Card */}
-      <section
-        className={`mapp-glass-card ${profile.role === "OWNER_BOT" ? "mapp-royal-gold" : ""}`}
-        style={{ marginBottom: 18 }}
-      >
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-            alignItems: "flex-start",
-            gap: 18,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={profile.avatarUrl}
-              alt=""
-              width={72}
-              height={72}
-              className={`mapp-avatar ${profile.roleBadge.tone === "gold" ? "mapp-avatar-gold" : ""}`}
-            />
-            <div>
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
-                <h1 style={{ fontSize: 24, margin: 0 }}>{profile.displayName}</h1>
-                <span className="mapp-role-pill" data-tone={profile.roleBadge.tone}>
-                  {profile.roleBadge.label}
-                </span>
-              </div>
-              <p className="muted" style={{ margin: "4px 0 0", fontSize: 12 }}>
-                @{profile.username} · ID <code>{profile.userId}</code>
-              </p>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
-            <CopyProfileButton userId={profile.userId} label="Sao chép hồ sơ" />
-            <Link href={`/moonys/u/${profile.userId}`} className="mapp-btn mapp-btn-ghost">
-              Xem trang công khai
-            </Link>
-          </div>
-        </div>
-
-        {/* Level & XP Bar */}
-        <div
-          style={{
-            marginTop: 20,
-            padding: "14px 16px",
-            borderRadius: 14,
-            background: "rgba(15, 17, 26, 0.58)",
-            border: "1px solid rgba(200, 182, 255, 0.12)",
-          }}
-        >
-          <div
+      {/* Animated Toast / Reward Celebration */}
+      <AnimatePresence>
+        {feedback ? (
+          <motion.div
+            key={feedback.text}
+            initial={prefersReduced ? false : { opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            role="status"
+            className={feedback.tone === "good" ? "success" : "error"}
             style={{
+              marginBottom: 16,
               display: "flex",
-              justifyContent: "space-between",
               alignItems: "center",
-              fontSize: 13,
+              gap: 10,
+              fontWeight: 600,
             }}
           >
-            <strong style={{ color: "#e8dfff", display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <Sparkles size={15} aria-hidden="true" style={{ color: "#C8B6FF" }} />
-              Level {profile.level.toLocaleString("vi-VN")}
-            </strong>
-            <span style={{ color: "#a9a6c2", fontSize: 12 }}>
-              {profile.xp.toLocaleString("vi-VN")} / {profile.xpRequired.toLocaleString("vi-VN")} EXP (
-              {profile.xpProgressPercent}%)
-            </span>
-          </div>
-          <div
-            className="mapp-xp-track"
-            role="progressbar"
-            aria-label="Tiến độ cấp độ"
-            aria-valuenow={profile.xp}
-            aria-valuemin={0}
-            aria-valuemax={profile.xpRequired}
-          >
-            <div
-              className="mapp-xp-fill"
-              style={{ width: `${profile.xpProgressPercent}%` }}
-            />
-          </div>
-        </div>
+            {feedback.tone === "good" ? <PartyPopper size={17} aria-hidden="true" /> : null}
+            <span>{feedback.text}</span>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
-        {/* 4 Key Stats */}
-        <div className="metrics" style={{ marginTop: 16 }}>
-          <div
-            className="card metric-card"
-            style={{
-              background: "rgba(15, 17, 26, 0.55)",
-              borderColor: profile.inDebt
-                ? "rgba(231, 76, 60, 0.4)"
-                : profile.infiniteBalance
-                  ? "rgba(241, 196, 15, 0.45)"
-                  : undefined,
-            }}
-          >
-            <div className="metric-head">
-              <span>Ví MoonCoin</span>
-              <span className="metric-icon">
-                <Coins size={16} aria-hidden="true" />
-              </span>
-            </div>
-            <p
-              className="metric"
-              style={{
-                fontSize: 22,
-                color: profile.inDebt
-                  ? "#ff8f85"
-                  : profile.infiniteBalance
-                    ? "#ffe074"
-                    : "#f5f3ff",
-              }}
-            >
-              {profile.infiniteBalance
-                ? "∞ Vô Cực"
-                : `${profile.wallet.toLocaleString("vi-VN")} MC`}
-            </p>
-            <p className="metric-detail">
-              {profile.inDebt
-                ? "🔴 Đang nợ — mở cày trả nợ"
-                : profile.infiniteBalance
-                  ? "Đặc quyền số dư vô hạn"
-                  : "Đồng bộ trực tiếp với /bal"}
-            </p>
-          </div>
-
-          <div className="card metric-card" style={{ background: "rgba(15, 17, 26, 0.55)" }}>
-            <div className="metric-head">
-              <span>Ngân Hàng Cá Nhân</span>
-              <span className="metric-icon">
-                <Landmark size={16} aria-hidden="true" />
-              </span>
-            </div>
-            <p className="metric" style={{ fontSize: 22 }}>
-              {profile.bank.toLocaleString("vi-VN")} MC
-            </p>
-            <p className="metric-detail">
-              {profile.lootboxes} Hộp thú · {profile.weaponCrates} Hộp vũ khí
-            </p>
-          </div>
-
-          <div className="card metric-card" style={{ background: "rgba(15, 17, 26, 0.55)" }}>
-            <div className="metric-head">
-              <span>Chuỗi Điểm Danh</span>
-              <span className="metric-icon">
-                <Flame size={16} aria-hidden="true" />
-              </span>
-            </div>
-            <p className="metric" style={{ fontSize: 22 }}>
-              {profile.dailyStreak.toLocaleString("vi-VN")} ngày
-            </p>
-            <p className="metric-detail">Múi giờ chuẩn Asia/Ho_Chi_Minh</p>
-          </div>
-
-          <div className="card metric-card" style={{ background: "rgba(15, 17, 26, 0.55)" }}>
-            <div className="metric-head">
-              <span>Bông Tuyết Mùa Đông</span>
-              <span className="metric-icon">
-                <Snowflake size={16} aria-hidden="true" />
-              </span>
-            </div>
-            <p className="metric" style={{ fontSize: 22 }}>
-              {profile.winter.snowflakes.toLocaleString("vi-VN")} ❄️
-            </p>
-            <p className="metric-detail">
-              Đã góp {profile.winter.snowflakesDonated.toLocaleString("vi-VN")} ❄️ xây Người Tuyết
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {feedback ? (
-        <p
-          className={feedback.tone === "good" ? "success" : "error"}
-          role="status"
-          style={{ marginBottom: 18 }}
+      {/* Main Bento Grid */}
+      <div className="mapp-bento-home">
+        {/* 1. Hero Profile Card (8 cols) */}
+        <SpotlightGlassCard
+          beam
+          beamDuration={11}
+          variant={isOwnerBot ? "gold" : "flagship"}
+          className="mapp-col-8"
         >
-          {feedback.text}
-        </p>
-      ) : null}
-
-      <div className="mapp-grid-2">
-        {/* Quick Earn Actions */}
-        <section className="mapp-glass-card">
-          <span className="eyebrow">KIẾM MOONCOIN TỨC THÌ</span>
-          <h2 style={{ fontSize: 19, margin: "6px 0 6px" }}>Hoạt động hằng ngày</h2>
-          <p className="muted" style={{ margin: "0 0 18px", fontSize: 13 }}>
-            Chia sẻ chung bộ đếm thời gian với lệnh <code>/daily</code> và <code>/work</code> trên
-            Discord.
-          </p>
-
-          <div style={{ display: "grid", gap: 12 }}>
-            <div
-              style={{
-                padding: 15,
-                borderRadius: 14,
-                border: "1px solid rgba(200, 182, 255, 0.14)",
-                background: "rgba(15, 17, 26, 0.52)",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: 12,
-                flexWrap: "wrap",
-              }}
-            >
-              <div>
-                <strong style={{ display: "block", fontSize: 14 }}>
-                  📅 Điểm Danh Ngày (Daily)
-                </strong>
-                <span style={{ fontSize: 12, color: "#9c99b6" }}>
-                  {dailyWaitSec > 0
-                    ? `Làm mới sau ${formatCountdown(dailyWaitSec)} (00:00 UTC+7)`
-                    : "Nhận 500+ MoonCoin, +100 EXP & Hộp quà ngẫu nhiên"}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="mapp-btn mapp-btn-lav"
-                disabled={busyAction !== null || dailyWaitSec > 0}
-                onClick={() => runQuickEarn("daily")}
-              >
-                <CalendarCheck2 size={16} aria-hidden="true" />
-                <span>
-                  {busyAction === "daily"
-                    ? "Đang nhận..."
-                    : dailyWaitSec > 0
-                      ? "Đã nhận hôm nay"
-                      : "Điểm danh ngay"}
-                </span>
-              </button>
-            </div>
-
-            <div
-              style={{
-                padding: 15,
-                borderRadius: 14,
-                border: "1px solid rgba(200, 182, 255, 0.14)",
-                background: "rgba(15, 17, 26, 0.52)",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: 12,
-                flexWrap: "wrap",
-              }}
-            >
-              <div>
-                <strong style={{ display: "block", fontSize: 14 }}>
-                  💼 Làm Việc Nhanh (Work)
-                </strong>
-                <span style={{ fontSize: 12, color: "#9c99b6" }}>
-                  {workWaitSec > 0
-                    ? `Nghỉ giữa ca: còn ${formatCountdown(workWaitSec)}`
-                    : `${profile.workTierTitle} (${profile.workJobs} ca đã làm)`}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="mapp-btn mapp-btn-emerald"
-                disabled={busyAction !== null || workWaitSec > 0}
-                onClick={() => runQuickEarn("work")}
-              >
-                <Briefcase size={16} aria-hidden="true" />
-                <span>
-                  {busyAction === "work"
-                    ? "Đang làm..."
-                    : workWaitSec > 0
-                      ? formatCountdown(workWaitSec)
-                      : "Nhận ca làm"}
-                </span>
-              </button>
-            </div>
-          </div>
-
           <div
             style={{
               display: "flex",
               flexWrap: "wrap",
-              gap: 10,
-              marginTop: 16,
-              paddingTop: 14,
-              borderTop: "1px solid rgba(200, 182, 255, 0.1)",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              gap: 18,
             }}
           >
-            <Link href="/moonys/redeem" className="mapp-btn mapp-btn-ghost" style={{ flex: 1 }}>
-              <Gift size={15} aria-hidden="true" />
-              <span>Nhập Giftcode</span>
-            </Link>
-            <Link href="/moonys/games" className="mapp-btn mapp-btn-ghost" style={{ flex: 1 }}>
-              <Gamepad2 size={15} aria-hidden="true" />
-              <span>Vào Sảnh Game</span>
-            </Link>
-            <Link href="/moonys/leaderboard" className="mapp-btn mapp-btn-ghost" style={{ flex: 1 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 16, minWidth: 0 }}>
+              <span className="mapp-avatar-ring" data-gold={isGoldAvatar ? "true" : "false"}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={profile.avatarUrl} alt="" width={72} height={72} />
+              </span>
+              <div style={{ minWidth: 0 }}>
+                <span className="eyebrow" style={{ color: isOwnerBot ? "#FDE68A" : undefined }}>
+                  {isOwnerBot ? "MOONYS SUPREME CREATOR" : "HỒ SƠ ÁNH TRĂNG"}
+                </span>
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: 10,
+                    marginTop: 4,
+                  }}
+                >
+                  <h1 style={{ fontSize: 24, margin: 0 }}>{profile.displayName}</h1>
+                  <span className="mapp-role-pill" data-tone={profile.roleBadge.tone}>
+                    {profile.roleBadge.label}
+                  </span>
+                </div>
+                <p className="muted" style={{ margin: "5px 0 0", fontSize: 12 }}>
+                  @{profile.username} · ID <code>{profile.userId}</code>
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+              <CopyProfileButton userId={profile.userId} label="Copy Link Hồ Sơ" />
+              <Link
+                href={`/moonys/u/${profile.userId}`}
+                className="mapp-btn mapp-btn-ghost"
+                style={{ minBlockSize: 38, padding: "8px 13px", fontSize: 12.5 }}
+              >
+                <ExternalLink size={14} aria-hidden="true" />
+                <span>Trang công khai</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Animated Level & XP Progress */}
+          <div
+            style={{
+              marginTop: 22,
+              padding: "15px 17px",
+              borderRadius: 16,
+              background: "rgba(7, 11, 26, 0.64)",
+              border: "1px solid rgba(165, 180, 252, 0.18)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 8,
+                flexWrap: "wrap",
+                fontSize: 13,
+              }}
+            >
+              <strong
+                style={{
+                  color: "#EEF2FF",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 7,
+                }}
+              >
+                <Sparkles size={15} aria-hidden="true" style={{ color: "#38BDF8" }} />
+                <span>
+                  Level <AnimatedNumber value={profile.level} />
+                </span>
+              </strong>
+              <span className="mapp-mono" style={{ color: "#A5B4FC", fontSize: 12 }}>
+                <AnimatedNumber value={profile.xp} /> /{" "}
+                {profile.xpRequired.toLocaleString("vi-VN")} EXP ({profile.xpProgressPercent}%)
+              </span>
+            </div>
+            <div
+              className="mapp-xp-track"
+              role="progressbar"
+              aria-label="Tiến độ cấp độ"
+              aria-valuenow={profile.xp}
+              aria-valuemin={0}
+              aria-valuemax={profile.xpRequired}
+            >
+              <motion.div
+                className="mapp-xp-fill"
+                initial={prefersReduced ? false : { width: 0 }}
+                animate={{ width: `${profile.xpProgressPercent}%` }}
+                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              />
+            </div>
+          </div>
+
+          {/* 3 Compact Secondary Counters */}
+          <div className="mapp-grid-3" style={{ marginTop: 14 }}>
+            <div
+              style={{
+                padding: "13px 15px",
+                borderRadius: 15,
+                background: "rgba(8, 12, 28, 0.58)",
+                border: "1px solid rgba(165, 180, 252, 0.14)",
+              }}
+            >
+              <div className="metric-head">
+                <span>Ngân Hàng</span>
+                <Landmark size={15} aria-hidden="true" style={{ color: "#818CF8" }} />
+              </div>
+              <strong style={{ display: "block", fontSize: 18, marginTop: 6 }}>
+                <AnimatedNumber value={profile.bank} suffix=" MC" />
+              </strong>
+              <span className="metric-detail">
+                {profile.lootboxes} Hộp thú · {profile.weaponCrates} Hộp VK
+              </span>
+            </div>
+
+            <div
+              style={{
+                padding: "13px 15px",
+                borderRadius: 15,
+                background: "rgba(8, 12, 28, 0.58)",
+                border: "1px solid rgba(165, 180, 252, 0.14)",
+              }}
+            >
+              <div className="metric-head">
+                <span>Chuỗi Daily</span>
+                <Flame size={15} aria-hidden="true" style={{ color: "#38BDF8" }} />
+              </div>
+              <strong style={{ display: "block", fontSize: 18, marginTop: 6 }}>
+                <AnimatedNumber value={profile.dailyStreak} suffix=" ngày" />
+              </strong>
+              <span className="metric-detail">Múi giờ Asia/Ho_Chi_Minh</span>
+            </div>
+
+            <div
+              style={{
+                padding: "13px 15px",
+                borderRadius: 15,
+                background: "rgba(8, 12, 28, 0.58)",
+                border: "1px solid rgba(165, 180, 252, 0.14)",
+              }}
+            >
+              <div className="metric-head">
+                <span>Mùa Đông</span>
+                <Snowflake size={15} aria-hidden="true" style={{ color: "#7DD3FC" }} />
+              </div>
+              <strong style={{ display: "block", fontSize: 18, marginTop: 6, color: "#BAE6FD" }}>
+                <AnimatedNumber value={profile.winter.snowflakes} suffix=" ❄️" />
+              </strong>
+              <span className="metric-detail">
+                Đã góp {profile.winter.snowflakesDonated.toLocaleString("vi-VN")} ❄️
+              </span>
+            </div>
+          </div>
+        </SpotlightGlassCard>
+
+        {/* 2. Wallet & Debt Status Card (4 cols) */}
+        <SpotlightGlassCard
+          variant={profile.inDebt ? "crimson" : profile.infiniteBalance ? "gold" : "aurora"}
+          className="mapp-col-4"
+          style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}
+        >
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span className="eyebrow">VÍ MOONCOIN TRỰC TUYẾN</span>
+              <span className="metric-icon">
+                <Coins size={17} aria-hidden="true" />
+              </span>
+            </div>
+
+            <div style={{ marginTop: 18 }}>
+              {profile.infiniteBalance ? (
+                <div
+                  className="mapp-mono mapp-text-gold"
+                  style={{ fontSize: 34, fontWeight: 800, lineHeight: 1.15 }}
+                >
+                  ∞ Vô Cực
+                </div>
+              ) : (
+                <div
+                  style={{
+                    fontSize: 32,
+                    fontWeight: 800,
+                    lineHeight: 1.15,
+                    color: profile.inDebt ? "#FDA4AF" : "#FFFFFF",
+                  }}
+                >
+                  <AnimatedNumber value={profile.wallet} />
+                  <span style={{ fontSize: 15, color: "#A5B4FC", marginInlineStart: 6 }}>
+                    MoonCoin
+                  </span>
+                </div>
+              )}
+
+              <div style={{ marginTop: 10 }}>
+                {profile.inDebt ? (
+                  <span className="badge badge-bad">🔴 Đang Nợ — Ưu tiên cày trả nợ</span>
+                ) : profile.infiniteBalance ? (
+                  <span className="mapp-role-pill" data-tone="gold">
+                    👑 Đặc quyền số dư vô hạn
+                  </span>
+                ) : (
+                  <span className="mapp-sync-pill">
+                    <span className="mapp-sync-dot" aria-hidden="true" />
+                    Đồng bộ 2 chiều với /bal
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div
+            style={{
+              marginTop: 22,
+              paddingTop: 16,
+              borderTop: "1px solid rgba(165, 180, 252, 0.16)",
+              display: "grid",
+              gap: 8,
+            }}
+          >
+            <div style={{ display: "flex", gap: 8 }}>
+              <Link href="/moonys/redeem" className="mapp-btn mapp-btn-lav" style={{ flex: 1 }}>
+                <Gift size={15} aria-hidden="true" />
+                <span>Giftcode</span>
+              </Link>
+              <Link href="/moonys/games" className="mapp-btn mapp-btn-ghost" style={{ flex: 1 }}>
+                <Gamepad2 size={15} aria-hidden="true" />
+                <span>Game Hub</span>
+              </Link>
+            </div>
+            <Link href="/moonys/leaderboard" className="mapp-btn mapp-btn-ghost">
               <Trophy size={15} aria-hidden="true" />
-              <span>Bảng Xếp Hạng</span>
+              <span>Xem Bảng Xếp Hạng Server</span>
             </Link>
           </div>
-        </section>
+        </SpotlightGlassCard>
 
-        {/* Marriage Card */}
-        <section
-          className={`mapp-glass-card ${profile.marriage?.isRoyalGold ? "mapp-royal-gold" : ""}`}
+        {/* 3. Quick Earn Actions (6 cols) */}
+        <SpotlightGlassCard className="mapp-col-6" as="section">
+          <div id="moonys-quick-earn">
+            <span className="eyebrow">THAO TÁC KIẾM TIỀN NHANH</span>
+            <h2 style={{ fontSize: 20, margin: "6px 0 6px" }}>
+              Nhận thưởng <span className="mapp-text-gradient">MoonCoin</span> tức thì
+            </h2>
+            <p className="muted" style={{ margin: "0 0 18px", fontSize: 13 }}>
+              Chia sẻ chung cooldown thời gian thực với lệnh <code>/daily</code> và{" "}
+              <code>/work</code> trên Discord.
+            </p>
+
+            <div style={{ display: "grid", gap: 12 }}>
+              {/* Daily Card */}
+              <div
+                style={{
+                  padding: 16,
+                  borderRadius: 16,
+                  border: "1px solid rgba(165, 180, 252, 0.2)",
+                  background:
+                    "linear-gradient(135deg, rgba(139, 92, 246, 0.11), rgba(8, 12, 28, 0.65))",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 12,
+                  flexWrap: "wrap",
+                }}
+              >
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <strong style={{ fontSize: 14.5 }}>📅 Điểm Danh Ngày</strong>
+                    <span
+                      className={`badge ${dailyWaitSec > 0 ? "badge-neutral" : "badge-good"} mapp-mono`}
+                    >
+                      {dailyWaitSec > 0 ? `⏳ ${formatCountdown(dailyWaitSec)}` : "● Sẵn sàng"}
+                    </span>
+                  </div>
+                  <span style={{ fontSize: 12, color: "#9CA7D0", display: "block", marginTop: 4 }}>
+                    {dailyWaitSec > 0
+                      ? "Làm mới lúc 00:00 (Asia/Ho_Chi_Minh)"
+                      : "Nhận 500+ MoonCoin, +100 EXP & Hộp quà chuỗi ngày"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="mapp-btn mapp-btn-lav"
+                  disabled={busyAction !== null || dailyWaitSec > 0}
+                  onClick={() => runQuickEarn("daily")}
+                >
+                  <CalendarCheck2 size={16} aria-hidden="true" />
+                  <span>
+                    {busyAction === "daily"
+                      ? "Đang nhận..."
+                      : dailyWaitSec > 0
+                        ? "Đã điểm danh"
+                        : "Điểm danh ngay"}
+                  </span>
+                </button>
+              </div>
+
+              {/* Work Card */}
+              <div
+                style={{
+                  padding: 16,
+                  borderRadius: 16,
+                  border: "1px solid rgba(56, 189, 248, 0.22)",
+                  background:
+                    "linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(8, 12, 28, 0.65))",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 12,
+                  flexWrap: "wrap",
+                }}
+              >
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <strong style={{ fontSize: 14.5 }}>💼 Làm Việc Nhanh</strong>
+                    <span
+                      className={`badge ${workWaitSec > 0 ? "badge-neutral" : "badge-good"} mapp-mono`}
+                    >
+                      {workWaitSec > 0 ? `⏳ ${formatCountdown(workWaitSec)}` : "● Sẵn sàng"}
+                    </span>
+                  </div>
+                  <span style={{ fontSize: 12, color: "#9CA7D0", display: "block", marginTop: 4 }}>
+                    {profile.workTierTitle} · Đã hoàn thành {profile.workJobs.toLocaleString("vi-VN")} ca
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="mapp-btn mapp-btn-emerald"
+                  disabled={busyAction !== null || workWaitSec > 0}
+                  onClick={() => runQuickEarn("work")}
+                >
+                  <Briefcase size={16} aria-hidden="true" />
+                  <span>
+                    {busyAction === "work"
+                      ? "Đang làm..."
+                      : workWaitSec > 0
+                        ? formatCountdown(workWaitSec)
+                        : "Nhận ca làm"}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </SpotlightGlassCard>
+
+        {/* 4. Marriage Certificate Card (6 cols) */}
+        <SpotlightGlassCard
+          beam={Boolean(profile.marriage)}
+          beamDuration={12}
+          variant={profile.marriage?.isRoyalGold ? "gold" : "aurora"}
+          className="mapp-col-6"
         >
           <span
             className="eyebrow"
-            style={{ color: profile.marriage?.isRoyalGold ? "#F1C40F" : undefined }}
+            style={{ color: profile.marriage?.isRoyalGold ? "#FDE68A" : undefined }}
           >
             {profile.marriage?.isRoyalGold
               ? "HOÀNG GIA MOONYS • ĐẶC QUYỀN OWNER BOT"
-              : "TỔ ẤM & HÔN NHÂN"}
+              : "GIẤY CHỨNG NHẬN KẾT HÔN"}
           </span>
-          <h2 style={{ fontSize: 19, margin: "6px 0 6px" }}>Thẻ Kết Hôn</h2>
+          <h2 style={{ fontSize: 20, margin: "6px 0 12px" }}>
+            {profile.marriage?.isRoyalGold ? (
+              <span className="mapp-text-gold">👑 Thẻ Kết Hôn Hoàng Gia</span>
+            ) : (
+              <>
+                Thẻ <span className="mapp-text-gradient">Kết Hôn</span> & Tổ Ấm
+              </>
+            )}
+          </h2>
 
           {profile.marriage ? (
-            <div style={{ marginTop: 14, display: "grid", gap: 16 }}>
+            <div style={{ display: "grid", gap: 15 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={profile.marriage.partnerAvatarUrl}
-                  alt=""
-                  width={56}
-                  height={56}
-                  className={`mapp-avatar ${profile.marriage.isRoyalGold ? "mapp-avatar-gold" : ""}`}
-                />
+                <span
+                  className="mapp-avatar-ring"
+                  data-gold={profile.marriage.isRoyalGold ? "true" : "false"}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={profile.marriage.partnerAvatarUrl} alt="" width={56} height={56} />
+                </span>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 12, color: "#b6b1ce" }}>Bạn đời gắn kết</div>
+                  <div style={{ fontSize: 11.5, color: "#9CA7D0" }}>Bạn đời gắn kết</div>
                   <Link
                     href={`/moonys/u/${profile.marriage.partnerId}`}
                     style={{
-                      fontSize: 18,
+                      fontSize: 19,
                       fontWeight: 800,
-                      color: profile.marriage.isRoyalGold ? "#ffe074" : "#f5f0ff",
+                      color: profile.marriage.isRoyalGold ? "#FDE68A" : "#F5F7FF",
                     }}
                   >
                     {profile.marriage.partnerName}
@@ -487,7 +607,7 @@ export function HomeHub({ initialProfile }: { initialProfile: LiveUserProfile })
                       display: "inline-flex",
                       alignItems: "center",
                       gap: 6,
-                      fontSize: 12,
+                      fontSize: 12.5,
                       color: profile.marriage.isRoyalGold ? "#F1C40F" : "#C8B6FF",
                       fontWeight: 700,
                     }}
@@ -504,54 +624,48 @@ export function HomeHub({ initialProfile }: { initialProfile: LiveUserProfile })
                 </div>
               </div>
 
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                  gap: 10,
-                }}
-              >
+              <div className="mapp-grid-2" style={{ gap: 10 }}>
                 <div
                   style={{
                     padding: "11px 13px",
-                    borderRadius: 12,
-                    background: "rgba(15, 17, 26, 0.55)",
-                    border: "1px solid rgba(255, 255, 255, 0.08)",
+                    borderRadius: 13,
+                    background: "rgba(8, 12, 28, 0.58)",
+                    border: "1px solid rgba(165, 180, 252, 0.14)",
                   }}
                 >
-                  <span style={{ fontSize: 11, color: "#9c99b6", display: "block" }}>
+                  <span style={{ fontSize: 11, color: "#9AA5CE", display: "block" }}>
                     Số ngày bên nhau
                   </span>
                   <strong style={{ fontSize: 16 }}>
-                    {profile.marriage.daysTogether.toLocaleString("vi-VN")} ngày
+                    <AnimatedNumber value={profile.marriage.daysTogether} suffix=" ngày" />
                   </strong>
                 </div>
 
                 <div
                   style={{
                     padding: "11px 13px",
-                    borderRadius: 12,
-                    background: "rgba(15, 17, 26, 0.55)",
-                    border: "1px solid rgba(255, 255, 255, 0.08)",
+                    borderRadius: 13,
+                    background: "rgba(8, 12, 28, 0.58)",
+                    border: "1px solid rgba(165, 180, 252, 0.14)",
                   }}
                 >
-                  <span style={{ fontSize: 11, color: "#9c99b6", display: "block" }}>
+                  <span style={{ fontSize: 11, color: "#9AA5CE", display: "block" }}>
                     Ngân hàng chung
                   </span>
                   <strong style={{ fontSize: 16 }}>
-                    {profile.marriage.coupleBank.toLocaleString("vi-VN")} MC
+                    <AnimatedNumber value={profile.marriage.coupleBank} suffix=" MC" />
                   </strong>
                 </div>
 
                 <div
                   style={{
                     padding: "11px 13px",
-                    borderRadius: 12,
-                    background: "rgba(15, 17, 26, 0.55)",
-                    border: "1px solid rgba(255, 255, 255, 0.08)",
+                    borderRadius: 13,
+                    background: "rgba(8, 12, 28, 0.58)",
+                    border: "1px solid rgba(165, 180, 252, 0.14)",
                   }}
                 >
-                  <span style={{ fontSize: 11, color: "#9c99b6", display: "block" }}>
+                  <span style={{ fontSize: 11, color: "#9AA5CE", display: "block" }}>
                     Tổ ấm hiện tại
                   </span>
                   <strong style={{ fontSize: 14 }}>{profile.marriage.houseName}</strong>
@@ -560,16 +674,16 @@ export function HomeHub({ initialProfile }: { initialProfile: LiveUserProfile })
                 <div
                   style={{
                     padding: "11px 13px",
-                    borderRadius: 12,
-                    background: "rgba(15, 17, 26, 0.55)",
-                    border: "1px solid rgba(255, 255, 255, 0.08)",
+                    borderRadius: 13,
+                    background: "rgba(8, 12, 28, 0.58)",
+                    border: "1px solid rgba(165, 180, 252, 0.14)",
                   }}
                 >
-                  <span style={{ fontSize: 11, color: "#9c99b6", display: "block" }}>
+                  <span style={{ fontSize: 11, color: "#9AA5CE", display: "block" }}>
                     Điểm yêu thương
                   </span>
-                  <strong style={{ fontSize: 14 }}>
-                    💖 {profile.marriage.lovePoints.toLocaleString("vi-VN")}
+                  <strong style={{ fontSize: 15, color: "#F9A8D4" }}>
+                    💖 <AnimatedNumber value={profile.marriage.lovePoints} />
                   </strong>
                 </div>
               </div>
@@ -577,23 +691,23 @@ export function HomeHub({ initialProfile }: { initialProfile: LiveUserProfile })
           ) : (
             <div
               style={{
-                marginTop: 14,
-                padding: 20,
-                borderRadius: 15,
-                background: "rgba(15, 17, 26, 0.5)",
-                border: "1px dashed rgba(200, 182, 255, 0.22)",
+                padding: 22,
+                borderRadius: 16,
+                background: "rgba(8, 12, 28, 0.55)",
+                border: "1px dashed rgba(165, 180, 252, 0.26)",
               }}
             >
-              <p style={{ margin: 0, fontWeight: 700, color: "#e6dfff" }}>
-                🌙 Bạn hiện đang độc thân
+              <p style={{ margin: 0, fontWeight: 700, color: "#E8ECFF" }}>
+                🌙 Bạn hiện đang độc thân dưới ánh trăng
               </p>
-              <p className="muted" style={{ margin: "6px 0 0", fontSize: 13 }}>
-                Mua nhẫn cưới tại <code>/shop</code> và dùng lệnh <code>/marry @người_ấy</code>{" "}
-                trên Discord để mở khóa Ngân hàng chung, nâng cấp Tổ ấm và nhận thưởng Daily đôi!
+              <p className="muted" style={{ margin: "7px 0 0", fontSize: 13 }}>
+                Sắm nhẫn cưới tại <code>/shop</code> và cầu hôn bằng{" "}
+                <code>/marry @người_ấy</code> trên Discord để mở khóa Ngân hàng chung, nâng cấp Tổ
+                ấm và cộng thưởng Daily đôi!
               </p>
             </div>
           )}
-        </section>
+        </SpotlightGlassCard>
       </div>
     </div>
   );

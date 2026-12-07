@@ -1,5 +1,6 @@
 "use client";
 
+import { motion, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
   Coins,
@@ -13,20 +14,33 @@ import {
   WalletCards,
 } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import type { RedeemCodeView } from "@/src/lib/moonys-db";
+import { AnimatedNumber } from "@/src/components/moonys/ui/animated-number";
+import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import { Automation } from "./automation";
 import { Community } from "./community";
 import { ConfigEditor } from "./config-editor";
 import { Economy } from "./economy";
 import { PulseSnapshot } from "./pulse";
 import { SettingsPanel } from "./settings";
-import { Badge, Empty, formatNumber, formatTime, label, Loading, Notice, obj, rows, useData } from "./ui";
-import type { RedeemCodeView } from "@/src/lib/moonys-db";
+import {
+  Badge,
+  Empty,
+  formatNumber,
+  formatTime,
+  label,
+  Loading,
+  Notice,
+  obj,
+  rows,
+  useData,
+} from "./ui";
 
 type AdminTab =
   | "overview"
+  | "config"
   | "setbal"
   | "giftcodes"
-  | "config"
   | "community"
   | "automation"
   | "settings";
@@ -38,6 +52,7 @@ export function AdminHub({
   initialGuildId: string;
   isOwnerEquivalent: boolean;
 }) {
+  const prefersReduced = useReducedMotion();
   const guildsReq = useData("guilds");
   const guilds = Array.isArray(guildsReq.data.guilds)
     ? guildsReq.data.guilds.map(String)
@@ -50,7 +65,6 @@ export function AdminHub({
   const [tab, setTab] = useState<AdminTab>("overview");
   const [configGroup, setConfigGroup] = useState("server");
 
-  // Live Admin Overview KPIs
   const [overview, setOverview] = useState<Record<string, unknown> | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(true);
   const [overviewError, setOverviewError] = useState("");
@@ -81,7 +95,6 @@ export function AdminHub({
     void loadOverview();
   }, [loadOverview]);
 
-  // Set Balance Form State
   const [targetUserId, setTargetUserId] = useState("");
   const [balMode, setBalMode] = useState<"set" | "add" | "remove" | "infinite">("set");
   const [balAmount, setBalAmount] = useState("0");
@@ -96,7 +109,10 @@ export function AdminHub({
     try {
       const parsedAmt = balMode === "infinite" ? 0 : Number(balAmount);
       if (balMode !== "infinite" && (!Number.isInteger(parsedAmt) || Number.isNaN(parsedAmt))) {
-        setBalNotice({ text: "Vui lòng nhập số nguyên MoonCoin hợp lệ (cho phép số âm để ghi nợ).", error: true });
+        setBalNotice({
+          text: "Vui lòng nhập số nguyên MoonCoin hợp lệ (cho phép số âm để ghi nợ).",
+          error: true,
+        });
         return;
       }
       const res = await fetch("/moonys/api/admin/setbal", {
@@ -130,7 +146,6 @@ export function AdminHub({
     }
   }
 
-  // Giftcode Manager State
   const [codes, setCodes] = useState<RedeemCodeView[]>([]);
   const [codesLoading, setCodesLoading] = useState(false);
   const [newCode, setNewCode] = useState("");
@@ -226,11 +241,11 @@ export function AdminHub({
   }
 
   const tabs: Array<{ key: AdminTab; label: string }> = [
-    { key: "overview", label: "📊 Tổng Quan KPI" },
-    { key: "setbal", label: "💰 Setbal (Vô Cực / Âm Nợ)" },
-    { key: "giftcodes", label: "🎟️ Quản Lý Giftcode" },
+    { key: "overview", label: "📊 Tổng Quan" },
     { key: "config", label: "⚙️ Cấu Hình Server" },
-    { key: "community", label: "🎫 Ticket & Confession" },
+    { key: "setbal", label: "💰 Ví & Nợ" },
+    { key: "giftcodes", label: "🎟️ Giftcode" },
+    { key: "community", label: "🎫 Cộng Đồng" },
     { key: "automation", label: "🤖 AutoResponder & Role" },
     { key: "settings", label: "🔐 Tài Khoản & Sao Lưu" },
   ];
@@ -261,44 +276,63 @@ export function AdminHub({
         }}
       >
         <div>
-          <span className="eyebrow">MOONYS CONTROL CENTER</span>
-          <h1 style={{ fontSize: 28, margin: "6px 0 6px" }}>🛡️ Trang Quản Trị</h1>
+          <span className="eyebrow">MOONYS CONTROL CONSOLE</span>
+          <h1 style={{ fontSize: 28, margin: "6px 0 6px" }}>
+            🛡️ Trung Tâm <span className="mapp-text-gradient">Quản Trị</span>
+          </h1>
           <p className="muted" style={{ margin: 0 }}>
-            Quản lý kinh tế, nợ/vô cực, giftcode, cấu hình máy chủ, ticket và confession.
+            Điều hành trực tiếp cấu hình máy chủ, kinh tế ví & nợ, kho giftcode và cộng đồng.
           </p>
         </div>
 
-        {guilds.length > 1 ? (
-          <label className="guild-select">
-            <span>SERVER</span>
-            <select
-              value={activeGuild}
-              onChange={(e) => setGuild(e.target.value)}
-              aria-label="Chọn máy chủ quản trị"
-            >
-              {guilds.map((gid) => (
-                <option key={gid} value={gid}>
-                  Server · {gid}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <span className="mapp-sync-pill">
+            <span className="mapp-sync-dot" aria-hidden="true" />
+            <span>MongoDB Live Sync</span>
+          </span>
+          {guilds.length > 1 ? (
+            <label className="guild-select">
+              <span>SERVER</span>
+              <select
+                value={activeGuild}
+                onChange={(e) => setGuild(e.target.value)}
+                aria-label="Chọn máy chủ quản trị"
+              >
+                {guilds.map((gid) => (
+                  <option key={gid} value={gid}>
+                    Server · {gid}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+        </div>
       </header>
 
-      <div className="tabs" role="tablist" aria-label="Phân hệ quản trị">
-        {tabs.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.key}
-            className={tab === item.key ? "tab active" : "tab"}
-            onClick={() => setTab(item.key)}
-          >
-            {item.label}
-          </button>
-        ))}
+      {/* Segmented Glowing Admin Navigation */}
+      <div className="mapp-segmented" role="tablist" aria-label="Phân hệ quản trị">
+        {tabs.map((item) => {
+          const selected = tab === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              className="mapp-seg-btn"
+              onClick={() => setTab(item.key)}
+            >
+              {selected ? (
+                <motion.span
+                  layoutId={prefersReduced ? undefined : "moonys-admin-tab"}
+                  className="mapp-seg-pill"
+                  transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                />
+              ) : null}
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {tab === "overview" ? (
@@ -309,75 +343,85 @@ export function AdminHub({
         ) : (
           <div>
             <section className="metrics">
-              <article className="mapp-glass-card metric-card">
+              <SpotlightGlassCard as="article" className="metric-card">
                 <div className="metric-head">
                   <span>Thành viên & Lưu thông</span>
                   <span className="metric-icon">
                     <WalletCards size={17} aria-hidden="true" />
                   </span>
                 </div>
-                <p className="metric">{formatNumber(overview?.wallets)}</p>
+                <p className="metric">
+                  <AnimatedNumber value={Number(overview?.wallets ?? 0)} />
+                </p>
                 <p className="metric-detail">
                   Ví: {formatNumber(overview?.walletTotal)} MC · Bank:{" "}
                   {formatNumber(overview?.bankTotal)} MC
                 </p>
-              </article>
+              </SpotlightGlassCard>
 
-              <article className="mapp-glass-card metric-card">
+              <SpotlightGlassCard
+                as="article"
+                variant={Number(overview?.indebtedUsers ?? 0) > 0 ? "crimson" : "aurora"}
+                className="metric-card"
+              >
                 <div className="metric-head">
                   <span>Tài khoản đang nợ</span>
-                  <span className="metric-icon" style={{ color: "#ff8f85" }}>
+                  <span className="metric-icon" style={{ color: "#FDA4AF" }}>
                     <AlertCircle size={17} aria-hidden="true" />
                   </span>
                 </div>
-                <p className="metric" style={{ color: "#ff9b9b" }}>
-                  {formatNumber(overview?.indebtedUsers)}
+                <p className="metric" style={{ color: "#FDA4AF" }}>
+                  <AnimatedNumber value={Number(overview?.indebtedUsers ?? 0)} />
                 </p>
                 <p className="metric-detail">
                   Tổng dư nợ: {formatNumber(overview?.totalDebt)} MC ·{" "}
                   {formatNumber(overview?.activeGiftcodes)} Giftcode mở
                 </p>
-              </article>
+              </SpotlightGlassCard>
 
-              <article className="mapp-glass-card metric-card">
+              <SpotlightGlassCard as="article" className="metric-card">
                 <div className="metric-head">
                   <span>Cặp đôi & Ticket</span>
                   <span className="metric-icon">
                     <UsersRound size={17} aria-hidden="true" />
                   </span>
                 </div>
-                <p className="metric">{formatNumber(overview?.couples)}</p>
+                <p className="metric">
+                  <AnimatedNumber value={Number(overview?.couples ?? 0)} />
+                </p>
                 <p className="metric-detail">
                   <Headphones size={12} style={{ verticalAlign: -2 }} />{" "}
                   {formatNumber(overview?.openTickets)} ticket đang mở /{" "}
                   {formatNumber(overview?.tickets)} tổng
                 </p>
-              </article>
+              </SpotlightGlassCard>
 
-              <article className="mapp-glass-card metric-card">
+              <SpotlightGlassCard as="article" className="metric-card">
                 <div className="metric-head">
                   <span>Confession</span>
                   <span className="metric-icon">
                     <MessageSquareText size={17} aria-hidden="true" />
                   </span>
                 </div>
-                <p className="metric">{formatNumber(overview?.pendingConfessions)}</p>
+                <p className="metric">
+                  <AnimatedNumber value={Number(overview?.pendingConfessions ?? 0)} />
+                </p>
                 <p className="metric-detail">
                   Chờ duyệt · {formatNumber(overview?.approvedConfessions)} bài đã đăng
                 </p>
-              </article>
+              </SpotlightGlassCard>
             </section>
 
             <PulseSnapshot guild={activeGuild} {...pulse} />
 
             <div className="two-column">
-              <section className="mapp-glass-card">
+              <SpotlightGlassCard>
                 <div className="section-head">
                   <div>
                     <p className="eyebrow">LÁ CHẮN BẢO MẬT</p>
                     <h2>Trạng thái BotGuard</h2>
                   </div>
-                  <Shield size={18} aria-hidden="true" style={{ color: "#C8B6FF" }} />
+                  <Shield size={18} aria-hidden="true" style={{ color: "#38BDF8" }} />
                 </div>
                 <div className="status-grid">
                   {[
@@ -411,9 +455,9 @@ export function AdminHub({
                     </div>
                   ))}
                 </div>
-              </section>
+              </SpotlightGlassCard>
 
-              <section className="mapp-glass-card">
+              <SpotlightGlassCard>
                 <div className="section-head">
                   <div>
                     <p className="eyebrow">NHẬT KÝ QUẢN TRỊ</p>
@@ -427,7 +471,12 @@ export function AdminHub({
                         <span className="activity-dot" />
                         <div>
                           <strong>{label(entry.actor)}</strong> · {label(entry.action)}
-                          {entry.target ? <> → <code>{label(entry.target)}</code></> : null}
+                          {entry.target ? (
+                            <>
+                              {" "}
+                              → <code>{label(entry.target)}</code>
+                            </>
+                          ) : null}
                           <small>{formatTime(entry.created_at)}</small>
                         </div>
                       </div>
@@ -436,7 +485,7 @@ export function AdminHub({
                 ) : (
                   <Empty>Chưa có bản ghi nhật ký quản trị.</Empty>
                 )}
-              </section>
+              </SpotlightGlassCard>
             </div>
           </div>
         )
@@ -444,14 +493,14 @@ export function AdminHub({
 
       {tab === "setbal" ? (
         <div style={{ display: "grid", gap: 18 }}>
-          <section className="mapp-glass-card">
-            <span className="eyebrow">CÔNG CỤ SETBAL NÂNG CAO</span>
+          <SpotlightGlassCard beam beamDuration={11}>
+            <span className="eyebrow">CÔNG CỤ VÍ & NỢ (/SETBAL)</span>
             <h2 style={{ fontSize: 19, margin: "6px 0 6px" }}>
-              Điều chỉnh Ví MoonCoin (Hỗ trợ Số dư hữu hạn, ∞ Vô Cực & Ghi nợ âm)
+              Điều chỉnh Ví MoonCoin (Số dư hữu hạn, ∞ Vô Cực & Ghi nợ âm)
             </h2>
             <p className="muted" style={{ margin: "0 0 18px", fontSize: 13 }}>
               Đồng bộ trực tiếp với lệnh <code>/setbal</code> trên Discord. Đặt số âm (ví dụ{" "}
-              <code>-5000</code>) sẽ kích hoạt chế độ Khóa Nợ tự động cho đến khi thành viên cày đủ{" "}
+              <code>-50000</code>) sẽ kích hoạt Khóa Nợ tự động cho tới khi thành viên cày đủ{" "}
               <code>&ge; 0</code>.
             </p>
 
@@ -460,9 +509,10 @@ export function AdminHub({
                 <span>Discord User ID thành viên</span>
                 <input
                   type="text"
+                  className="mapp-mono"
                   value={targetUserId}
                   onChange={(e) => setTargetUserId(e.target.value)}
-                  placeholder="Ví dụ: 914831312295165982"
+                  placeholder="914831312295165982"
                   required
                 />
               </label>
@@ -478,7 +528,7 @@ export function AdminHub({
                   <option value="set">Đặt chính xác (= cho phép âm nợ)</option>
                   <option value="add">Cộng thêm (+ MoonCoin)</option>
                   <option value="remove">Trừ đi (- có thể xuống âm nợ)</option>
-                  <option value="infinite">∞ Đặt Vô Cực (infinite_balance)</option>
+                  <option value="infinite">∞ Đặt Vô Cực (chỉ Owner)</option>
                 </select>
               </label>
 
@@ -487,6 +537,7 @@ export function AdminHub({
                   <span>Số lượng MoonCoin</span>
                   <input
                     type="number"
+                    className="mapp-mono"
                     value={balAmount}
                     onChange={(e) => setBalAmount(e.target.value)}
                     required
@@ -506,7 +557,7 @@ export function AdminHub({
               </label>
 
               <div className="wide" style={{ display: "flex", justifyContent: "flex-end" }}>
-                <button type="submit" className="mapp-btn mapp-btn-lav" disabled={balBusy}>
+                <button type="submit" className="mapp-btn mapp-cta-btn" disabled={balBusy}>
                   <Coins size={16} aria-hidden="true" />
                   <span>{balBusy ? "Đang cập nhật..." : "Áp dụng thay đổi số dư"}</span>
                 </button>
@@ -522,7 +573,7 @@ export function AdminHub({
                 {balNotice.text}
               </p>
             ) : null}
-          </section>
+          </SpotlightGlassCard>
 
           {activeGuild ? <Economy guild={activeGuild} /> : null}
         </div>
@@ -530,13 +581,13 @@ export function AdminHub({
 
       {tab === "giftcodes" ? (
         <div style={{ display: "grid", gap: 18 }}>
-          <section className="mapp-glass-card">
-            <span className="eyebrow">TẠO MÃ THƯỞNG MỚI</span>
+          <SpotlightGlassCard beam beamDuration={11}>
+            <span className="eyebrow">PHÁT HÀNH GIFTCODE MỚI</span>
             <h2 style={{ fontSize: 19, margin: "6px 0 6px" }}>
-              Trình Quản Lý Giftcode (Đồng bộ <code>/admin addcode</code>)
+              Trình Quản Lý Kho Giftcode (Đồng bộ <code>/admin addcode</code>)
             </h2>
             <p className="muted" style={{ margin: "0 0 18px", fontSize: 13 }}>
-              Mã tạo tại đây dùng được ngay trên cả trang <code>/moonys/redeem</code> lẫn lệnh{" "}
+              Mã tạo tại đây có hiệu lực tức thì trên cả <code>/moonys/redeem</code> lẫn lệnh{" "}
               <code>/redeem</code> trong Discord.
             </p>
 
@@ -545,6 +596,7 @@ export function AdminHub({
                 <span>Mã Giftcode (3–32 ký tự)</span>
                 <input
                   type="text"
+                  className="mapp-mono"
                   value={newCode}
                   onChange={(e) => setNewCode(e.target.value.toUpperCase())}
                   placeholder="MOONYS2027"
@@ -557,6 +609,7 @@ export function AdminHub({
                 <span>Tổng lượt nhập tối đa</span>
                 <input
                   type="number"
+                  className="mapp-mono"
                   min={1}
                   max={100000}
                   value={newMaxUses}
@@ -569,6 +622,7 @@ export function AdminHub({
                 <span>Thưởng MoonCoin (&ge; 0)</span>
                 <input
                   type="number"
+                  className="mapp-mono"
                   min={0}
                   value={newCoins}
                   onChange={(e) => setNewCoins(e.target.value)}
@@ -580,6 +634,7 @@ export function AdminHub({
                 <span>Thưởng EXP (&ge; 0)</span>
                 <input
                   type="number"
+                  className="mapp-mono"
                   min={0}
                   value={newXp}
                   onChange={(e) => setNewXp(e.target.value)}
@@ -591,6 +646,7 @@ export function AdminHub({
                 <span>Thưởng Bông Tuyết ❄️ (&ge; 0)</span>
                 <input
                   type="number"
+                  className="mapp-mono"
                   min={0}
                   value={newSnow}
                   onChange={(e) => setNewSnow(e.target.value)}
@@ -602,6 +658,7 @@ export function AdminHub({
                 <span>Thời hạn (giờ — bỏ trống = vĩnh viễn)</span>
                 <input
                   type="number"
+                  className="mapp-mono"
                   min={0}
                   step="0.5"
                   value={newExpiryHours}
@@ -616,15 +673,15 @@ export function AdminHub({
                   type="text"
                   value={newNote}
                   onChange={(e) => setNewNote(e.target.value)}
-                  placeholder="Quà mừng ra mắt Moonys Mini App"
+                  placeholder="Quà mừng giao diện Tím – Xanh Ánh Trăng"
                   maxLength={200}
                 />
               </label>
 
               <div className="wide" style={{ display: "flex", justifyContent: "flex-end" }}>
-                <button type="submit" className="mapp-btn mapp-btn-lav" disabled={codeBusy}>
+                <button type="submit" className="mapp-btn mapp-cta-btn" disabled={codeBusy}>
                   <Plus size={16} aria-hidden="true" />
-                  <span>{codeBusy ? "Đang tạo..." : "Phát hành Giftcode"}</span>
+                  <span>{codeBusy ? "Đang phát hành..." : "Phát hành Giftcode"}</span>
                 </button>
               </div>
             </form>
@@ -638,15 +695,15 @@ export function AdminHub({
                 {codeNotice.text}
               </p>
             ) : null}
-          </section>
+          </SpotlightGlassCard>
 
-          <section className="mapp-glass-card">
+          <SpotlightGlassCard>
             <div className="section-head">
               <div>
                 <p className="eyebrow">DANH SÁCH ĐANG HOẠT ĐỘNG</p>
                 <h2>Giftcode trên máy chủ ({codes.length})</h2>
               </div>
-              <Gift size={18} aria-hidden="true" style={{ color: "#C8B6FF" }} />
+              <Gift size={18} aria-hidden="true" style={{ color: "#38BDF8" }} />
             </div>
 
             {codesLoading ? (
@@ -685,7 +742,7 @@ export function AdminHub({
                             .filter(Boolean)
                             .join(" · ")}
                         </td>
-                        <td>
+                        <td className="mapp-mono">
                           {item.usedCount.toLocaleString("vi-VN")} /{" "}
                           {item.maxUses.toLocaleString("vi-VN")} (còn{" "}
                           {item.remainingUses.toLocaleString("vi-VN")})
@@ -714,7 +771,7 @@ export function AdminHub({
                 </table>
               </div>
             )}
-          </section>
+          </SpotlightGlassCard>
         </div>
       ) : null}
 

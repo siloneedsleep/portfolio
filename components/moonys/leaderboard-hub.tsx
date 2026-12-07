@@ -1,8 +1,12 @@
 "use client";
 
+import { motion, useReducedMotion } from "framer-motion";
+import { Crown, RefreshCw } from "lucide-react";
 import Link from "next/link";
-import { RefreshCw } from "lucide-react";
 import { useState } from "react";
+import { AnimatedNumber } from "@/src/components/moonys/ui/animated-number";
+import { BorderBeam } from "@/src/components/moonys/ui/border-beam";
+import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 
 type LeaderboardPayload = {
   guildId: string;
@@ -54,14 +58,28 @@ type LeaderboardPayload = {
 
 type TabKey = "mooncoin" | "level" | "couples" | "winter";
 
-function rankMedal(rank: number): string {
-  if (rank === 1) return "🥇";
-  if (rank === 2) return "🥈";
-  if (rank === 3) return "🥉";
+type NormalizedEntry = {
+  key: string;
+  rank: number;
+  title: string;
+  href?: string;
+  avatarUrl: string;
+  avatar2Url?: string;
+  subtitle: string;
+  metricNode: React.ReactNode;
+  isRoyalGold?: boolean;
+  vipBadge?: string;
+};
+
+function medalLabel(rank: number): string {
+  if (rank === 1) return "🥇 #1";
+  if (rank === 2) return "🥈 #2";
+  if (rank === 3) return "🥉 #3";
   return `#${rank}`;
 }
 
 export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayload }) {
+  const prefersReduced = useReducedMotion();
   const [data, setData] = useState<LeaderboardPayload>(initialData);
   const [tab, setTab] = useState<TabKey>("mooncoin");
   const [refreshing, setRefreshing] = useState(false);
@@ -80,11 +98,82 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
   }
 
   const tabs: Array<{ key: TabKey; label: string }> = [
-    { key: "mooncoin", label: "💰 Đại Gia MoonCoin" },
-    { key: "level", label: "⭐ Top Level & EXP" },
-    { key: "couples", label: "💍 Top Cặp Đôi" },
-    { key: "winter", label: "❄️ Top Mùa Đông" },
+    { key: "mooncoin", label: "💰 MoonCoin" },
+    { key: "level", label: "⭐ Level" },
+    { key: "couples", label: "💍 Cặp Đôi" },
+    { key: "winter", label: "❄️ Mùa Đông" },
   ];
+
+  const entries: NormalizedEntry[] =
+    tab === "mooncoin"
+      ? data.mooncoin.map((e) => ({
+          key: e.userId,
+          rank: e.rank,
+          title: e.displayName,
+          href: `/moonys/u/${e.userId}`,
+          avatarUrl: e.avatarUrl,
+          subtitle: `Level ${e.level} · Bank ${e.bank.toLocaleString("vi-VN")} MC`,
+          isRoyalGold: e.infiniteBalance,
+          metricNode: e.infiniteBalance ? (
+            <span className="mapp-mono mapp-text-gold">∞ MoonCoin</span>
+          ) : (
+            <AnimatedNumber value={e.wallet} suffix=" MC" />
+          ),
+        }))
+      : tab === "level"
+        ? data.level.map((e) => ({
+            key: e.userId,
+            rank: e.rank,
+            title: e.displayName,
+            href: `/moonys/u/${e.userId}`,
+            avatarUrl: e.avatarUrl,
+            subtitle: `${e.totalMessages.toLocaleString("vi-VN")} tin nhắn · ${e.voiceMinutes.toLocaleString("vi-VN")}p voice`,
+            metricNode: (
+              <span>
+                Lv.<AnimatedNumber value={e.level} /> ·{" "}
+                <span style={{ fontSize: 12, color: "#9AA5CE" }}>
+                  {e.xp.toLocaleString("vi-VN")} EXP
+                </span>
+              </span>
+            ),
+          }))
+        : tab === "couples"
+          ? data.couples.map((e) => ({
+              key: e.coupleId,
+              rank: e.rank,
+              title: `${e.partner1.displayName} 💞 ${e.partner2.displayName}`,
+              href: `/moonys/u/${e.partner1.userId}`,
+              avatarUrl: e.partner1.avatarUrl,
+              avatar2Url: e.partner2.avatarUrl,
+              subtitle: `${e.ringIcon} ${e.ringName} · ${e.houseName} · Quỹ ${e.bank.toLocaleString("vi-VN")} MC`,
+              isRoyalGold: e.isRoyalGold,
+              metricNode: (
+                <span style={{ color: e.isRoyalGold ? "#FDE68A" : "#F9A8D4" }}>
+                  💖 <AnimatedNumber value={e.lovePoints} />
+                </span>
+              ),
+            }))
+          : data.winter.map((e) => ({
+              key: e.userId,
+              rank: e.rank,
+              title: e.displayName,
+              href: `/moonys/u/${e.userId}`,
+              avatarUrl: e.avatarUrl,
+              subtitle: `Góp ${e.snowflakesDonated.toLocaleString("vi-VN")} ❄️ · Trúng ${e.snowballsHit.toLocaleString("vi-VN")} 🎯`,
+              vipBadge: e.vipFrostFrame ? "❄️ Khung Băng VIP" : undefined,
+              metricNode: (
+                <span style={{ color: "#7DD3FC" }}>
+                  ❄️ <AnimatedNumber value={e.snowflakes} />
+                </span>
+              ),
+            }));
+
+  const top3 = entries.slice(0, 3);
+  const rest = entries.slice(3);
+
+  // Place #2 left, #1 center elevated, #3 right on wide desktop when all 3 exist
+  const podiumOrder =
+    top3.length === 3 ? [top3[1], top3[0], top3[2]] : top3;
 
   return (
     <div>
@@ -99,10 +188,12 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
         }}
       >
         <div>
-          <span className="eyebrow">HALL OF FAME</span>
-          <h1 style={{ fontSize: 28, margin: "6px 0 6px" }}>🏆 Bảng Xếp Hạng Trực Tuyến</h1>
+          <span className="eyebrow">MOONYS HALL OF FAME</span>
+          <h1 style={{ fontSize: 28, margin: "6px 0 6px" }}>
+            🏆 Bảng Xếp Hạng <span className="mapp-text-gradient">Ánh Trăng</span>
+          </h1>
           <p className="muted" style={{ margin: 0 }}>
-            Dữ liệu đồng bộ thời gian thực từ máy chủ Discord Moonys.
+            Đồng bộ thời gian thực từ máy chủ Discord Moonys.
           </p>
         </div>
 
@@ -121,265 +212,264 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
         </button>
       </header>
 
-      <div className="tabs" role="tablist" aria-label="Danh mục bảng xếp hạng">
-        {tabs.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.key}
-            className={tab === item.key ? "tab active" : "tab"}
-            onClick={() => setTab(item.key)}
-          >
-            {item.label}
-          </button>
-        ))}
+      {/* Glowing Segmented Tab Switcher */}
+      <div className="mapp-segmented" role="tablist" aria-label="Danh mục bảng xếp hạng">
+        {tabs.map((item) => {
+          const selected = tab === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              className="mapp-seg-btn"
+              onClick={() => setTab(item.key)}
+            >
+              {selected ? (
+                <motion.span
+                  layoutId={prefersReduced ? undefined : "moonys-lb-tab"}
+                  className="mapp-seg-pill"
+                  transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                />
+              ) : null}
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      <section className="mapp-glass-card">
-        {tab === "mooncoin" ? (
-          data.mooncoin.length === 0 ? (
-            <p className="empty">Chưa có dữ liệu xếp hạng MoonCoin.</p>
-          ) : (
-            <div style={{ display: "grid", gap: 10 }}>
-              {data.mooncoin.map((entry) => (
-                <Link
-                  key={entry.userId}
-                  href={`/moonys/u/${entry.userId}`}
-                  className={entry.infiniteBalance ? "mapp-royal-gold" : undefined}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: 12,
-                    padding: "13px 15px",
-                    borderRadius: 14,
-                    background: "rgba(15, 17, 26, 0.58)",
-                    border: "1px solid rgba(255, 255, 255, 0.08)",
-                  }}
+      {entries.length === 0 ? (
+        <SpotlightGlassCard>
+          <p className="empty" style={{ textAlign: "center" }}>
+            Chưa có dữ liệu xếp hạng trong danh mục này.
+          </p>
+        </SpotlightGlassCard>
+      ) : (
+        <>
+          {/* Top 3 Podium Cards */}
+          <section
+            className={top3.length === 3 ? "mapp-podium-grid" : "mapp-grid-3"}
+            style={{ marginBottom: 18 }}
+          >
+            {podiumOrder.map((entry) => {
+              const isFirst = entry.rank === 1;
+              const podiumClass =
+                entry.rank === 1
+                  ? "mapp-podium-1"
+                  : entry.rank === 2
+                    ? "mapp-podium-2"
+                    : "mapp-podium-3";
+              const content = (
+                <div
+                  className={`mapp-podium-card ${podiumClass} ${entry.isRoyalGold ? "mapp-royal-gold" : ""}`}
+                  style={{ position: "relative", overflow: "clip", height: "100%" }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-                    <strong style={{ width: 34, fontSize: 16, textAlign: "center", flexShrink: 0 }}>
-                      {rankMedal(entry.rank)}
-                    </strong>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={entry.avatarUrl}
-                      alt=""
-                      width={40}
-                      height={40}
-                      className={`mapp-avatar ${entry.infiniteBalance ? "mapp-avatar-gold" : ""}`}
+                  {isFirst ? (
+                    <BorderBeam
+                      tone={entry.isRoyalGold ? "gold" : "aurora"}
+                      durationSeconds={8}
                     />
-                    <div style={{ minWidth: 0 }}>
-                      <strong style={{ display: "block", fontSize: 14 }}>
-                        {entry.displayName}
-                      </strong>
-                      <span style={{ fontSize: 11, color: "#9c99b5" }}>
-                        Level {entry.level} · Ngân hàng: {entry.bank.toLocaleString("vi-VN")} MC
-                      </span>
-                    </div>
-                  </div>
-                  <strong
+                  ) : null}
+
+                  <span
+                    className={`badge ${isFirst ? "badge-aurora" : "badge-neutral"} mapp-mono`}
                     style={{
-                      fontSize: 15,
-                      color: entry.infiniteBalance
-                        ? "#F1C40F"
-                        : entry.wallet < 0
-                          ? "#ff8f85"
-                          : "#C8B6FF",
-                      whiteSpace: "nowrap",
+                      fontSize: isFirst ? 13 : 12,
+                      padding: "5px 12px",
                     }}
                   >
-                    {entry.infiniteBalance
-                      ? "∞ MoonCoin"
-                      : `${entry.wallet.toLocaleString("vi-VN")} MC`}
-                  </strong>
-                </Link>
-              ))}
-            </div>
-          )
-        ) : null}
+                    {entry.isRoyalGold ? <Crown size={13} aria-hidden="true" style={{ color: "#F1C40F" }} /> : null}
+                    {medalLabel(entry.rank)}
+                  </span>
 
-        {tab === "level" ? (
-          data.level.length === 0 ? (
-            <p className="empty">Chưa có dữ liệu cấp độ thành viên.</p>
-          ) : (
-            <div style={{ display: "grid", gap: 10 }}>
-              {data.level.map((entry) => (
-                <Link
-                  key={entry.userId}
-                  href={`/moonys/u/${entry.userId}`}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: 12,
-                    padding: "13px 15px",
-                    borderRadius: 14,
-                    background: "rgba(15, 17, 26, 0.58)",
-                    border: "1px solid rgba(255, 255, 255, 0.08)",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-                    <strong style={{ width: 34, fontSize: 16, textAlign: "center", flexShrink: 0 }}>
-                      {rankMedal(entry.rank)}
-                    </strong>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={entry.avatarUrl} alt="" width={40} height={40} className="mapp-avatar" />
-                    <div>
-                      <strong style={{ display: "block", fontSize: 14 }}>
-                        {entry.displayName}
-                      </strong>
-                      <span style={{ fontSize: 11, color: "#9c99b5" }}>
-                        {entry.totalMessages.toLocaleString("vi-VN")} tin nhắn ·{" "}
-                        {entry.voiceMinutes.toLocaleString("vi-VN")} phút voice
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <span
+                      className="mapp-avatar-ring"
+                      data-gold={entry.isRoyalGold ? "true" : "false"}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={entry.avatarUrl}
+                        alt=""
+                        width={isFirst ? 68 : 54}
+                        height={isFirst ? 68 : 54}
+                      />
+                    </span>
+                    {entry.avatar2Url ? (
+                      <span
+                        className="mapp-avatar-ring"
+                        data-gold={entry.isRoyalGold ? "true" : "false"}
+                        style={{ marginInlineStart: -14 }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={entry.avatar2Url}
+                          alt=""
+                          width={isFirst ? 68 : 54}
+                          height={isFirst ? 68 : 54}
+                        />
                       </span>
-                    </div>
+                    ) : null}
                   </div>
-                  <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                    <strong style={{ color: "#C8B6FF", fontSize: 15, display: "block" }}>
-                      Level {entry.level.toLocaleString("vi-VN")}
+
+                  <div style={{ minWidth: 0, width: "100%" }}>
+                    <strong
+                      style={{
+                        display: "block",
+                        fontSize: isFirst ? 17 : 15,
+                        color: entry.isRoyalGold ? "#FDE68A" : "#F5F7FF",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {entry.title}
                     </strong>
-                    <span style={{ fontSize: 11, color: "#9c99b5" }}>
-                      {entry.xp.toLocaleString("vi-VN")} EXP
+                    {entry.vipBadge ? (
+                      <span className="badge badge-good" style={{ marginTop: 4 }}>
+                        {entry.vipBadge}
+                      </span>
+                    ) : null}
+                    <span
+                      style={{
+                        display: "block",
+                        fontSize: 11.5,
+                        color: "#9AA5CE",
+                        marginTop: 4,
+                      }}
+                    >
+                      {entry.subtitle}
                     </span>
                   </div>
-                </Link>
-              ))}
-            </div>
-          )
-        ) : null}
 
-        {tab === "couples" ? (
-          data.couples.length === 0 ? (
-            <p className="empty">Chưa có cặp đôi nào kết hôn trên máy chủ.</p>
-          ) : (
-            <div style={{ display: "grid", gap: 12 }}>
-              {data.couples.map((entry) => (
-                <div
-                  key={entry.coupleId}
-                  className={entry.isRoyalGold ? "mapp-royal-gold" : undefined}
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: 12,
-                    padding: "15px 16px",
-                    borderRadius: 15,
-                    background: "rgba(15, 17, 26, 0.58)",
-                    border: "1px solid rgba(255, 255, 255, 0.08)",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    <strong style={{ width: 34, fontSize: 16, textAlign: "center" }}>
-                      {rankMedal(entry.rank)}
-                    </strong>
-                    <div style={{ display: "flex", alignItems: "center" }}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={entry.partner1.avatarUrl}
-                        alt=""
-                        width={38}
-                        height={38}
-                        className={`mapp-avatar ${entry.isRoyalGold ? "mapp-avatar-gold" : ""}`}
-                      />
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={entry.partner2.avatarUrl}
-                        alt=""
-                        width={38}
-                        height={38}
-                        className={`mapp-avatar ${entry.isRoyalGold ? "mapp-avatar-gold" : ""}`}
-                        style={{ marginInlineStart: -10 }}
-                      />
-                    </div>
-                    <div>
-                      <strong
-                        style={{
-                          fontSize: 14,
-                          color: entry.isRoyalGold ? "#ffe074" : "#f5f0ff",
-                        }}
-                      >
-                        <Link href={`/moonys/u/${entry.partner1.userId}`}>
-                          {entry.partner1.displayName}
-                        </Link>{" "}
-                        💞{" "}
-                        <Link href={`/moonys/u/${entry.partner2.userId}`}>
-                          {entry.partner2.displayName}
-                        </Link>
-                      </strong>
-                      <div style={{ fontSize: 11, color: "#aaa6c4", marginTop: 2 }}>
-                        {entry.ringIcon} {entry.ringName} · {entry.houseName} · Ngân hàng chung:{" "}
-                        {entry.bank.toLocaleString("vi-VN")} MC
-                      </div>
-                    </div>
-                  </div>
                   <strong
                     style={{
-                      color: entry.isRoyalGold ? "#F1C40F" : "#ff96c5",
-                      fontSize: 15,
-                      whiteSpace: "nowrap",
+                      fontSize: isFirst ? 19 : 16,
+                      color: entry.isRoyalGold ? "#F1C40F" : "#C8B6FF",
+                      marginTop: "auto",
                     }}
                   >
-                    💖 {entry.lovePoints.toLocaleString("vi-VN")} điểm
+                    {entry.metricNode}
                   </strong>
                 </div>
-              ))}
-            </div>
-          )
-        ) : null}
+              );
 
-        {tab === "winter" ? (
-          data.winter.length === 0 ? (
-            <p className="empty">Chưa có dữ liệu sự kiện Mùa Đông.</p>
-          ) : (
-            <div style={{ display: "grid", gap: 10 }}>
-              {data.winter.map((entry) => (
-                <Link
-                  key={entry.userId}
-                  href={`/moonys/u/${entry.userId}`}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: 12,
-                    padding: "13px 15px",
-                    borderRadius: 14,
-                    background: "rgba(15, 17, 26, 0.58)",
-                    border: "1px solid rgba(255, 255, 255, 0.08)",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    <strong style={{ width: 34, fontSize: 16, textAlign: "center" }}>
-                      {rankMedal(entry.rank)}
-                    </strong>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={entry.avatarUrl} alt="" width={40} height={40} className="mapp-avatar" />
-                    <div>
-                      <strong style={{ display: "block", fontSize: 14 }}>
-                        {entry.displayName}{" "}
-                        {entry.vipFrostFrame ? (
-                          <span className="badge badge-good" style={{ marginLeft: 6 }}>
-                            ❄️ Khung Băng VIP
-                          </span>
-                        ) : null}
-                      </strong>
-                      <span style={{ fontSize: 11, color: "#9c99b5" }}>
-                        Đóng góp Người Tuyết: {entry.snowflakesDonated.toLocaleString("vi-VN")} ❄️ ·
-                        Ném trúng: {entry.snowballsHit.toLocaleString("vi-VN")} 🎯
-                      </span>
-                    </div>
-                  </div>
-                  <strong style={{ color: "#8bd3ff", fontSize: 15, whiteSpace: "nowrap" }}>
-                    ❄️ {entry.snowflakes.toLocaleString("vi-VN")}
-                  </strong>
+              return entry.href ? (
+                <Link key={entry.key} href={entry.href} style={{ display: "block" }}>
+                  {content}
                 </Link>
-              ))}
-            </div>
-          )
-        ) : null}
-      </section>
+              ) : (
+                <div key={entry.key}>{content}</div>
+              );
+            })}
+          </section>
+
+          {/* Remaining Frosted Glass Rank Rows (#4+) */}
+          {rest.length > 0 ? (
+            <SpotlightGlassCard style={{ padding: 18 }}>
+              <div style={{ display: "grid", gap: 9 }}>
+                {rest.map((entry) => {
+                  const rowInner = (
+                    <>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 12,
+                          minWidth: 0,
+                        }}
+                      >
+                        <strong
+                          className="mapp-mono"
+                          style={{
+                            width: 36,
+                            fontSize: 13.5,
+                            color: "#9AA5CE",
+                            textAlign: "center",
+                            flexShrink: 0,
+                          }}
+                        >
+                          #{entry.rank}
+                        </strong>
+                        <div style={{ display: "flex", alignItems: "center", flexShrink: 0 }}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={entry.avatarUrl}
+                            alt=""
+                            width={40}
+                            height={40}
+                            className={`mapp-avatar ${entry.isRoyalGold ? "mapp-avatar-gold" : ""}`}
+                          />
+                          {entry.avatar2Url ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={entry.avatar2Url}
+                              alt=""
+                              width={40}
+                              height={40}
+                              className={`mapp-avatar ${entry.isRoyalGold ? "mapp-avatar-gold" : ""}`}
+                              style={{ marginInlineStart: -10 }}
+                            />
+                          ) : null}
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <strong
+                            style={{
+                              display: "block",
+                              fontSize: 14,
+                              color: entry.isRoyalGold ? "#FDE68A" : "#F4F6FF",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {entry.title}
+                            {entry.vipBadge ? (
+                              <span className="badge badge-good" style={{ marginInlineStart: 8 }}>
+                                {entry.vipBadge}
+                              </span>
+                            ) : null}
+                          </strong>
+                          <span style={{ fontSize: 11.5, color: "#93A0CB" }}>
+                            {entry.subtitle}
+                          </span>
+                        </div>
+                      </div>
+
+                      <strong
+                        style={{
+                          fontSize: 15,
+                          color: entry.isRoyalGold ? "#F1C40F" : "#C8B6FF",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {entry.metricNode}
+                      </strong>
+                    </>
+                  );
+
+                  return entry.href ? (
+                    <Link
+                      key={entry.key}
+                      href={entry.href}
+                      className={`mapp-rank-row ${entry.isRoyalGold ? "mapp-royal-gold" : ""}`}
+                    >
+                      {rowInner}
+                    </Link>
+                  ) : (
+                    <div
+                      key={entry.key}
+                      className={`mapp-rank-row ${entry.isRoyalGold ? "mapp-royal-gold" : ""}`}
+                    >
+                      {rowInner}
+                    </div>
+                  );
+                })}
+              </div>
+            </SpotlightGlassCard>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }

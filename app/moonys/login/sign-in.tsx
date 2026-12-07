@@ -1,10 +1,11 @@
 "use client";
 
+import { Gamepad2, KeyRound, MoonStar, ShieldCheck, Sparkles } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
-import { Gamepad2, KeyRound, ShieldCheck } from "lucide-react";
-import { useDiscordActivity } from "@/components/moonys/discord-activity-provider";
 import { ActivityBootScreen } from "@/components/moonys/app-shell";
+import { useDiscordActivity } from "@/components/moonys/discord-activity-provider";
+import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 
 const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   discord_unconfigured:
@@ -66,21 +67,49 @@ export function SignIn() {
 
   return (
     <main className="login-wrap">
-      <section className="mapp-glass-card login" style={{ width: "min(100%, 456px)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 18 }}>
+      <SpotlightGlassCard
+        beam
+        beamDuration={10}
+        variant="flagship"
+        style={{ width: "min(100%, 468px)", padding: "36px 32px" }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 10,
+            flexWrap: "wrap",
+            marginBottom: 20,
+          }}
+        >
+          <span className="mapp-sync-pill">
+            <span className="mapp-sync-dot" aria-hidden="true" />
+            <span>Kết nối trực tiếp Moonys BOT</span>
+          </span>
+          <span className="badge badge-aurora">
+            <Sparkles size={12} aria-hidden="true" />
+            Discord Activity & Web
+          </span>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 15, marginBottom: 16 }}>
           <div className="brandmark" aria-hidden="true">
-            ✦
+            <MoonStar size={25} />
           </div>
           <div>
             <span className="eyebrow">MOONYS ECOSYSTEM</span>
-            <h1 style={{ fontSize: 27, margin: "4px 0 0" }}>Moonys Mini App</h1>
+            <h1 style={{ fontSize: 26, margin: "4px 0 0", lineHeight: 1.2 }}>
+              Chào Mừng Đến Với{" "}
+              <span className="mapp-text-gradient">Moonys Hub</span>
+            </h1>
           </div>
         </div>
 
-        <p className="muted" style={{ marginTop: 0, marginBottom: 22 }}>
-          Đồng bộ trực tiếp ví <strong>MoonCoin</strong>, <strong>Hôn Nhân</strong>,{" "}
-          <strong>Giftcode</strong>, <strong>Bảng Xếp Hạng</strong> và <strong>Sảnh Game</strong>{" "}
-          cùng Moonys BOT.
+        <p className="muted" style={{ marginTop: 0, marginBottom: 22, fontSize: 13.5 }}>
+          Đồng bộ thời gian thực ví <strong>MoonCoin</strong>, <strong>Thẻ Kết Hôn</strong>,{" "}
+          <strong>Kho Giftcode</strong>, <strong>Bảng Xếp Hạng</strong> và{" "}
+          <strong>Sảnh Game</strong> cùng máy chủ Discord Moonys.
         </p>
 
         {oauthError ? (
@@ -107,14 +136,21 @@ export function SignIn() {
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 8,
-            marginTop: 14,
+            gap: 9,
+            marginTop: 15,
+            padding: "10px 13px",
+            borderRadius: 12,
+            background: "rgba(99, 102, 241, 0.09)",
+            border: "1px solid rgba(165, 180, 252, 0.16)",
             fontSize: 12,
-            color: "#9d99b8",
+            color: "#B9C3E8",
           }}
         >
-          <ShieldCheck size={15} aria-hidden="true" style={{ color: "#C8B6FF", flexShrink: 0 }} />
-          <span>Tự động nhận diện quyền Thành Viên, Admin, Owner Server & Owner BOT.</span>
+          <ShieldCheck size={16} aria-hidden="true" style={{ color: "#38BDF8", flexShrink: 0 }} />
+          <span>
+            Tự động phân quyền <strong>Thành Viên</strong>, <strong>Admin</strong>,{" "}
+            <strong>Owner Server</strong> & <strong>Owner BOT</strong>.
+          </span>
         </div>
 
         <details className="mapp-disclosure">
@@ -176,7 +212,7 @@ export function SignIn() {
             </button>
           </form>
         </details>
-      </section>
+      </SpotlightGlassCard>
     </main>
   );
 }

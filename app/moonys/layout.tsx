@@ -1,27 +1,28 @@
 import type { Metadata } from "next";
-import { DM_Sans, Manrope } from "next/font/google";
+import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { DiscordActivityProvider } from "@/components/moonys/discord-activity-provider";
+import { AuroraBackdrop } from "@/src/components/moonys/ui/aurora-backdrop";
 import "./style.css";
 
-const dmSans = DM_Sans({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-moonys-sans",
   display: "swap",
 });
 
-const manrope = Manrope({
+const jetBrainsMono = JetBrains_Mono({
   subsets: ["latin", "vietnamese"],
-  weight: ["500", "600", "700", "800"],
-  variable: "--font-moonys-display",
+  weight: ["500", "600", "700"],
+  variable: "--font-moonys-mono",
   display: "swap",
 });
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Moonys • Mini App & Trung Tâm Cộng Đồng",
+  title: "Moonys Hub • Trung Tâm Tím – Xanh Ánh Trăng",
   description:
     "Moonys Mini App & Web Hub — đồng bộ trực tiếp MoonCoin, Hôn Nhân, Giftcode, Bảng Xếp Hạng & Discord Activity.",
 };
@@ -37,11 +38,17 @@ export default async function Layout({
   ).trim();
 
   return (
-    <html lang="vi" className={`${dmSans.variable} ${manrope.variable} dark`}>
+    <html
+      lang="vi"
+      className={`${beVietnamPro.variable} ${jetBrainsMono.variable} dark`}
+    >
       <body className="moonys-body">
-        <DiscordActivityProvider clientId={clientId}>
-          {children}
-        </DiscordActivityProvider>
+        <AuroraBackdrop />
+        <div className="mapp-root-layer">
+          <DiscordActivityProvider clientId={clientId}>
+            {children}
+          </DiscordActivityProvider>
+        </div>
       </body>
     </html>
   );
