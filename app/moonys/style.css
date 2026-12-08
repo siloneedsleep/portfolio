@@ -2845,3 +2845,109 @@ dialog.mgame-dialog::backdrop {
     animation: uno-pop 180ms ease-out;
   }
 }
+
+/* ==========================================================================
+   OFFICIAL MOONYS BUTTERFLY BRAND EMBLEM, SKELETON LOADERS & GPU CONTAINMENT
+   ========================================================================== */
+
+.mapp-brand-avatar {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(200, 182, 255, 0.52);
+  box-shadow:
+    0 0 20px rgba(99, 102, 241, 0.5),
+    0 0 8px rgba(56, 189, 248, 0.32);
+  background: #080C1C;
+}
+
+.mapp-brand-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.mapp-brand-avatar.xs {
+  inline-size: 30px;
+  block-size: 30px;
+}
+
+.mapp-brand-avatar.sm {
+  inline-size: 36px;
+  block-size: 36px;
+}
+
+.mapp-brand-avatar.lg {
+  inline-size: 56px;
+  block-size: 56px;
+  border-width: 2px;
+}
+
+.mapp-mobile-topbar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: rgba(11, 16, 36, 0.82);
+  border: 1px solid rgba(165, 180, 252, 0.2);
+}
+
+@media (max-width: 960px) {
+  .mapp-mobile-topbar {
+    display: flex;
+  }
+}
+
+.mapp-shell[data-compact="true"] .mapp-mobile-topbar {
+  display: flex;
+}
+
+.mapp-role-pill[data-tone="emerald"] {
+  color: #A7F3D0;
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.42);
+}
+
+.mapp-rank-row {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 58px;
+}
+
+@keyframes mappSkeletonShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.mapp-skeleton-line,
+.mapp-skeleton-block {
+  border-radius: 12px;
+  background: linear-gradient(
+    90deg,
+    rgba(30, 41, 82, 0.45) 0%,
+    rgba(99, 102, 241, 0.26) 50%,
+    rgba(30, 41, 82, 0.45) 100%
+  );
+  background-size: 200% 100%;
+}
+
+.mapp-skeleton-line {
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mapp-skeleton-line,
+  .mapp-skeleton-block {
+    animation: mappSkeletonShimmer 1.5s ease-in-out infinite;
+  }
+}

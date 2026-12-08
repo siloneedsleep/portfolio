@@ -5,9 +5,12 @@ import {
   failure,
   isResponse,
   limitedJson,
-  requireAdminSession,
+  requireBotAdminSession,
 } from "@/lib/moonys/http";
 import { adminSetBalanceAtomic, MAX_ADMIN_AMOUNT } from "@/src/lib/moonys-db";
+import { assertCanSetBalanceOnTarget } from "@/src/lib/rbac";
+
+export const preferredRegion = "sin1";
 
 const schema = z.object({
   guild: z.string().optional(),
@@ -18,8 +21,6 @@ const schema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  const session = await requireAdminSession();
-  if (isResponse(session)) return session;
   if (!checkOrigin(request)) {
     return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
   }
@@ -32,6 +33,16 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
+
+    const session = await requireBotAdminSession(parsed.data.guild);
+    if (isResponse(session)) return session;
+
+    await assertCanSetBalanceOnTarget({
+      actorPerms: session.rbac,
+      mode: parsed.data.mode,
+      targetUserId: parsed.data.userId,
+      guildId: parsed.data.guild,
+    });
 
     const result = await adminSetBalanceAtomic({
       guildId: parsed.data.guild,

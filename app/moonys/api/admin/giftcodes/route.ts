@@ -5,7 +5,7 @@ import {
   failure,
   isResponse,
   limitedJson,
-  requireAdminSession,
+  requireGiftcodeManagerSession,
 } from "@/lib/moonys/http";
 import {
   createGiftcodeAtomic,
@@ -13,6 +13,8 @@ import {
   listGiftcodes,
   MAX_ADMIN_AMOUNT,
 } from "@/src/lib/moonys-db";
+
+export const preferredRegion = "sin1";
 
 const createSchema = z.object({
   guild: z.string().optional(),
@@ -31,11 +33,11 @@ const deleteSchema = z.object({
 });
 
 export async function GET(request: NextRequest) {
-  const session = await requireAdminSession();
+  const guild = request.nextUrl.searchParams.get("guild");
+  const session = await requireGiftcodeManagerSession(guild);
   if (isResponse(session)) return session;
 
   try {
-    const guild = request.nextUrl.searchParams.get("guild");
     const includeInactive = request.nextUrl.searchParams.get("all") === "1";
     const codes = await listGiftcodes({
       guildId: guild,
@@ -51,7 +53,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const session = await requireAdminSession();
+  const session = await requireGiftcodeManagerSession();
   if (isResponse(session)) return session;
   if (!checkOrigin(request)) {
     return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
@@ -91,7 +93,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const session = await requireAdminSession();
+  const session = await requireGiftcodeManagerSession();
   if (isResponse(session)) return session;
   if (!checkOrigin(request)) {
     return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });

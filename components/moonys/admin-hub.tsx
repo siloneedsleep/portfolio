@@ -22,6 +22,7 @@ import { Community } from "./community";
 import { ConfigEditor } from "./config-editor";
 import { Economy } from "./economy";
 import { PulseSnapshot } from "./pulse";
+import { RbacPanel } from "./rbac-panel";
 import { SettingsPanel } from "./settings";
 import {
   Badge,
@@ -43,15 +44,20 @@ type AdminTab =
   | "giftcodes"
   | "community"
   | "automation"
+  | "rbac"
   | "settings";
 
 export function AdminHub({
   initialGuildId,
   isOwnerEquivalent,
+  roleTier = "OWNER_BOT",
 }: {
   initialGuildId: string;
   isOwnerEquivalent: boolean;
+  roleTier?: "OWNER_BOT" | "OWNER_SERVER" | "BOT_ADMIN" | "EVENT_MANAGER" | "MEMBER";
 }) {
+  const isEventManagerOnly = roleTier === "EVENT_MANAGER";
+  const canViewBotAdminTabs = isOwnerEquivalent || roleTier === "BOT_ADMIN";
   const prefersReduced = useReducedMotion();
   const guildsReq = useData("guilds");
   const guilds = Array.isArray(guildsReq.data.guilds)
@@ -62,15 +68,18 @@ export function AdminHub({
   const [guild, setGuild] = useState(initialGuildId);
   const activeGuild = guilds.includes(guild) ? guild : guilds[0] || initialGuildId;
 
-  const [tab, setTab] = useState<AdminTab>("overview");
+  const [tab, setTab] = useState<AdminTab>(isEventManagerOnly ? "giftcodes" : "overview");
   const [configGroup, setConfigGroup] = useState("server");
 
   const [overview, setOverview] = useState<Record<string, unknown> | null>(null);
-  const [overviewLoading, setOverviewLoading] = useState(true);
+  const [overviewLoading, setOverviewLoading] = useState(!isEventManagerOnly);
   const [overviewError, setOverviewError] = useState("");
-  const pulse = useData(activeGuild ? `pulse?guild=${encodeURIComponent(activeGuild)}` : null);
+  const pulse = useData(
+    canViewBotAdminTabs && activeGuild ? `pulse?guild=${encodeURIComponent(activeGuild)}` : null,
+  );
 
   const loadOverview = useCallback(async () => {
+    if (!canViewBotAdminTabs) return;
     setOverviewLoading(true);
     setOverviewError("");
     try {
@@ -89,7 +98,7 @@ export function AdminHub({
     } finally {
       setOverviewLoading(false);
     }
-  }, [activeGuild]);
+  }, [activeGuild, canViewBotAdminTabs]);
 
   useEffect(() => {
     void loadOverview();
@@ -240,15 +249,17 @@ export function AdminHub({
     }
   }
 
-  const tabs: Array<{ key: AdminTab; label: string }> = [
-    { key: "overview", label: "📊 Tổng Quan" },
-    { key: "config", label: "⚙️ Cấu Hình Server" },
-    { key: "setbal", label: "💰 Ví & Nợ" },
-    { key: "giftcodes", label: "🎟️ Giftcode" },
-    { key: "community", label: "🎫 Cộng Đồng" },
-    { key: "automation", label: "🤖 AutoResponder & Role" },
-    { key: "settings", label: "🔐 Tài Khoản & Sao Lưu" },
+  const allTabs: Array<{ key: AdminTab; label: string; visible: boolean }> = [
+    { key: "overview", label: "📊 Tổng Quan", visible: canViewBotAdminTabs },
+    { key: "config", label: "⚙️ Cấu Hình Server", visible: isOwnerEquivalent },
+    { key: "setbal", label: "💰 Ví & Nợ", visible: canViewBotAdminTabs },
+    { key: "giftcodes", label: "🎁 Giftcode & Sự Kiện", visible: true },
+    { key: "community", label: "🎫 Cộng Đồng", visible: canViewBotAdminTabs },
+    { key: "automation", label: "🤖 AutoResponder", visible: canViewBotAdminTabs },
+    { key: "rbac", label: "🔐 Phân Quyền (RBAC)", visible: isOwnerEquivalent },
+    { key: "settings", label: "🗄️ Tài Khoản & Sao Lưu", visible: isOwnerEquivalent },
   ];
+  const tabs = allTabs.filter((item) => item.visible);
 
   const configSubtabs = [
     ["server", "Chung"],
@@ -528,7 +539,9 @@ export function AdminHub({
                   <option value="set">Đặt chính xác (= cho phép âm nợ)</option>
                   <option value="add">Cộng thêm (+ MoonCoin)</option>
                   <option value="remove">Trừ đi (- có thể xuống âm nợ)</option>
-                  <option value="infinite">∞ Đặt Vô Cực (chỉ Owner)</option>
+                  {isOwnerEquivalent ? (
+                    <option value="infinite">∞ Đặt Vô Cực (chỉ Owner)</option>
+                  ) : null}
                 </select>
               </label>
 
@@ -804,11 +817,15 @@ export function AdminHub({
         <Community guild={activeGuild} owner={isOwnerEquivalent} />
       ) : null}
 
-      {tab === "automation" ? (
+      {tab === "automation" && canViewBotAdminTabs ? (
         <Automation guild={activeGuild} owner={isOwnerEquivalent} />
       ) : null}
 
-      {tab === "settings" ? (
+      {tab === "rbac" && isOwnerEquivalent ? (
+        <RbacPanel guild={activeGuild} />
+      ) : null}
+
+      {tab === "settings" && isOwnerEquivalent ? (
         <SettingsPanel guild={activeGuild} owner={isOwnerEquivalent} />
       ) : null}
     </div>

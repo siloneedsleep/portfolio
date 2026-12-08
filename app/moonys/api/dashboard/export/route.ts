@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { groups } from "@/lib/moonys/config-fields";
 import { existingGuild, type RecordDocument } from "@/lib/moonys/config-store";
-import { isResponse, requireSession } from "@/lib/moonys/http";
+import { isResponse, requireOwnerSession } from "@/lib/moonys/http";
 import { moonysDb } from "@/lib/moonys/mongodb";
 import { jsonSafe, snowflakeToLong } from "@/lib/moonys/snowflake";
 
+export const preferredRegion = "sin1";
+
 export async function GET(request: NextRequest) {
   try {
-    const user = await requireSession();
-    if (isResponse(user)) return user;
     const guild = request.nextUrl.searchParams.get("guild") || "";
+    const user = await requireOwnerSession(guild);
+    if (isResponse(user)) return user;
     const guildId = snowflakeToLong(guild);
     if (!await existingGuild(guild)) return NextResponse.json({ error: "Server không tồn tại." }, { status: 404 });
     const buckets = [...new Set([...Object.values(groups).map(group => group.bucket), "leveling_config", "autoresponder"])];

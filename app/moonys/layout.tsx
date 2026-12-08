@@ -22,9 +22,41 @@ const jetBrainsMono = JetBrains_Mono({
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Moonys Hub • Trung Tâm Tím – Xanh Ánh Trăng",
+  metadataBase: new URL("https://siloneedsleep.xyz"),
+  title: "Moonys Hub — Mini App & Game Center",
   description:
-    "Moonys Mini App & Web Hub — đồng bộ trực tiếp MoonCoin, Hôn Nhân, Giftcode, Bảng Xếp Hạng & Discord Activity.",
+    "Moonys Mini App & Game Center — đồng bộ trực tiếp MoonCoin, Cờ Vua Elo, UNO, Caro 15×15, Nối 4, 2048, Thẻ Hôn Nhân, Giftcode & Bảng Xếp Hạng cùng máy chủ Discord Moonys.",
+  icons: {
+    icon: [
+      { url: "/moonys/icon.png", sizes: "128x128", type: "image/png" },
+      { url: "/moonys/moonys-avatar.jpg", sizes: "256x256", type: "image/jpeg" },
+    ],
+    shortcut: "/moonys/icon.png",
+    apple: "/moonys/moonys-avatar.jpg",
+  },
+  openGraph: {
+    title: "Moonys Hub — Mini App & Game Center",
+    description:
+      "Trung tâm trò chơi & kinh tế ánh trăng đồng bộ thời gian thực cùng Moonys BOT trên Discord.",
+    url: "https://siloneedsleep.xyz/moonys",
+    siteName: "Moonys Hub",
+    type: "website",
+    images: [
+      {
+        url: "/moonys/moonys-avatar.jpg",
+        width: 256,
+        height: 256,
+        alt: "Moonys Hub Official Emblem",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "Moonys Hub — Mini App & Game Center",
+    description:
+      "Đồng bộ trực tiếp ví MoonCoin, 5 tựa game chiến thuật & thẻ kết hôn cùng Moonys BOT.",
+    images: ["/moonys/moonys-avatar.jpg"],
+  },
 };
 
 export default async function Layout({

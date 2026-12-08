@@ -12,12 +12,15 @@ import {
 import { mongoClient, moonysDb } from "./mongodb";
 import {
   discordAvatarUrl,
+  getConfiguredGuildId,
+  resolveActiveGuildId,
   resolveDiscordRbacRole,
   upsertDiscordProfile,
   type DiscordGuildSummary,
   type DiscordProfileDoc,
   type MoonysRole,
 } from "@/src/lib/moonys-db";
+import { upsertDiscordUserCacheFromAuth } from "@/src/lib/discord-profiles";
 
 const scrypt = promisify(scryptCallback);
 export const MOONYS_SESSION_COOKIE = "moonys_session";
@@ -199,27 +202,47 @@ export async function loginWithDiscordIdentity(params: {
   avatarUrl: string;
 }> {
   const db = await moonysDb();
-  const role = await resolveDiscordRbacRole({
-    discordId: params.discordId,
-    guilds: params.guilds ?? [],
-    db,
-  });
+  const [role, activeGuild] = await Promise.all([
+    resolveDiscordRbacRole({
+      discordId: params.discordId,
+      guilds: params.guilds ?? [],
+      db,
+    }),
+    resolveActiveGuildId(null, db),
+  ]);
+
+  const configuredGuild = getConfiguredGuildId();
+  const ownsOfficialGuild = (params.guilds ?? []).some(
+    (g) => (g.id === configuredGuild || g.id === activeGuild) && g.owner === true,
+  );
 
   const sid = randomBytes(24).toString("hex");
   const cleanUsername = (params.username || `discord_${params.discordId}`).slice(0, 64);
   const displayName = (params.globalName || cleanUsername).slice(0, 64);
 
-  await upsertDiscordProfile(
-    {
-      discordId: params.discordId,
+  await Promise.all([
+    upsertDiscordProfile(
+      {
+        discordId: params.discordId,
+        username: cleanUsername,
+        globalName: params.globalName ?? null,
+        avatar: params.avatar ?? null,
+        role,
+        sessionVersion: sid,
+      },
+      db,
+    ),
+    upsertDiscordUserCacheFromAuth({
+      guildId: activeGuild,
+      userId: params.discordId,
       username: cleanUsername,
       globalName: params.globalName ?? null,
-      avatar: params.avatar ?? null,
-      role,
-      sessionVersion: sid,
-    },
-    db,
-  );
+      displayName,
+      avatarHashOrUrl: params.avatar ?? null,
+      isGuildOwner: ownsOfficialGuild ? true : undefined,
+      db,
+    }),
+  ]);
 
   if (role !== "MEMBER") {
     await db.collection("dashboard_audit_logs").insertOne({

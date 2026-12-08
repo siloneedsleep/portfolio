@@ -1,0 +1,391 @@
+import { Long, type Db } from "mongodb";
+import { moonysDb } from "../../lib/moonys/mongodb.ts";
+import { snowflakeToLong } from "../../lib/moonys/snowflake.ts";
+import { hydrateDiscordUsers } from "./discord-profiles.ts";
+import {
+  getConfiguredGuildId,
+  getOwnerBotId,
+  isValidSnowflake,
+  longToString,
+  recordDocId,
+  resolveActiveGuildId,
+  type DiscordGuildSummary,
+  type MoonysRole,
+  type StoredRecordDoc,
+} from "./moonys-db.ts";
+
+export type RbacTier =
+  | "OWNER_BOT"
+  | "OWNER_SERVER"
+  | "BOT_ADMIN"
+  | "EVENT_MANAGER"
+  | "MEMBER";
+
+export type RbacPermissions = {
+  tier: RbacTier;
+  isOwner: boolean;
+  canAccessAdminArea: boolean;
+  canManageGiftcodes: boolean;
+  canManageBotAdminTools: boolean;
+  canUseFiniteSetBal: boolean;
+  canUseInfiniteSetBal: boolean;
+  canManageServerConfig: boolean;
+  canManageRbac: boolean;
+};
+
+export class RbacForbiddenError extends Error {
+  readonly status = 403;
+  constructor(message = "Bạn không có quyền thực hiện thao tác quản trị này.") {
+    super(message);
+    this.name = "RbacForbiddenError";
+  }
+}
+
+export function buildRbacPermissions(tier: RbacTier): RbacPermissions {
+  const isOwner = tier === "OWNER_BOT" || tier === "OWNER_SERVER";
+  const isBotAdmin = tier === "BOT_ADMIN";
+  const isEventManager = tier === "EVENT_MANAGER";
+
+  return {
+    tier,
+    isOwner,
+    canAccessAdminArea: isOwner || isBotAdmin || isEventManager,
+    canManageGiftcodes: isOwner || isBotAdmin || isEventManager,
+    canManageBotAdminTools: isOwner || isBotAdmin,
+    canUseFiniteSetBal: isOwner || isBotAdmin,
+    canUseInfiniteSetBal: isOwner,
+    canManageServerConfig: isOwner,
+    canManageRbac: isOwner,
+  };
+}
+
+export function normalizeRbacTier(raw: string | null | undefined): RbacTier {
+  if (raw === "OWNER_BOT") return "OWNER_BOT";
+  if (raw === "OWNER_SERVER") return "OWNER_SERVER";
+  if (raw === " owner" || raw === "owner") return "OWNER_BOT";
+  if (raw === "BOT_ADMIN" || raw === "staff") return "BOT_ADMIN";
+  if (raw === "EVENT_MANAGER") return "EVENT_MANAGER";
+  return "MEMBER";
+}
+
+export async function getGuildRbacConfigSnapshot(
+  guildIdArg?: string | null,
+  dbArg?: Db,
+): Promise<{
+  guildId: string;
+  botAdminIds: Set<string>;
+  staffRoleIds: Set<string>;
+  eventManagerUserIds: Set<string>;
+  eventManagerRoleIds: Set<string>;
+}> {
+  const db = dbArg ?? (await moonysDb());
+  const guildId = await resolveActiveGuildId(guildIdArg, db);
+  const records = db.collection<StoredRecordDoc>("records");
+
+  const [botSettingsDoc, guildConfigDoc] = await Promise.all([
+    records.findOne(
+      { _id: "bot_settings/0/0" },
+      { projection: { "body.bot_admin_ids": 1 } },
+    ),
+    records.findOne(
+      { _id: recordDocId("config", guildId, 0) },
+      {
+        projection: {
+          "body.staff_roles": 1,
+          "body.event_manager_user_ids": 1,
+          "body.event_manager_role_ids": 1,
+        },
+      },
+    ),
+  ]);
+
+  const toIdSet = (arr: unknown): Set<string> => {
+    if (!Array.isArray(arr)) return new Set();
+    return new Set(arr.map(longToString).filter((id) => id !== "0" && isValidSnowflake(id)));
+  };
+
+  return {
+    guildId,
+    botAdminIds: toIdSet(botSettingsDoc?.body?.bot_admin_ids),
+    staffRoleIds: toIdSet(guildConfigDoc?.body?.staff_roles),
+    eventManagerUserIds: toIdSet(guildConfigDoc?.body?.event_manager_user_ids),
+    eventManagerRoleIds: toIdSet(guildConfigDoc?.body?.event_manager_role_ids),
+  };
+}
+
+export async function resolveLiveRbac(params: {
+  discordId?: string | null;
+  legacyRole?: string | null;
+  guilds?: DiscordGuildSummary[];
+  guildId?: string | null;
+  db?: Db;
+}): Promise<RbacPermissions> {
+  const ownerBotId = getOwnerBotId();
+  const discordId = params.discordId?.trim() || "";
+
+  // Legacy emergency password account ("owner" / "staff") when not tied to a Discord ID
+  if (!discordId || !isValidSnowflake(discordId)) {
+    if (params.legacyRole === "owner" || params.legacyRole === "OWNER_BOT") {
+      return buildRbacPermissions("OWNER_BOT");
+    }
+    if (params.legacyRole === "OWNER_SERVER") {
+      return buildRbacPermissions("OWNER_SERVER");
+    }
+    if (params.legacyRole === "staff" || params.legacyRole === "BOT_ADMIN") {
+      return buildRbacPermissions("BOT_ADMIN");
+    }
+    if (params.legacyRole === "EVENT_MANAGER") {
+      return buildRbacPermissions("EVENT_MANAGER");
+    }
+    return buildRbacPermissions("MEMBER");
+  }
+
+  // Tier 1a: Owner BOT
+  if (discordId === ownerBotId) {
+    return buildRbacPermissions("OWNER_BOT");
+  }
+
+  const db = params.db ?? (await moonysDb());
+  const configuredGuild = getConfiguredGuildId();
+  const snapshot = await getGuildRbacConfigSnapshot(params.guildId, db);
+  const { guildId } = snapshot;
+
+  // Check OAuth guild ownership if passed during login
+  const ownsViaOAuth = (params.guilds ?? []).some(
+    (g) => (g.id === configuredGuild || g.id === guildId) && g.owner === true,
+  );
+  if (ownsViaOAuth) {
+    return buildRbacPermissions("OWNER_SERVER");
+  }
+
+  const [hydratedMap, dashUser] = await Promise.all([
+    hydrateDiscordUsers(guildId, [discordId], {
+      db,
+      allowRestFallback: false,
+    }),
+    db
+      .collection("dashboard_users")
+      .findOne({ discord_id: discordId }, { projection: { role: 1 } }),
+  ]);
+
+  const member = hydratedMap.get(discordId);
+
+  // Tier 1b: Guild Owner from live Discord member sync or explicit dashboard_users record
+  if (member?.isGuildOwner || dashUser?.role === "OWNER_SERVER") {
+    return buildRbacPermissions("OWNER_SERVER");
+  }
+
+  // If current session was minted right after OAuth verified OWNER_SERVER
+  if (params.legacyRole === "OWNER_SERVER") {
+    return buildRbacPermissions("OWNER_SERVER");
+  }
+
+  const memberRoles = new Set(member?.roleIds ?? []);
+  const hasStaffRole = Array.from(snapshot.staffRoleIds).some((rid) => memberRoles.has(rid));
+
+  // Tier 2: Bot Admin
+  if (
+    snapshot.botAdminIds.has(discordId) ||
+    hasStaffRole ||
+    (dashUser &&
+      ["owner", "staff", "BOT_ADMIN", "OWNER_BOT"].includes(String(dashUser.role || "")))
+  ) {
+    return buildRbacPermissions("BOT_ADMIN");
+  }
+
+  // Tier 3: Event Manager (direct user whitelist OR role intersection)
+  const hasEventManagerRole = Array.from(snapshot.eventManagerRoleIds).some((rid) =>
+    memberRoles.has(rid),
+  );
+  if (snapshot.eventManagerUserIds.has(discordId) || hasEventManagerRole) {
+    return buildRbacPermissions("EVENT_MANAGER");
+  }
+
+  // Tier 4: Standard Member
+  return buildRbacPermissions("MEMBER");
+}
+
+export function assertCanAccessAdminArea(perms: RbacPermissions): void {
+  if (!perms.canAccessAdminArea) {
+    throw new RbacForbiddenError("Bạn không có quyền truy cập khu vực Quản Trị.");
+  }
+}
+
+export function assertCanManageGiftcodes(perms: RbacPermissions): void {
+  if (!perms.canManageGiftcodes) {
+    throw new RbacForbiddenError("Bạn không có quyền quản lý kho Giftcode & Sự kiện.");
+  }
+}
+
+export function assertCanManageBotAdminTools(perms: RbacPermissions): void {
+  if (!perms.canManageBotAdminTools) {
+    throw new RbacForbiddenError(
+      "Quyền Quản Lý Sự Kiện chỉ được phép thao tác mục Giftcode. Khu vực này yêu cầu quyền Admin BOT hoặc Owner.",
+    );
+  }
+}
+
+export function assertCanManageOwnerOnly(perms: RbacPermissions): void {
+  if (!perms.isOwner) {
+    throw new RbacForbiddenError(
+      "Thao tác này chỉ dành riêng cho Owner BOT hoặc Owner Server.",
+    );
+  }
+}
+
+export async function assertCanSetBalanceOnTarget(params: {
+  actorPerms: RbacPermissions;
+  mode: "set" | "add" | "remove" | "infinite";
+  targetUserId: string;
+  guildId?: string | null;
+  db?: Db;
+}): Promise<void> {
+  const { actorPerms, mode, targetUserId } = params;
+  if (!actorPerms.canUseFiniteSetBal) {
+    throw new RbacForbiddenError("Bạn không có quyền sử dụng công cụ chỉnh sửa số dư (/setbal).");
+  }
+
+  if (mode === "infinite" && !actorPerms.canUseInfiniteSetBal) {
+    throw new RbacForbiddenError(
+      "Chỉ Owner BOT hoặc Owner Server mới được phép cấp số dư Vô Cực (∞).",
+    );
+  }
+
+  if (!actorPerms.isOwner) {
+    if (targetUserId === getOwnerBotId()) {
+      throw new RbacForbiddenError(
+        "Admin không được phép chỉnh sửa ví của Owner BOT.",
+      );
+    }
+
+    const db = params.db ?? (await moonysDb());
+    const guildId = await resolveActiveGuildId(params.guildId, db);
+    const [targetPerms, walletDoc] = await Promise.all([
+      resolveLiveRbac({ discordId: targetUserId, guildId, db }),
+      db
+        .collection<StoredRecordDoc>("records")
+        .findOne(
+          { _id: recordDocId("wallet", guildId, targetUserId) },
+          { projection: { infinite_balance: 1, "body.infinite_balance": 1 } },
+        ),
+    ]);
+
+    if (targetPerms.isOwner) {
+      throw new RbacForbiddenError(
+        "Admin không được phép chỉnh sửa số dư của Owner BOT hoặc Owner Server.",
+      );
+    }
+
+    const targetIsInfinite = Boolean(
+      walletDoc?.infinite_balance || walletDoc?.body?.infinite_balance,
+    );
+    if (targetIsInfinite) {
+      throw new RbacForbiddenError(
+        "Admin không được phép can thiệp tài khoản đang sở hữu số dư Vô Cực (∞).",
+      );
+    }
+  }
+}
+
+export async function mutateRbacAssignment(params: {
+  guildId?: string | null;
+  action: "add" | "remove";
+  group: "bot_admin" | "event_manager_user" | "event_manager_role";
+  targetId: string;
+  actorName: string;
+  db?: Db;
+}): Promise<{
+  ok: true;
+  botAdminIds: string[];
+  eventManagerUserIds: string[];
+  eventManagerRoleIds: string[];
+}> {
+  if (!isValidSnowflake(params.targetId)) {
+    throw new Error("Discord ID / Role ID không hợp lệ (cần 17–19 chữ số Snowflake).");
+  }
+  if (params.action === "remove" && params.targetId === getOwnerBotId()) {
+    throw new Error("Không thể gỡ quyền gốc của Owner BOT.");
+  }
+
+  const db = params.db ?? (await moonysDb());
+  const guildId = await resolveActiveGuildId(params.guildId, db);
+  const guildLong = snowflakeToLong(guildId);
+  const targetLong = snowflakeToLong(params.targetId);
+  const records = db.collection<StoredRecordDoc>("records");
+
+  if (params.group === "bot_admin") {
+    const existing = await records.findOne({ _id: "bot_settings/0/0" });
+    const currentSet = new Set<string>(
+      Array.isArray(existing?.body?.bot_admin_ids)
+        ? existing.body.bot_admin_ids.map(longToString).filter(isValidSnowflake)
+        : [],
+    );
+    if (params.action === "add") currentSet.add(params.targetId);
+    else currentSet.delete(params.targetId);
+
+    const nextLongs = Array.from(currentSet).map((id) => snowflakeToLong(id));
+    await records.updateOne(
+      { _id: "bot_settings/0/0" },
+      {
+        $set: {
+          guild: Long.ZERO,
+          bucket: "bot_settings",
+          key: Long.ZERO,
+          score: 0,
+          "body.guild_id": Long.ZERO,
+          "body.id": Long.ZERO,
+          "body.bot_admin_ids": nextLongs,
+        },
+      },
+      { upsert: true },
+    );
+  } else {
+    const fieldName =
+      params.group === "event_manager_user"
+        ? "event_manager_user_ids"
+        : "event_manager_role_ids";
+    const cfgId = recordDocId("config", guildId, 0);
+    const existing = await records.findOne({ _id: cfgId });
+    const currentRaw = existing?.body?.[fieldName];
+    const currentSet = new Set<string>(
+      Array.isArray(currentRaw) ? currentRaw.map(longToString).filter(isValidSnowflake) : [],
+    );
+    if (params.action === "add") currentSet.add(params.targetId);
+    else currentSet.delete(params.targetId);
+
+    const nextLongs = Array.from(currentSet).map((id) => snowflakeToLong(id));
+    await records.updateOne(
+      { _id: cfgId },
+      {
+        $set: {
+          [`body.${fieldName}`]: nextLongs,
+        },
+        $setOnInsert: {
+          guild: guildLong,
+          bucket: "config",
+          key: Long.ZERO,
+          score: 0,
+          "body.guild_id": guildLong,
+          "body.id": Long.ZERO,
+        },
+      },
+      { upsert: true },
+    );
+  }
+
+  await db.collection("dashboard_audit_logs").insertOne({
+    actor: params.actorName,
+    action: `rbac.${params.group}.${params.action}`,
+    guild_id: guildLong,
+    target: longToString(targetLong),
+    created_at: new Date(),
+  });
+
+  const updated = await getGuildRbacConfigSnapshot(guildId, db);
+  return {
+    ok: true,
+    botAdminIds: Array.from(updated.botAdminIds),
+    eventManagerUserIds: Array.from(updated.eventManagerUserIds),
+    eventManagerRoleIds: Array.from(updated.eventManagerRoleIds),
+  };
+}

@@ -10,10 +10,12 @@ export default async function MoonysHomePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const ctx = await loadMoonysPageContext(await searchParams);
+  const resolvedParams = await searchParams;
+  const ctx = await loadMoonysPageContext(resolvedParams);
   if (ctx.kind === "activity_boot") {
     return <ActivityAutoGate />;
   }
+  const adminDenied = resolvedParams?.denied === "admin";
 
   return (
     <MoonysAppShell
@@ -24,7 +26,7 @@ export default async function MoonysHomePage({
       roleBadge={ctx.profile.roleBadge}
       isAdmin={ctx.isAdmin}
     >
-      <HomeHub initialProfile={ctx.profile} />
+      <HomeHub initialProfile={ctx.profile} adminDenied={adminDenied} />
     </MoonysAppShell>
   );
 }

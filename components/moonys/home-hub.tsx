@@ -36,7 +36,13 @@ function formatCountdown(seconds: number): string {
   return `${secs}s`;
 }
 
-export function HomeHub({ initialProfile }: { initialProfile: LiveUserProfile }) {
+export function HomeHub({
+  initialProfile,
+  adminDenied = false,
+}: {
+  initialProfile: LiveUserProfile;
+  adminDenied?: boolean;
+}) {
   const prefersReduced = useReducedMotion();
   const [profile, setProfile] = useState<LiveUserProfile>(initialProfile);
   const [busyAction, setBusyAction] = useState<"daily" | "work" | null>(null);
@@ -130,6 +136,12 @@ export function HomeHub({ initialProfile }: { initialProfile: LiveUserProfile })
         formattedBalance={profile.formattedWallet}
         onClose={() => setDebtClearedOpen(false)}
       />
+
+      {adminDenied ? (
+        <p className="error" role="alert" style={{ marginBottom: 16 }}>
+          🔒 Bạn không có quyền truy cập khu vực Quản Trị (chỉ dành cho Owner, Admin BOT hoặc Quản Lý Sự Kiện).
+        </p>
+      ) : null}
 
       {/* Debt Lockdown Banner */}
       {profile.inDebt ? (

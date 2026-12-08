@@ -2,8 +2,10 @@ import { ObjectId } from "mongodb";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { hashPassword } from "@/lib/moonys/auth";
-import { checkOrigin, isResponse, limitedJson, requireSession } from "@/lib/moonys/http";
+import { checkOrigin, isResponse, limitedJson, requireOwnerSession } from "@/lib/moonys/http";
 import { mongoClient, moonysDb } from "@/lib/moonys/mongodb";
+
+export const preferredRegion = "sin1";
 
 const username = z.string().regex(/^[A-Za-z0-9_.-]{3,32}$/);
 const password = z.string().min(12).max(256);
@@ -15,9 +17,8 @@ const requestSchema = z.discriminatedUnion("action", [
 
 export async function GET() {
   try {
-    const user = await requireSession();
+    const user = await requireOwnerSession();
     if (isResponse(user)) return user;
-    if (user.role !== "owner") return NextResponse.json({ error: "Chỉ owner được quản lý tài khoản." }, { status: 403 });
     const rows = await (await moonysDb()).collection("dashboard_users").find({}, { projection: { username: 1, role: 1, created_at: 1, last_login_at: 1 } }).sort({ username: 1 }).limit(100).toArray();
     return NextResponse.json({ accounts: rows.map(row => ({ id: row._id.toString(), username: row.username, role: row.role, created_at: row.created_at, last_login_at: row.last_login_at })) });
   } catch { return NextResponse.json({ error: "Không thể tải tài khoản." }, { status: 503 }); }
@@ -26,9 +27,8 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   if (!checkOrigin(request)) return NextResponse.json({ error: "Yêu cầu không hợp lệ." }, { status: 403 });
   try {
-    const user = await requireSession();
+    const user = await requireOwnerSession();
     if (isResponse(user)) return user;
-    if (user.role !== "owner") return NextResponse.json({ error: "Chỉ owner được quản lý tài khoản." }, { status: 403 });
     const parsed = requestSchema.safeParse(await limitedJson(request));
     if (!parsed.success) return NextResponse.json({ error: "Tên tài khoản hoặc mật khẩu không hợp lệ." }, { status: 400 });
     const data = parsed.data;

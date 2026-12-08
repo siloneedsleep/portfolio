@@ -11,6 +11,7 @@ export type SessionRole =
   | "OWNER_BOT"
   | "OWNER_SERVER"
   | "BOT_ADMIN"
+  | "EVENT_MANAGER"
   | "MEMBER";
 
 const VALID_ROLES = new Set<string>([
@@ -19,6 +20,7 @@ const VALID_ROLES = new Set<string>([
   "OWNER_BOT",
   "OWNER_SERVER",
   "BOT_ADMIN",
+  "EVENT_MANAGER",
   "MEMBER",
 ]);
 

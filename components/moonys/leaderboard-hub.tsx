@@ -138,7 +138,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
   async function refreshBoard() {
     setRefreshing(true);
     try {
-      const res = await fetch("/moonys/api/leaderboard", { cache: "no-store" });
+      const res = await fetch("/moonys/api/leaderboard?fresh=1", { cache: "no-store" });
       if (res.ok) {
         const next = (await res.json()) as LeaderboardPayload;
         setData(next);

@@ -7,6 +7,7 @@ import {
   normalizeRoleTier,
   type LiveUserProfile,
 } from "@/src/lib/moonys-db";
+import { buildRbacPermissions, type RbacPermissions } from "@/src/lib/rbac";
 import type { Session } from "./auth";
 
 export type MoonysPageContext =
@@ -17,6 +18,7 @@ export type MoonysPageContext =
       kind: "authenticated";
       session: Session;
       profile: LiveUserProfile;
+      rbac: RbacPermissions;
       isAdmin: boolean;
     };
 
@@ -35,11 +37,6 @@ export async function loadMoonysPageContext(
     redirect("/moonys/login");
   }
 
-  const isAdmin = isAdminRole(session.role);
-  if (options?.requireAdmin && !isAdmin) {
-    redirect("/moonys");
-  }
-
   const effectiveUserId =
     session.discordId ||
     (session.uid.startsWith("discord:")
@@ -52,10 +49,18 @@ export async function loadMoonysPageContext(
     fallbackName: session.displayName || session.username,
   });
 
+  const rbac = buildRbacPermissions(profile.role);
+  const isAdmin = rbac.canAccessAdminArea || isAdminRole(profile.role);
+
+  if (options?.requireAdmin && !rbac.canAccessAdminArea) {
+    redirect("/moonys?denied=admin");
+  }
+
   return {
     kind: "authenticated",
-    session,
+    session: { ...session, role: profile.role },
     profile,
+    rbac,
     isAdmin,
   };
 }

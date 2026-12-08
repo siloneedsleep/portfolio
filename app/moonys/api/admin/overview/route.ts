@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isResponse, requireAdminSession } from "@/lib/moonys/http";
+import { isResponse, requireBotAdminSession } from "@/lib/moonys/http";
 import { getAdminOverviewKpis } from "@/src/lib/moonys-db";
 
+export const preferredRegion = "sin1";
+
 export async function GET(request: NextRequest) {
-  const session = await requireAdminSession();
+  const guildParam = request.nextUrl.searchParams.get("guild");
+  const session = await requireBotAdminSession(guildParam);
   if (isResponse(session)) return session;
 
   try {
-    const guildParam = request.nextUrl.searchParams.get("guild");
     const overview = await getAdminOverviewKpis({ guildId: guildParam });
     return NextResponse.json(overview);
   } catch {

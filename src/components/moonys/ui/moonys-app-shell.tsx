@@ -6,7 +6,6 @@ import {
   Gift,
   Home,
   LogOut,
-  MoonStar,
   PanelLeftClose,
   PanelLeftOpen,
   Shield,
@@ -146,8 +145,9 @@ export function MoonysAppShell({
             href="/moonys"
             style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}
           >
-            <span className="brandmark small" aria-hidden="true">
-              <MoonStar size={18} />
+            <span className="mapp-brand-avatar sm" aria-hidden="true">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/moonys/moonys-avatar.jpg" alt="" width={36} height={36} />
             </span>
             <div className="mapp-hide-collapsed" style={{ minWidth: 0 }}>
               <strong style={{ fontSize: 16.5, display: "block", letterSpacing: "-0.02em" }}>
@@ -285,7 +285,37 @@ export function MoonysAppShell({
         </div>
       </aside>
 
-      <main className="mapp-main">{children}</main>
+      <main className="mapp-main">
+        <div className="mapp-mobile-topbar">
+          <Link
+            href="/moonys"
+            style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}
+          >
+            <span className="mapp-brand-avatar xs" aria-hidden="true">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/moonys/moonys-avatar.jpg" alt="" width={30} height={30} />
+            </span>
+            <strong style={{ fontSize: 15, letterSpacing: "-0.02em" }}>
+              Moonys <span className="mapp-text-gradient">Hub</span>
+            </strong>
+          </Link>
+
+          <Link
+            href={`/moonys/u/${userId}`}
+            style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
+            title="Hồ sơ của bạn"
+          >
+            <span className="mapp-role-pill" data-tone={roleBadge.tone}>
+              {roleBadge.label}
+            </span>
+            <span className="mapp-avatar-ring" data-gold={isGold ? "true" : "false"}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={avatarUrl} alt="" width={28} height={28} />
+            </span>
+          </Link>
+        </div>
+        {children}
+      </main>
 
       <FloatingDockNav items={items} active={active} pathname={pathname} />
     </div>
@@ -299,9 +329,13 @@ export function ActivityBootScreen({ error }: { error?: string | null }) {
         beam
         style={{ maxWidth: 432, width: "100%", textAlign: "center", padding: 32 }}
       >
-        <div className="brandmark" style={{ marginInline: "auto", marginBottom: 16 }}>
-          <MoonStar size={24} />
-        </div>
+        <span
+          className="mapp-brand-avatar lg"
+          style={{ marginInline: "auto", marginBottom: 16 }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/moonys/moonys-avatar.jpg" alt="Moonys" width={56} height={56} />
+        </span>
         <span className="eyebrow">DISCORD ACTIVITY</span>
         <h1 style={{ fontSize: 22, marginTop: 8 }}>
           {error ? (

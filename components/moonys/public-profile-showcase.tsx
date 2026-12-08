@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, Coins, Crown, Flame, Heart, MoonStar, Snowflake, Sparkles } from "lucide-react";
+import { ArrowLeft, Coins, Crown, Flame, Heart, Snowflake, Sparkles } from "lucide-react";
 import Link from "next/link";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
 import { AnimatedNumber } from "@/src/components/moonys/ui/animated-number";
@@ -55,8 +55,19 @@ export function PublicProfileShowcase({ profile }: { profile: LiveUserProfile })
               borderBottom: "1px solid rgba(165, 180, 252, 0.2)",
             }}
           >
-            <span className="mapp-sync-pill">
-              <MoonStar size={13} aria-hidden="true" />
+            <span className="mapp-sync-pill" style={{ paddingLeft: 6 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/moonys/moonys-avatar.jpg"
+                alt=""
+                width={20}
+                height={20}
+                style={{
+                  borderRadius: "50%",
+                  border: "1px solid rgba(200, 182, 255, 0.55)",
+                  boxShadow: "0 0 10px rgba(99, 102, 241, 0.5)",
+                }}
+              />
               <span>Moonys Discord Profile</span>
             </span>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>

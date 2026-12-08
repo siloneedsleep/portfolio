@@ -17,10 +17,7 @@ export default async function MoonysAdminPage({
     return <ActivityAutoGate />;
   }
 
-  const isOwnerEquivalent =
-    ctx.session.role === "OWNER_BOT" ||
-    ctx.session.role === "OWNER_SERVER" ||
-    ctx.session.role === "owner";
+  const isOwnerEquivalent = ctx.rbac.isOwner;
 
   return (
     <MoonysAppShell
@@ -34,6 +31,7 @@ export default async function MoonysAdminPage({
       <AdminHub
         initialGuildId={ctx.profile.guildId}
         isOwnerEquivalent={isOwnerEquivalent}
+        roleTier={ctx.rbac.tier}
       />
     </MoonysAppShell>
   );

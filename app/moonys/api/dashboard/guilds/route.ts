@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
-import { isResponse, requireSession } from "@/lib/moonys/http";
+import { isResponse, requireGiftcodeManagerSession } from "@/lib/moonys/http";
 import { moonysDb } from "@/lib/moonys/mongodb";
 import { jsonSafe } from "@/lib/moonys/snowflake";
 import { resolveActiveGuildId } from "@/src/lib/moonys-db";
 
+export const preferredRegion = "sin1";
+
 export async function GET() {
   try {
-    const user = await requireSession();
+    const user = await requireGiftcodeManagerSession();
     if (isResponse(user)) return user;
     const db = await moonysDb();
     const [activeGuild, rows] = await Promise.all([

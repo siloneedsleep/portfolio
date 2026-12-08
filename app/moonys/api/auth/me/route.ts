@@ -12,6 +12,7 @@ import {
 } from "@/src/lib/moonys-db";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "sin1";
 
 export async function GET(request: NextRequest) {
   try {

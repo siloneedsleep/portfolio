@@ -32,18 +32,68 @@ export async function api(path: string, options?: RequestInit): Promise<Row> {
   return data;
 }
 
+const clientSwrCache = new Map<string, { data: Row; expiresAt: number }>();
+const clientInFlight = new Map<string, Promise<Row>>();
+const CLIENT_SWR_TTL_MS = 15_000;
+
 export function useData(path: string | null) {
-  const [result, setResult] = useState<{ key: string; data: Row; error: string }>({ key: "", data: {}, error: "" });
+  const [result, setResult] = useState<{ key: string; data: Row; error: string }>(() => {
+    if (path) {
+      const hit = clientSwrCache.get(path);
+      if (hit) return { key: `${path}::0`, data: hit.data, error: "" };
+    }
+    return { key: "", data: {}, error: "" };
+  });
   const [revision, setRevision] = useState(0);
   const key = path ? `${path}::${revision}` : "";
   useEffect(() => {
     if (!path) return;
-    const controller = new AbortController();
     let alive = true;
-    api(path, { signal: controller.signal }).then(data => { if (alive) setResult({ key, data, error: "" }); }).catch(err => { if (alive) setResult({ key, data: {}, error: err instanceof Error ? err.message : "Không thể tải dữ liệu." }); });
-    return () => { alive = false; controller.abort(); };
-  }, [path, key]);
-  return { data: result.key === key ? result.data : {}, loading: Boolean(key) && result.key !== key, error: result.key === key ? result.error : "", refresh: () => setRevision(current => current + 1) };
+    const now = Date.now();
+    const cached = revision === 0 ? clientSwrCache.get(path) : undefined;
+    if (cached && cached.expiresAt > now) {
+      setResult({ key, data: cached.data, error: "" });
+      return;
+    }
+    if (cached) {
+      setResult({ key, data: cached.data, error: "" });
+    }
+
+    let req = clientInFlight.get(path);
+    if (!req) {
+      req = api(path).finally(() => {
+        clientInFlight.delete(path);
+      });
+      clientInFlight.set(path, req);
+    }
+
+    req
+      .then((data) => {
+        clientSwrCache.set(path, { data, expiresAt: Date.now() + CLIENT_SWR_TTL_MS });
+        if (alive) setResult({ key, data, error: "" });
+      })
+      .catch((err) => {
+        if (alive && !cached) {
+          setResult({
+            key,
+            data: {},
+            error: err instanceof Error ? err.message : "Không thể tải dữ liệu.",
+          });
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, [path, key, revision]);
+  return {
+    data: result.key === key ? result.data : (path ? clientSwrCache.get(path)?.data ?? {} : {}),
+    loading: Boolean(key) && result.key !== key && !(path && clientSwrCache.has(path)),
+    error: result.key === key ? result.error : "",
+    refresh: () => {
+      if (path) clientSwrCache.delete(path);
+      setRevision((current) => current + 1);
+    },
+  };
 }
 
 export function Notice({ message, error = false }: { message: string; error?: boolean }) {

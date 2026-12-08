@@ -1,6 +1,6 @@
 "use client";
 
-import { Gamepad2, KeyRound, MoonStar, ShieldCheck, Sparkles } from "lucide-react";
+import { Gamepad2, KeyRound, ShieldCheck, Sparkles } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { ActivityBootScreen } from "@/components/moonys/app-shell";
@@ -93,10 +93,11 @@ export function SignIn() {
           </span>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 15, marginBottom: 16 }}>
-          <div className="brandmark" aria-hidden="true">
-            <MoonStar size={25} />
-          </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 16 }}>
+          <span className="mapp-brand-avatar lg" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/moonys/moonys-avatar.jpg" alt="Moonys" width={56} height={56} />
+          </span>
           <div>
             <span className="eyebrow">MOONYS ECOSYSTEM</span>
             <h1 style={{ fontSize: 26, margin: "4px 0 0", lineHeight: 1.2 }}>
@@ -148,8 +149,8 @@ export function SignIn() {
         >
           <ShieldCheck size={16} aria-hidden="true" style={{ color: "#38BDF8", flexShrink: 0 }} />
           <span>
-            Tự động phân quyền <strong>Thành Viên</strong>, <strong>Admin</strong>,{" "}
-            <strong>Owner Server</strong> & <strong>Owner BOT</strong>.
+            Tự động phân quyền <strong>Thành Viên</strong>, <strong>Quản Lý Sự Kiện</strong>,{" "}
+            <strong>Admin</strong>, <strong>Owner Server</strong> &amp; <strong>Owner BOT</strong>.
           </span>
         </div>
 

@@ -5,21 +5,28 @@ import { loadMoonysPageContext } from "@/lib/moonys/page-context";
 import { getLeaderboards } from "@/src/lib/moonys-db";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "sin1";
 
 export default async function MoonysLeaderboardPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const ctx = await loadMoonysPageContext(await searchParams);
+  const [ctx, preloadedData] = await Promise.all([
+    loadMoonysPageContext(await searchParams),
+    getLeaderboards({ limit: 25 }),
+  ]);
   if (ctx.kind === "activity_boot") {
     return <ActivityAutoGate />;
   }
 
-  const initialData = await getLeaderboards({
-    guildId: ctx.profile.guildId,
-    limit: 25,
-  });
+  const initialData =
+    preloadedData.guildId === ctx.profile.guildId
+      ? preloadedData
+      : await getLeaderboards({
+          guildId: ctx.profile.guildId,
+          limit: 25,
+        });
 
   return (
     <MoonysAppShell

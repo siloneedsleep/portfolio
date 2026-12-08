@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Document } from "mongodb";
 import { z } from "zod";
 import { existingGuild, recordId, type RecordDocument } from "@/lib/moonys/config-store";
-import { checkOrigin, isResponse, limitedJson, requireSession } from "@/lib/moonys/http";
+import { checkOrigin, isResponse, limitedJson, requireOwnerSession } from "@/lib/moonys/http";
 import { mongoClient, moonysDb } from "@/lib/moonys/mongodb";
 import { snowflakeToLong } from "@/lib/moonys/snowflake";
+
+export const preferredRegion = "sin1";
 
 const common = { guild: z.string(), panelId: z.string().regex(/^[1-9]\d{0,15}$/) };
 const schema = z.discriminatedUnion("action", [
@@ -15,9 +17,8 @@ const schema = z.discriminatedUnion("action", [
 export async function POST(request: NextRequest) {
   if (!checkOrigin(request)) return NextResponse.json({ error: "Yêu cầu không hợp lệ." }, { status: 403 });
   try {
-    const user = await requireSession();
+    const user = await requireOwnerSession();
     if (isResponse(user)) return user;
-    if (user.role !== "owner") return NextResponse.json({ error: "Chỉ owner được quản lý bảng vai trò." }, { status: 403 });
     const parsed = schema.safeParse(await limitedJson(request));
     if (!parsed.success) return NextResponse.json({ error: "Yêu cầu không hợp lệ." }, { status: 400 });
     const data = parsed.data, guildId = snowflakeToLong(data.guild), panelId = Number(data.panelId);

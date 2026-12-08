@@ -1,7 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { currentUser } from "./dashboard-auth";
 import type { Session } from "./auth";
-import { isAdminRole } from "@/src/lib/moonys-db";
+import {
+  assertCanAccessAdminArea,
+  assertCanManageBotAdminTools,
+  assertCanManageGiftcodes,
+  assertCanManageOwnerOnly,
+  RbacForbiddenError,
+  resolveLiveRbac,
+  type RbacPermissions,
+} from "@/src/lib/rbac";
+
+export type AuthenticatedRbacContext = Session & {
+  rbac: RbacPermissions;
+};
 
 export function checkOrigin(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
@@ -44,23 +56,80 @@ export async function requireAuthSession(): Promise<Session | NextResponse> {
   return user || NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
 }
 
-export async function requireAdminSession(): Promise<Session | NextResponse> {
+export async function requireLiveRbacSession(
+  guildId?: string | null,
+): Promise<AuthenticatedRbacContext | NextResponse> {
   const user = await currentUser();
   if (!user) {
     return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
   }
-  if (!isAdminRole(user.role)) {
-    return NextResponse.json(
-      { error: "Bạn không có quyền truy cập khu vực quản trị." },
-      { status: 403 },
-    );
-  }
-  return user;
+  const discordId =
+    user.discordId ||
+    (user.uid.startsWith("discord:") ? user.uid.slice("discord:".length) : null);
+  const rbac = await resolveLiveRbac({
+    discordId,
+    legacyRole: user.role,
+    guildId,
+  });
+  return { ...user, role: rbac.tier, rbac };
 }
 
-export const requireSession = requireAdminSession;
+export async function requireAdminAreaSession(
+  guildId?: string | null,
+): Promise<AuthenticatedRbacContext | NextResponse> {
+  const ctx = await requireLiveRbacSession(guildId);
+  if (ctx instanceof NextResponse) return ctx;
+  try {
+    assertCanAccessAdminArea(ctx.rbac);
+    return ctx;
+  } catch (err) {
+    return failure(err, 403);
+  }
+}
 
-export function isResponse(value: Session | NextResponse): value is NextResponse {
+export async function requireGiftcodeManagerSession(
+  guildId?: string | null,
+): Promise<AuthenticatedRbacContext | NextResponse> {
+  const ctx = await requireLiveRbacSession(guildId);
+  if (ctx instanceof NextResponse) return ctx;
+  try {
+    assertCanManageGiftcodes(ctx.rbac);
+    return ctx;
+  } catch (err) {
+    return failure(err, 403);
+  }
+}
+
+export async function requireBotAdminSession(
+  guildId?: string | null,
+): Promise<AuthenticatedRbacContext | NextResponse> {
+  const ctx = await requireLiveRbacSession(guildId);
+  if (ctx instanceof NextResponse) return ctx;
+  try {
+    assertCanManageBotAdminTools(ctx.rbac);
+    return ctx;
+  } catch (err) {
+    return failure(err, 403);
+  }
+}
+
+export async function requireOwnerSession(
+  guildId?: string | null,
+): Promise<AuthenticatedRbacContext | NextResponse> {
+  const ctx = await requireLiveRbacSession(guildId);
+  if (ctx instanceof NextResponse) return ctx;
+  try {
+    assertCanManageOwnerOnly(ctx.rbac);
+    return ctx;
+  } catch (err) {
+    return failure(err, 403);
+  }
+}
+
+export const requireAdminSession = requireBotAdminSession;
+export const requireSession = requireBotAdminSession;
+
+export function isResponse<T>(value: T | NextResponse): value is NextResponse {
   return value instanceof NextResponse;
 }
 
@@ -71,6 +140,9 @@ export async function limitedJson(request: NextRequest): Promise<unknown> {
 }
 
 export function failure(error: unknown, status = 400): NextResponse {
+  if (error instanceof RbacForbiddenError) {
+    return NextResponse.json({ error: error.message }, { status: 403 });
+  }
   const message = error instanceof Error ? error.message : "Dữ liệu không hợp lệ.";
   return NextResponse.json({ error: message }, { status });
 }

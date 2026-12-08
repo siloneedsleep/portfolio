@@ -1,14 +1,24 @@
 import { createHash, randomInt } from "node:crypto";
 import { Long, type ClientSession, type Collection, type Db, type Document } from "mongodb";
 import {
+  ensureMoonysIndexes,
   mongoClient,
   moonysDb,
   pingDatabase,
   resolveMongoDbName,
 } from "../../lib/moonys/mongodb.ts";
 import { jsonSafe, snowflakeToLong } from "../../lib/moonys/snowflake.ts";
+import { hydrateDiscordUsers } from "./discord-profiles.ts";
 
-export { jsonSafe, mongoClient, moonysDb, pingDatabase, resolveMongoDbName, snowflakeToLong };
+export {
+  ensureMoonysIndexes,
+  jsonSafe,
+  mongoClient,
+  moonysDb,
+  pingDatabase,
+  resolveMongoDbName,
+  snowflakeToLong,
+};
 
 export const MOONYS_DEFAULT_OWNER_ID = "914831312295165982";
 export const MOONYS_DEFAULT_GUILD_ID = "1363104385135153192";
@@ -42,7 +52,12 @@ const HOUSE_TIER_NAMES_VI = [
   "Cung Điện Ngân Hà",
 ] as const;
 
-export type MoonysRole = "OWNER_BOT" | "OWNER_SERVER" | "BOT_ADMIN" | "MEMBER";
+export type MoonysRole =
+  | "OWNER_BOT"
+  | "OWNER_SERVER"
+  | "BOT_ADMIN"
+  | "EVENT_MANAGER"
+  | "MEMBER";
 
 export type StoredRecordDoc = {
   _id: string;
@@ -150,15 +165,17 @@ export function isAdminRole(role: string | null | undefined): boolean {
     role === "OWNER_BOT" ||
     role === "OWNER_SERVER" ||
     role === "BOT_ADMIN" ||
+    role === "EVENT_MANAGER" ||
     role === "owner" ||
     role === "staff"
   );
 }
 
 export function normalizeRoleTier(role: string | null | undefined): MoonysRole {
-  if (role === "OWNER_BOT") return "OWNER_BOT";
+  if (role === "OWNER_BOT" || role === "owner") return "OWNER_BOT";
   if (role === "OWNER_SERVER") return "OWNER_SERVER";
-  if (role === "BOT_ADMIN" || role === "owner" || role === "staff") return "BOT_ADMIN";
+  if (role === "BOT_ADMIN" || role === "staff") return "BOT_ADMIN";
+  if (role === "EVENT_MANAGER") return "EVENT_MANAGER";
   return "MEMBER";
 }
 
@@ -176,6 +193,9 @@ export function roleBadgeMeta(role: string | null | undefined): {
   }
   if (tier === "BOT_ADMIN") {
     return { tier, label: "🛡️ Admin", tone: "lavender" };
+  }
+  if (tier === "EVENT_MANAGER") {
+    return { tier, label: "🎁 Quản Lý Sự Kiện", tone: "emerald" };
   }
   return { tier, label: "🌙 Thành Viên", tone: "neutral" };
 }
@@ -329,12 +349,18 @@ function nextLedgerId(): number {
   return Number((ms << 12n) | BigInt(ledgerSeq));
 }
 
+let cachedResolvedGuild: { value: string; expiresAt: number } | null = null;
+
 export async function resolveActiveGuildId(
   requested?: string | null,
   dbArg?: Db,
 ): Promise<string> {
   if (requested && isValidSnowflake(requested.trim())) {
     return requested.trim();
+  }
+  const now = Date.now();
+  if (!dbArg && cachedResolvedGuild && cachedResolvedGuild.expiresAt > now) {
+    return cachedResolvedGuild.value;
   }
   const configured = getConfiguredGuildId();
   try {
@@ -344,7 +370,10 @@ export async function resolveActiveGuildId(
       { _id: recordDocId("config", configured, 0) },
       { projection: { _id: 1 } },
     );
-    if (exact) return configured;
+    if (exact) {
+      if (!dbArg) cachedResolvedGuild = { value: configured, expiresAt: now + 60_000 };
+      return configured;
+    }
 
     const fallbackConfig = await records.findOne(
       { bucket: "config" },
@@ -352,7 +381,10 @@ export async function resolveActiveGuildId(
     );
     if (fallbackConfig?.guild) {
       const resolved = longToString(fallbackConfig.guild);
-      if (isValidSnowflake(resolved)) return resolved;
+      if (isValidSnowflake(resolved)) {
+        if (!dbArg) cachedResolvedGuild = { value: resolved, expiresAt: now + 60_000 };
+        return resolved;
+      }
     }
 
     const fallbackWallet = await records.findOne(
@@ -361,11 +393,15 @@ export async function resolveActiveGuildId(
     );
     if (fallbackWallet?.guild) {
       const resolved = longToString(fallbackWallet.guild);
-      if (isValidSnowflake(resolved)) return resolved;
+      if (isValidSnowflake(resolved)) {
+        if (!dbArg) cachedResolvedGuild = { value: resolved, expiresAt: now + 60_000 };
+        return resolved;
+      }
     }
   } catch {
     return configured;
   }
+  if (!dbArg) cachedResolvedGuild = { value: configured, expiresAt: now + 60_000 };
   return configured;
 }
 
@@ -398,20 +434,59 @@ export async function resolveDiscordRbacRole(params: {
     return "OWNER_SERVER";
   }
 
-  const [botAdmins, dashUser] = await Promise.all([
+  const [botAdmins, dashUser, configDoc, hydratedMap] = await Promise.all([
     getBotAdminIds(db),
     db.collection("dashboard_users").findOne(
       { discord_id: discordId },
       { projection: { role: 1 } },
     ),
+    db
+      .collection<StoredRecordDoc>("records")
+      .findOne(
+        { _id: recordDocId("config", activeGuild, 0) },
+        {
+          projection: {
+            "body.staff_roles": 1,
+            "body.event_manager_user_ids": 1,
+            "body.event_manager_role_ids": 1,
+          },
+        },
+      ),
+    hydrateDiscordUsers(activeGuild, [discordId], {
+      db,
+      allowRestFallback: false,
+    }),
   ]);
 
-  if (botAdmins.has(discordId)) {
+  const member = hydratedMap.get(discordId);
+  if (member?.isGuildOwner || dashUser?.role === "OWNER_SERVER") {
+    return "OWNER_SERVER";
+  }
+
+  const memberRoles = new Set(member?.roleIds ?? []);
+  const staffRoles = Array.isArray(configDoc?.body?.staff_roles)
+    ? configDoc.body.staff_roles.map(longToString)
+    : [];
+  const hasStaffRole = staffRoles.some((rid) => memberRoles.has(rid));
+
+  if (
+    botAdmins.has(discordId) ||
+    hasStaffRole ||
+    (dashUser && ["owner", "staff", "BOT_ADMIN", "OWNER_BOT"].includes(String(dashUser.role || "")))
+  ) {
     return "BOT_ADMIN";
   }
-  if (dashUser && isAdminRole(String(dashUser.role || ""))) {
-    if (dashUser.role === "OWNER_SERVER") return "OWNER_SERVER";
-    return "BOT_ADMIN";
+
+  const emUsers = new Set(
+    Array.isArray(configDoc?.body?.event_manager_user_ids)
+      ? configDoc.body.event_manager_user_ids.map(longToString)
+      : [],
+  );
+  const emRoles = Array.isArray(configDoc?.body?.event_manager_role_ids)
+    ? configDoc.body.event_manager_role_ids.map(longToString)
+    : [];
+  if (emUsers.has(discordId) || emRoles.some((rid) => memberRoles.has(rid))) {
+    return "EVENT_MANAGER";
   }
   return "MEMBER";
 }
@@ -448,6 +523,7 @@ export async function upsertDiscordProfile(
 export async function getDiscordProfilesMap(
   userIds: string[],
   dbArg?: Db,
+  guildIdArg?: string | null,
 ): Promise<
   Map<
     string,
@@ -467,28 +543,16 @@ export async function getDiscordProfilesMap(
   if (unique.length === 0) return map;
 
   const db = dbArg ?? (await moonysDb());
-  const docs = await db
-    .collection<DiscordProfileDoc>("moonys_discord_profiles")
-    .find({ _id: { $in: unique } })
-    .toArray();
+  const guildId = guildIdArg || (await resolveActiveGuildId(null, db));
+  const hydrated = await hydrateDiscordUsers(guildId, unique, { db });
 
-  for (const doc of docs) {
-    map.set(doc._id, {
-      userId: doc._id,
-      username: doc.username,
-      displayName: doc.global_name || doc.username,
-      avatarUrl: discordAvatarUrl(doc._id, doc.avatar),
+  for (const [uid, entry] of hydrated.entries()) {
+    map.set(uid, {
+      userId: uid,
+      username: entry.username,
+      displayName: entry.displayName,
+      avatarUrl: entry.avatarUrl,
     });
-  }
-  for (const id of unique) {
-    if (!map.has(id)) {
-      map.set(id, {
-        userId: id,
-        username: `user_${id.slice(-4)}`,
-        displayName: `Thành viên #${id.slice(-4)}`,
-        avatarUrl: discordAvatarUrl(id, null),
-      });
-    }
   }
   return map;
 }
@@ -700,41 +764,105 @@ export async function getLiveUserProfile(params: {
   const guildLong = snowflakeToLong(guildId);
   const userLong = snowflakeToLong(userId);
 
-  const [walletDoc, levelDoc, winterDoc, profileMap, botAdmins, unoDoc, loanDocs] = await Promise.all([
-    records.findOne({ _id: recordDocId("wallet", guildId, userId) }),
-    records.findOne({ _id: recordDocId("user_level_data", guildId, userId) }),
-    records.findOne({ _id: recordDocId("user_winter_data", guildId, userId) }),
-    getDiscordProfilesMap([userId], db),
-    getBotAdminIds(db),
-    db
-      .collection<UnoStatsDoc>("user_game_stats")
-      .findOne({ _id: `${guildId}:${userId}` })
-      .catch(() => null),
-    records
-      .find({
-        guild: guildLong,
-        bucket: "user_loan",
-        "body.user_id": userLong,
-        "body.status": { $in: ["active", "overdue"] },
-      })
-      .sort({ score: 1, key: 1 })
-      .limit(20)
-      .toArray()
-      .catch(() => [] as StoredRecordDoc[]),
-  ]);
+  const [walletDoc, levelDoc, winterDoc, profileMap, botAdmins, configDoc, unoDoc, loanDocs] =
+    await Promise.all([
+      records.findOne({ _id: recordDocId("wallet", guildId, userId) }),
+      records.findOne(
+        { _id: recordDocId("user_level_data", guildId, userId) },
+        { projection: { "body.xp": 1, "body.total_messages": 1, "body.voice_minutes": 1 } },
+      ),
+      records.findOne(
+        { _id: recordDocId("user_winter_data", guildId, userId) },
+        {
+          projection: {
+            "body.snowflakes": 1,
+            "body.snowflakes_donated": 1,
+            "body.snowballs_hit": 1,
+            "body.vip_frost_frame": 1,
+            "body.bought_event_role": 1,
+          },
+        },
+      ),
+      hydrateDiscordUsers(guildId, [userId], {
+        db,
+        // Never block /api/auth/me on external Discord REST calls when fallback identity is already known
+        allowRestFallback: !params.fallbackName,
+      }),
+      getBotAdminIds(db),
+      records.findOne(
+        { _id: recordDocId("config", guildId, 0) },
+        {
+          projection: {
+            "body.staff_roles": 1,
+            "body.event_manager_user_ids": 1,
+            "body.event_manager_role_ids": 1,
+          },
+        },
+      ),
+      db
+        .collection<UnoStatsDoc>("user_game_stats")
+        .findOne({ _id: `${guildId}:${userId}` })
+        .catch(() => null),
+      records
+        .find(
+          {
+            guild: guildLong,
+            bucket: "user_loan",
+            "body.user_id": userLong,
+            "body.status": { $in: ["active", "overdue"] },
+          },
+          {
+            projection: {
+              key: 1,
+              "body.loan_id": 1,
+              "body.principal": 1,
+              "body.remaining": 1,
+              "body.reason": 1,
+              "body.created_at": 1,
+              "body.due_at": 1,
+              "body.warned_24h": 1,
+              "body.status": 1,
+            },
+          },
+        )
+        .sort({ score: 1, key: 1 })
+        .limit(20)
+        .toArray()
+        .catch(() => [] as StoredRecordDoc[]),
+    ]);
 
   const w = decodeWalletState(walletDoc);
   const cachedProfile = profileMap.get(userId);
+  const memberRoleSet = new Set(cachedProfile?.roleIds ?? []);
+  const staffRoles = Array.isArray(configDoc?.body?.staff_roles)
+    ? configDoc.body.staff_roles.map(longToString)
+    : [];
+  const emUsers = new Set(
+    Array.isArray(configDoc?.body?.event_manager_user_ids)
+      ? configDoc.body.event_manager_user_ids.map(longToString)
+      : [],
+  );
+  const emRoles = Array.isArray(configDoc?.body?.event_manager_role_ids)
+    ? configDoc.body.event_manager_role_ids.map(longToString)
+    : [];
 
-  let resolvedRole: MoonysRole = params.sessionRole
-    ? normalizeRoleTier(params.sessionRole)
-    : userId === getOwnerBotId()
-      ? "OWNER_BOT"
-      : botAdmins.has(userId)
-        ? "BOT_ADMIN"
-        : "MEMBER";
+  let resolvedRole: MoonysRole = "MEMBER";
   if (userId === getOwnerBotId()) {
     resolvedRole = "OWNER_BOT";
+  } else if (cachedProfile?.isGuildOwner || params.sessionRole === "OWNER_SERVER") {
+    resolvedRole = "OWNER_SERVER";
+  } else if (
+    botAdmins.has(userId) ||
+    staffRoles.some((rid) => memberRoleSet.has(rid)) ||
+    params.sessionRole === "BOT_ADMIN"
+  ) {
+    resolvedRole = "BOT_ADMIN";
+  } else if (
+    emUsers.has(userId) ||
+    emRoles.some((rid) => memberRoleSet.has(rid)) ||
+    params.sessionRole === "EVENT_MANAGER"
+  ) {
+    resolvedRole = "EVENT_MANAGER";
   }
 
   let level = w.level;
@@ -782,7 +910,9 @@ export async function getLiveUserProfile(params: {
         : [];
       const partnerId = partnersRaw.find((id) => id !== userId) || partnersRaw[0] || "0";
       const partnerMap =
-        partnerId !== "0" ? await getDiscordProfilesMap([partnerId], db) : new Map();
+        partnerId !== "0"
+          ? await hydrateDiscordUsers(guildId, [partnerId], { db })
+          : new Map();
       const partnerProfile = partnerMap.get(partnerId);
 
       const ownerBotId = getOwnerBotId();
@@ -847,11 +977,18 @@ export async function getLiveUserProfile(params: {
   return {
     guildId,
     userId,
-    username: cachedProfile?.username || params.fallbackName || `user_${userId.slice(-4)}`,
+    username:
+      cachedProfile && cachedProfile.source !== "fallback"
+        ? cachedProfile.username
+        : params.fallbackName || cachedProfile?.username || `user_${userId.slice(-4)}`,
     displayName:
-      cachedProfile?.displayName || params.fallbackName || `Thành viên #${userId.slice(-4)}`,
+      cachedProfile && cachedProfile.source !== "fallback"
+        ? cachedProfile.displayName
+        : params.fallbackName || cachedProfile?.displayName || `Thành viên #${userId.slice(-4)}`,
     avatarUrl:
-      params.fallbackAvatarUrl || cachedProfile?.avatarUrl || discordAvatarUrl(userId, null),
+      cachedProfile && cachedProfile.source !== "fallback"
+        ? cachedProfile.avatarUrl
+        : params.fallbackAvatarUrl || cachedProfile?.avatarUrl || discordAvatarUrl(userId, null),
     role: resolvedRole,
     roleBadge: roleBadgeMeta(resolvedRole),
     wallet: w.wallet,
@@ -2070,22 +2207,78 @@ export async function getLeaderboards(params: {
     puzzle2048Docs,
   ] = await Promise.all([
     records
-      .find({ guild: guildLong, bucket: "wallet" })
+      .find(
+        { guild: guildLong, bucket: "wallet" },
+        {
+          projection: {
+            key: 1,
+            bucket: 1,
+            score: 1,
+            infinite_balance: 1,
+            "body.wallet": 1,
+            "body.balance": 1,
+            "body.bank": 1,
+            "body.infinite_balance": 1,
+            "body.level": 1,
+            "body.xp": 1,
+          },
+        },
+      )
       .sort({ score: -1, key: 1 })
       .limit(limit)
       .toArray(),
     records
-      .find({ guild: guildLong, bucket: "user_level_data" })
+      .find(
+        { guild: guildLong, bucket: "user_level_data" },
+        {
+          projection: {
+            key: 1,
+            bucket: 1,
+            score: 1,
+            "body.xp": 1,
+            "body.total_messages": 1,
+            "body.voice_minutes": 1,
+          },
+        },
+      )
       .sort({ score: -1, key: 1 })
       .limit(limit)
       .toArray(),
     records
-      .find({ guild: guildLong, bucket: "couple" })
+      .find(
+        { guild: guildLong, bucket: "couple" },
+        {
+          projection: {
+            key: 1,
+            bucket: 1,
+            score: 1,
+            "body.partners": 1,
+            "body.ring": 1,
+            "body.love_points": 1,
+            "body.streak": 1,
+            "body.bank": 1,
+            "body.tier": 1,
+          },
+        },
+      )
       .sort({ score: -1, key: 1 })
       .limit(limit)
       .toArray(),
     records
-      .find({ guild: guildLong, bucket: "user_winter_data" })
+      .find(
+        { guild: guildLong, bucket: "user_winter_data" },
+        {
+          projection: {
+            key: 1,
+            bucket: 1,
+            score: 1,
+            "body.snowflakes": 1,
+            "body.snowflakes_donated": 1,
+            "body.snowballs_hit": 1,
+            "body.vip_frost_frame": 1,
+          },
+        },
+      )
       .sort({ score: -1, key: 1 })
       .limit(limit)
       .toArray(),
@@ -2154,7 +2347,7 @@ export async function getLeaderboards(params: {
     });
   }
 
-  const profiles = await getDiscordProfilesMap(Array.from(userIdsToResolve), db);
+  const profiles = await hydrateDiscordUsers(guildId, Array.from(userIdsToResolve), { db });
   const ownerBotId = getOwnerBotId();
 
   const mooncoin = walletDocs.map((doc, idx) => {

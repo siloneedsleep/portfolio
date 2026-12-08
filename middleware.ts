@@ -21,6 +21,7 @@ const VALID_ROLES = new Set([
   "OWNER_BOT",
   "OWNER_SERVER",
   "BOT_ADMIN",
+  "EVENT_MANAGER",
   "MEMBER",
 ]);
 const ADMIN_ROLES = new Set([
@@ -29,6 +30,7 @@ const ADMIN_ROLES = new Set([
   "OWNER_BOT",
   "OWNER_SERVER",
   "BOT_ADMIN",
+  "EVENT_MANAGER",
 ]);
 const MAX_SESSION_SECONDS = 7 * 86400;
 
@@ -129,6 +131,7 @@ function isPublicMoonysSubpath(subPath: string): boolean {
   if (MOONYS_PUBLIC_PATHS.has(subPath)) return true;
   if (subPath === "/u" || subPath.startsWith("/u/")) return true;
   if (subPath.startsWith("/api/u/")) return true;
+  if (subPath.startsWith("/api/public/")) return true;
   return false;
 }
 
@@ -195,7 +198,9 @@ export default async function middleware(request: NextRequest) {
           forbidden.headers.delete("X-Frame-Options");
           return forbidden;
         }
-        const redirHome = NextResponse.redirect(new URL("/moonys", request.url));
+        const redirHome = NextResponse.redirect(
+          new URL("/moonys?denied=admin", request.url),
+        );
         redirHome.headers.set("Content-Security-Policy", cspHeader);
         redirHome.headers.delete("X-Frame-Options");
         return redirHome;
