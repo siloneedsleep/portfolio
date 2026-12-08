@@ -2,6 +2,9 @@ import { ActivityAutoGate } from "@/components/moonys/activity-gate";
 import { MoonysAppShell } from "@/components/moonys/app-shell";
 import { GamesHub } from "@/components/moonys/games-hub";
 import { loadMoonysPageContext } from "@/lib/moonys/page-context";
+import { countActiveCaroRooms } from "@/src/lib/games/caro-store";
+import { countActiveChessRooms } from "@/src/lib/games/chess-store";
+import { countActiveConnect4Rooms } from "@/src/lib/games/connect4-store";
 import { countActiveUnoRooms } from "@/src/lib/games/uno-store";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +20,13 @@ export default async function MoonysGamesPage({
   }
 
   const { profile } = ctx;
-  const unoActiveRooms = await countActiveUnoRooms().catch(() => 0);
+  const [unoActiveRooms, chessActiveRooms, caroActiveRooms, connect4ActiveRooms] =
+    await Promise.all([
+      countActiveUnoRooms().catch(() => 0),
+      countActiveChessRooms().catch(() => 0),
+      countActiveCaroRooms().catch(() => 0),
+      countActiveConnect4Rooms().catch(() => 0),
+    ]);
 
   return (
     <MoonysAppShell
@@ -32,6 +41,11 @@ export default async function MoonysGamesPage({
         inDebt={profile.inDebt}
         formattedWallet={profile.formattedWallet}
         unoActiveRooms={unoActiveRooms}
+        chessActiveRooms={chessActiveRooms}
+        caroActiveRooms={caroActiveRooms}
+        connect4ActiveRooms={connect4ActiveRooms}
+        best2048={profile.gameHub.best2048}
+        chessElo={profile.gameHub.chessElo}
       />
     </MoonysAppShell>
   );

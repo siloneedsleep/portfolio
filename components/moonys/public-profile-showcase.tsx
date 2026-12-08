@@ -247,24 +247,43 @@ export function PublicProfileShowcase({ profile }: { profile: LiveUserProfile })
               </div>
             </div>
 
-            {profile.uno && profile.uno.games > 0 ? (
-              <div className="uno-profile-strip" aria-label="Thành tích UNO">
-                <span className="uno-profile-title">🃏 UNO Cổ Điển</span>
-                <span>
-                  🏆 Thắng UNO <strong className="mapp-mono">{profile.uno.wins.toLocaleString("vi-VN")}</strong>
-                  <span className="muted"> / {profile.uno.games} trận ({profile.uno.winRatePercent}%)</span>
-                </span>
-                <span>
-                  ⭐ Điểm UNO <strong className="mapp-mono">{profile.uno.points.toLocaleString("vi-VN")}</strong>
-                </span>
-                <span>
-                  🚨 Bắt lỗi UNO <strong className="mapp-mono">{profile.uno.catches}</strong>
-                </span>
-                <span>
-                  ⚔️ Thách thức +4 <strong className="mapp-mono">{profile.uno.challengesWon}</strong>
-                </span>
-              </div>
-            ) : null}
+            <div className="uno-profile-strip" aria-label="Thành tích Game Hub">
+              <span className="uno-profile-title">🎮 Thành Tích Game Hub</span>
+              <span>
+                ♟️ Elo Cờ Vua{" "}
+                <strong className="mapp-mono" style={{ color: "#38BDF8" }}>
+                  {profile.gameHub?.chessElo ?? 1200}
+                </strong>
+                {profile.gameHub && profile.gameHub.chessGames > 0 ? (
+                  <span className="muted">
+                    {" "}
+                    ({profile.gameHub.chessWins}T/{profile.gameHub.chessLosses}B/{profile.gameHub.chessDraws}H)
+                  </span>
+                ) : null}
+              </span>
+              <span>
+                🃏 Thắng UNO{" "}
+                <strong className="mapp-mono">{(profile.uno?.wins ?? 0).toLocaleString("vi-VN")}</strong>
+                {profile.uno && profile.uno.games > 0 ? (
+                  <span className="muted"> ({profile.uno.winRatePercent}%)</span>
+                ) : null}
+              </span>
+              <span>
+                ❌⭕ Thắng Caro / Nối 4{" "}
+                <strong className="mapp-mono">
+                  {((profile.gameHub?.caroWins ?? 0) + (profile.gameHub?.connect4Wins ?? 0)).toLocaleString("vi-VN")}
+                </strong>
+              </span>
+              <span>
+                🔢 Kỷ lục 2048{" "}
+                <strong className="mapp-mono" style={{ color: "#FDE68A" }}>
+                  {(profile.gameHub?.best2048 ?? 0).toLocaleString("vi-VN")}
+                </strong>
+                {profile.gameHub && profile.gameHub.best2048Tile > 0 ? (
+                  <span className="muted"> (Ngọc {profile.gameHub.best2048Tile})</span>
+                ) : null}
+              </span>
+            </div>
           </div>
         </SpotlightGlassCard>
       </Tilt3DCard>

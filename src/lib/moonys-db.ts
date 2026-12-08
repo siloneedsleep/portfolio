@@ -549,7 +549,23 @@ export type LiveUserProfile = {
   };
   marriage: LiveMarriageInfo | null;
   uno: LiveUnoStats;
+  gameHub: LiveGameHubStats;
   loans: LiveUserLoan[];
+};
+
+export type LiveGameHubStats = {
+  chessElo: number;
+  chessGames: number;
+  chessWins: number;
+  chessLosses: number;
+  chessDraws: number;
+  caroGames: number;
+  caroWins: number;
+  connect4Games: number;
+  connect4Wins: number;
+  best2048: number;
+  best2048Tile: number;
+  games2048: number;
 };
 
 export type LiveUserLoan = {
@@ -582,7 +598,37 @@ export type UnoStatsDoc = {
   uno_points?: number;
   uno_uno_catches?: number;
   uno_challenges_won?: number;
+  chess_elo?: number;
+  chess_games?: number;
+  chess_wins?: number;
+  chess_losses?: number;
+  chess_draws?: number;
+  caro_games?: number;
+  caro_wins?: number;
+  connect4_games?: number;
+  connect4_wins?: number;
+  best_2048?: number;
+  best_2048_tile?: number;
+  games_2048?: number;
 };
+
+export function decodeGameHubStats(doc: Partial<UnoStatsDoc> | null | undefined): LiveGameHubStats {
+  const rawElo = asSignedInt(doc?.chess_elo, 0);
+  return {
+    chessElo: rawElo > 0 ? rawElo : 1200,
+    chessGames: asNonNegInt(doc?.chess_games, 0),
+    chessWins: asNonNegInt(doc?.chess_wins, 0),
+    chessLosses: asNonNegInt(doc?.chess_losses, 0),
+    chessDraws: asNonNegInt(doc?.chess_draws, 0),
+    caroGames: asNonNegInt(doc?.caro_games, 0),
+    caroWins: asNonNegInt(doc?.caro_wins, 0),
+    connect4Games: asNonNegInt(doc?.connect4_games, 0),
+    connect4Wins: asNonNegInt(doc?.connect4_wins, 0),
+    best2048: asNonNegInt(doc?.best_2048, 0),
+    best2048Tile: asNonNegInt(doc?.best_2048_tile, 0),
+    games2048: asNonNegInt(doc?.games_2048, 0),
+  };
+}
 
 export function decodeUnoStats(doc: Partial<UnoStatsDoc> | null | undefined): LiveUnoStats {
   const games = asNonNegInt(doc?.uno_games, 0);
@@ -838,6 +884,7 @@ export async function getLiveUserProfile(params: {
     },
     marriage,
     uno: decodeUnoStats(unoDoc),
+    gameHub: decodeGameHubStats(unoDoc),
     loans,
   };
 }
@@ -2011,7 +2058,17 @@ export async function getLeaderboards(params: {
   const limit = Math.max(5, Math.min(50, Math.trunc(params.limit ?? 25)));
   const records = db.collection<StoredRecordDoc>("records");
 
-  const [walletDocs, levelDocs, coupleDocs, winterDocs, unoDocs] = await Promise.all([
+  const statsCollection = db.collection<UnoStatsDoc>("user_game_stats");
+  const [
+    walletDocs,
+    levelDocs,
+    coupleDocs,
+    winterDocs,
+    unoDocs,
+    chessDocs,
+    strategyRawDocs,
+    puzzle2048Docs,
+  ] = await Promise.all([
     records
       .find({ guild: guildLong, bucket: "wallet" })
       .sort({ score: -1, key: 1 })
@@ -2032,14 +2089,44 @@ export async function getLeaderboards(params: {
       .sort({ score: -1, key: 1 })
       .limit(limit)
       .toArray(),
-    db
-      .collection<UnoStatsDoc>("user_game_stats")
+    statsCollection
       .find({ guild_id: guildLong, uno_games: { $gt: 0 } })
       .sort({ uno_wins: -1, uno_points: -1 })
       .limit(limit)
       .toArray()
       .catch(() => [] as UnoStatsDoc[]),
+    statsCollection
+      .find({ guild_id: guildLong, chess_games: { $gt: 0 } })
+      .sort({ chess_elo: -1, chess_wins: -1 })
+      .limit(limit)
+      .toArray()
+      .catch(() => [] as UnoStatsDoc[]),
+    statsCollection
+      .find({
+        guild_id: guildLong,
+        $or: [{ caro_games: { $gt: 0 } }, { connect4_games: { $gt: 0 } }],
+      })
+      .limit(limit * 3)
+      .toArray()
+      .catch(() => [] as UnoStatsDoc[]),
+    statsCollection
+      .find({ guild_id: guildLong, best_2048: { $gt: 0 } })
+      .sort({ best_2048: -1, best_2048_tile: -1 })
+      .limit(limit)
+      .toArray()
+      .catch(() => [] as UnoStatsDoc[]),
   ]);
+
+  const strategyDocs = [...strategyRawDocs]
+    .sort((a, b) => {
+      const aWins = asNonNegInt(a.caro_wins, 0) + asNonNegInt(a.connect4_wins, 0);
+      const bWins = asNonNegInt(b.caro_wins, 0) + asNonNegInt(b.connect4_wins, 0);
+      if (bWins !== aWins) return bWins - aWins;
+      const aGames = asNonNegInt(a.caro_games, 0) + asNonNegInt(a.connect4_games, 0);
+      const bGames = asNonNegInt(b.caro_games, 0) + asNonNegInt(b.connect4_games, 0);
+      return bGames - aGames;
+    })
+    .slice(0, limit);
 
   const unoUserId = (doc: UnoStatsDoc): string =>
     doc.userIdStr || (doc.user_id !== undefined ? longToString(doc.user_id) : doc._id.split(":")[1] || "0");
@@ -2049,6 +2136,9 @@ export async function getLeaderboards(params: {
   for (const d of levelDocs) userIdsToResolve.add(longToString(d.key));
   for (const d of winterDocs) userIdsToResolve.add(longToString(d.key));
   for (const d of unoDocs) userIdsToResolve.add(unoUserId(d));
+  for (const d of chessDocs) userIdsToResolve.add(unoUserId(d));
+  for (const d of strategyDocs) userIdsToResolve.add(unoUserId(d));
+  for (const d of puzzle2048Docs) userIdsToResolve.add(unoUserId(d));
   for (const d of coupleDocs) {
     const partners = Array.isArray(d.body?.partners) ? d.body.partners : [];
     for (const pid of partners) userIdsToResolve.add(longToString(pid));
@@ -2182,6 +2272,55 @@ export async function getLeaderboards(params: {
     };
   });
 
+  const chess = chessDocs.map((doc, idx) => {
+    const uid = unoUserId(doc);
+    const prof = profiles.get(uid);
+    const g = decodeGameHubStats(doc);
+    return {
+      rank: idx + 1,
+      userId: uid,
+      displayName: prof?.displayName || `Thành viên #${uid.slice(-4)}`,
+      avatarUrl: prof?.avatarUrl || discordAvatarUrl(uid, null),
+      chessElo: g.chessElo,
+      chessWins: g.chessWins,
+      chessLosses: g.chessLosses,
+      chessDraws: g.chessDraws,
+      chessGames: g.chessGames,
+    };
+  });
+
+  const strategy = strategyDocs.map((doc, idx) => {
+    const uid = unoUserId(doc);
+    const prof = profiles.get(uid);
+    const g = decodeGameHubStats(doc);
+    return {
+      rank: idx + 1,
+      userId: uid,
+      displayName: prof?.displayName || `Thành viên #${uid.slice(-4)}`,
+      avatarUrl: prof?.avatarUrl || discordAvatarUrl(uid, null),
+      totalStrategyWins: g.caroWins + g.connect4Wins,
+      caroWins: g.caroWins,
+      caroGames: g.caroGames,
+      connect4Wins: g.connect4Wins,
+      connect4Games: g.connect4Games,
+    };
+  });
+
+  const puzzle2048 = puzzle2048Docs.map((doc, idx) => {
+    const uid = unoUserId(doc);
+    const prof = profiles.get(uid);
+    const g = decodeGameHubStats(doc);
+    return {
+      rank: idx + 1,
+      userId: uid,
+      displayName: prof?.displayName || `Thành viên #${uid.slice(-4)}`,
+      avatarUrl: prof?.avatarUrl || discordAvatarUrl(uid, null),
+      bestScore: g.best2048,
+      bestTile: g.best2048Tile,
+      games2048: g.games2048,
+    };
+  });
+
   return {
     guildId,
     mooncoin,
@@ -2189,6 +2328,9 @@ export async function getLeaderboards(params: {
     couples,
     winter,
     uno,
+    chess,
+    strategy,
+    puzzle2048,
   };
 }
 

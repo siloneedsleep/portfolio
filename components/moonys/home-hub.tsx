@@ -708,6 +708,51 @@ export function HomeHub({ initialProfile }: { initialProfile: LiveUserProfile })
             </div>
           )}
         </SpotlightGlassCard>
+
+        {/* 5. Game Hub Achievements Strip (12 cols) */}
+        <SpotlightGlassCard style={{ gridColumn: "1 / -1", padding: "16px 20px" }} as="section">
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 12,
+            }}
+          >
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 18px" }}>
+              <strong style={{ color: "#C8B6FF", fontSize: 14.5 }}>🎮 Thành Tích Game Hub</strong>
+              <span style={{ fontSize: 13 }}>
+                ♟️ Elo Cờ Vua:{" "}
+                <strong className="mapp-mono" style={{ color: "#38BDF8" }}>
+                  {profile.gameHub?.chessElo ?? 1200}
+                </strong>
+              </span>
+              <span style={{ fontSize: 13 }}>
+                🃏 Thắng UNO:{" "}
+                <strong className="mapp-mono">{(profile.uno?.wins ?? 0).toLocaleString("vi-VN")}</strong>
+              </span>
+              <span style={{ fontSize: 13 }}>
+                ❌⭕ Caro & Nối 4:{" "}
+                <strong className="mapp-mono">
+                  {((profile.gameHub?.caroWins ?? 0) + (profile.gameHub?.connect4Wins ?? 0)).toLocaleString("vi-VN")}
+                </strong>{" "}
+                thắng
+              </span>
+              <span style={{ fontSize: 13 }}>
+                🔢 Kỷ lục 2048:{" "}
+                <strong className="mapp-mono" style={{ color: "#FDE68A" }}>
+                  {(profile.gameHub?.best2048 ?? 0).toLocaleString("vi-VN")}
+                </strong>
+              </span>
+            </div>
+
+            <Link href="/moonys/games" className="mapp-btn mapp-btn-lav" style={{ minBlockSize: 36 }}>
+              <Gamepad2 size={15} aria-hidden="true" />
+              <span>Vào Sảnh Game Hub</span>
+            </Link>
+          </div>
+        </SpotlightGlassCard>
       </div>
     </div>
   );

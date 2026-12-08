@@ -66,9 +66,48 @@ type LeaderboardPayload = {
     unoChallengesWon: number;
     winRatePercent: number;
   }>;
+  chess?: Array<{
+    rank: number;
+    userId: string;
+    displayName: string;
+    avatarUrl: string;
+    chessElo: number;
+    chessWins: number;
+    chessLosses: number;
+    chessDraws: number;
+    chessGames: number;
+  }>;
+  strategy?: Array<{
+    rank: number;
+    userId: string;
+    displayName: string;
+    avatarUrl: string;
+    totalStrategyWins: number;
+    caroWins: number;
+    caroGames: number;
+    connect4Wins: number;
+    connect4Games: number;
+  }>;
+  puzzle2048?: Array<{
+    rank: number;
+    userId: string;
+    displayName: string;
+    avatarUrl: string;
+    bestScore: number;
+    bestTile: number;
+    games2048: number;
+  }>;
 };
 
-type TabKey = "mooncoin" | "level" | "couples" | "winter" | "uno";
+type TabKey =
+  | "mooncoin"
+  | "level"
+  | "couples"
+  | "winter"
+  | "uno"
+  | "chess"
+  | "strategy"
+  | "puzzle2048";
 
 type NormalizedEntry = {
   key: string;
@@ -115,6 +154,9 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
     { key: "couples", label: "💍 Cặp Đôi" },
     { key: "winter", label: "❄️ Mùa Đông" },
     { key: "uno", label: "🃏 Top UNO" },
+    { key: "chess", label: "♟️ Top Elo Cờ Vua" },
+    { key: "strategy", label: "❌⭕ Top Caro & Nối 4" },
+    { key: "puzzle2048", label: "🔢 Top 2048" },
   ];
 
   const entries: NormalizedEntry[] =
@@ -180,7 +222,50 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                   </span>
                 ),
               }))
-          : data.winter.map((e) => ({
+            : tab === "chess"
+              ? (data.chess ?? []).map((e) => ({
+                  key: e.userId,
+                  rank: e.rank,
+                  title: e.displayName,
+                  href: `/moonys/u/${e.userId}`,
+                  avatarUrl: e.avatarUrl,
+                  subtitle: `${e.chessGames} ván · Thắng ${e.chessWins} / Thua ${e.chessLosses} / Hòa ${e.chessDraws}`,
+                  metricNode: (
+                    <span className="mapp-mono" style={{ color: "#38BDF8" }}>
+                      ♟️ <AnimatedNumber value={e.chessElo} /> Elo
+                    </span>
+                  ),
+                }))
+              : tab === "strategy"
+                ? (data.strategy ?? []).map((e) => ({
+                    key: e.userId,
+                    rank: e.rank,
+                    title: e.displayName,
+                    href: `/moonys/u/${e.userId}`,
+                    avatarUrl: e.avatarUrl,
+                    subtitle: `Caro: ${e.caroWins}/${e.caroGames} thắng · Nối 4: ${e.connect4Wins}/${e.connect4Games} thắng`,
+                    metricNode: (
+                      <span style={{ color: "#A7F3D0" }}>
+                        🏆 <AnimatedNumber value={e.totalStrategyWins} /> thắng
+                      </span>
+                    ),
+                  }))
+                : tab === "puzzle2048"
+                  ? (data.puzzle2048 ?? []).map((e) => ({
+                      key: e.userId,
+                      rank: e.rank,
+                      title: e.displayName,
+                      href: `/moonys/u/${e.userId}`,
+                      avatarUrl: e.avatarUrl,
+                      subtitle: `Ngọc cao nhất: ${e.bestTile} · ${e.games2048} ván đã chơi`,
+                      vipBadge: e.bestTile >= 2048 ? `👑 Ngọc ${e.bestTile}` : undefined,
+                      metricNode: (
+                        <span className="mapp-mono" style={{ color: "#FDE68A" }}>
+                          🔢 <AnimatedNumber value={e.bestScore} />
+                        </span>
+                      ),
+                    }))
+                  : data.winter.map((e) => ({
               key: e.userId,
               rank: e.rank,
               title: e.displayName,
