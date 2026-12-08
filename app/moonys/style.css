@@ -2951,3 +2951,89 @@ dialog.mgame-dialog::backdrop {
     animation: mappSkeletonShimmer 1.5s ease-in-out infinite;
   }
 }
+
+/* ==========================================================================
+   PHASE 4: DISCORD ACTIVITY IFRAME VIEWPORT, PIP & VOICE ROOM BANNER
+   ========================================================================== */
+
+.moonys-body,
+.mapp-shell {
+  min-block-size: 100dvh;
+  max-inline-size: 100%;
+  overflow-x: clip;
+}
+
+.mapp-main {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-block-end: calc(116px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 961px) {
+  .mapp-shell[data-compact="false"] .mapp-main {
+    padding-block-end: 48px;
+  }
+}
+
+.uno-arena {
+  padding-block-end: calc(28px + env(safe-area-inset-bottom, 0px));
+  max-inline-size: 100%;
+  overflow-x: clip;
+}
+
+/* Discord Activity Picture-in-Picture / Narrow Viewport (< 540px or 800x600) */
+.mapp-shell[data-pip="true"] .mapp-main {
+  padding-inline: 10px;
+  padding-block-start: 10px;
+  padding-block-end: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+.mapp-shell[data-pip="true"] .mapp-mobile-topbar {
+  padding: 7px 10px;
+  margin-bottom: 10px;
+}
+
+.mapp-shell[data-pip="true"] .mapp-floating-dock {
+  padding: 5px 8px;
+}
+
+@media (max-width: 860px) {
+  .mchess-layout,
+  .uno-lobby-grid,
+  .two-column {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+.mapp-voice-pin-card {
+  position: relative;
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(56, 189, 248, 0.24), transparent 60%),
+    radial-gradient(ellipse at 88% 100%, rgba(139, 92, 246, 0.24), transparent 60%),
+    rgba(12, 18, 42, 0.88);
+  border: 1.5px solid rgba(56, 189, 248, 0.48);
+  box-shadow:
+    0 14px 36px rgba(4, 8, 24, 0.55),
+    0 0 24px rgba(56, 189, 248, 0.18);
+}
+
+.mapp-voice-room-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.mapp-voice-room-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: rgba(7, 11, 26, 0.72);
+  border: 1px solid rgba(165, 180, 252, 0.22);
+}

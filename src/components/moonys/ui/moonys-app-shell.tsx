@@ -130,6 +130,7 @@ export function MoonysAppShell({
     <div
       className="mapp-shell"
       data-compact={activity.isEmbedded ? "true" : "false"}
+      data-pip={activity.isPip ? "true" : "false"}
     >
       <aside className="mapp-sidebar" data-collapsed={collapsed ? "true" : "false"}>
         <div

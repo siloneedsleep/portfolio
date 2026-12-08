@@ -5,7 +5,9 @@ import {
   asSignedInt,
   evaluateDebtClearance,
   formatMoonCoin,
+  hasOverdueUserLoan,
   INFINITE_RANK_SCORE,
+  isValidSnowflake,
   levelForCumulativeXp,
   levelUpReward,
   markUserLoansRepaidInRecords,
@@ -85,6 +87,12 @@ export type SharedPayoutSummary = {
     debtCleared?: boolean;
   }>;
 };
+
+export function normalizeDiscordChannelId(raw?: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  return isValidSnowflake(trimmed) ? trimmed : null;
+}
 
 export function generateGameRoomCode(): string {
   let code = "";
@@ -177,11 +185,20 @@ export async function assertGameWagerEligible(params: {
     );
   }
 
-  const snap = await readWalletSnapshot(db, guildId, userId);
+  const [snap, overdueLoan] = await Promise.all([
+    readWalletSnapshot(db, guildId, userId),
+    hasOverdueUserLoan({ db, guildId, userId }),
+  ]);
   if (snap.inDebt) {
     throw new GameStoreError(
       403,
       `Tài khoản đang dính nợ — chỉ được chơi ${gameLabelVi} chế độ Giao hữu miễn phí (0 MoonCoin) cho đến khi trả hết nợ!`,
+    );
+  }
+  if (overdueLoan) {
+    throw new GameStoreError(
+      403,
+      `Tài khoản đang có khoản vay quá hạn (/voan) — chỉ được chơi ${gameLabelVi} chế độ Giao hữu miễn phí (0 MoonCoin) cho đến khi hoàn tất trả nợ!`,
     );
   }
   if (!snap.infiniteBalance && snap.wallet < wager) {

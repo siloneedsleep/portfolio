@@ -2,6 +2,7 @@
 
 import { Coins, Lock, ShieldCheck, Sparkles, Swords, Trophy, Users } from "lucide-react";
 import Link from "next/link";
+import { VoiceChannelRoomsBanner } from "@/src/components/moonys/games/VoiceChannelRoomsBanner";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import { Tilt3DCard } from "@/src/components/moonys/ui/tilt-3d-card";
 
@@ -201,6 +202,8 @@ export function GamesHub({
           Moonys BOT.
         </p>
       </header>
+
+      <VoiceChannelRoomsBanner autoPollAllGames />
 
       <SpotlightGlassCard style={{ marginBottom: 20, padding: "16px 20px" }}>
         <div

@@ -12,6 +12,7 @@ const MOONYS_PUBLIC_PATHS = new Set([
   "/api/auth/discord",
   "/api/auth/discord/login",
   "/api/auth/discord/callback",
+  "/api/avatar-proxy",
   "/api/health",
   "/api/leaderboard",
 ]);

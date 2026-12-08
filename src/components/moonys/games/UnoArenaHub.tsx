@@ -4,6 +4,7 @@ import { Copy, Crown, DoorOpen, Play, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ShareRoomInviteButton } from "@/src/components/moonys/games/ShareRoomInviteButton";
 import { UNO_HEX, UnoCardBack, UnoCardFace } from "@/src/components/moonys/games/UnoCard";
 import type { CardColor, UnoCard, UnoTableEvent } from "@/src/lib/games/uno-engine";
 import type { SanitizedSeatView, SanitizedUnoRoomView } from "@/src/lib/games/uno-store";
@@ -471,6 +472,11 @@ export function UnoArenaHub({ roomId, viewerUserId }: { roomId: string; viewerUs
             ))}
           </ul>
           <div className="uno-waiting-actions">
+            <ShareRoomInviteButton
+              gameTitle="UNO Cổ Điển"
+              roomId={roomId}
+              roomPath={`/moonys/games/uno/${roomId}`}
+            />
             {!seated ? (
               <button type="button" className="mapp-btn mapp-btn-lav" disabled={busy} onClick={() => void lobbyCall("join")}>
                 Vào bàn chơi

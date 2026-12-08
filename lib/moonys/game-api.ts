@@ -27,7 +27,11 @@ export function gameFailure(error: unknown, gameLabel = "Game Hub"): NextRespons
   if (error instanceof ZodError) {
     return NextResponse.json({ error: "Dữ liệu gửi lên không hợp lệ." }, { status: 400 });
   }
-  if (error instanceof Error && error.message) {
+  if (
+    error instanceof Error &&
+    error.message &&
+    !/Mongo|E11000|Topology|BSON|SSL|TLS|socket|ServerSelection/i.test(error.message)
+  ) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
   return NextResponse.json(

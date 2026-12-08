@@ -9,6 +9,7 @@ import {
 import { createChessRoom, listChessRooms } from "@/src/lib/games/chess-store";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "sin1";
 
 const createSchema = z.object({
   timeControlSec: z.union([z.literal(180), z.literal(300), z.literal(600)]).default(300),
@@ -18,13 +19,22 @@ const createSchema = z.object({
   autoFillBot: z.boolean().default(true),
   quickSolo: z.boolean().default(false),
   preferredColor: z.enum(["w", "b", "random"]).default("w"),
+  discordChannelId: z
+    .string()
+    .regex(/^[1-9]\d{16,19}$/)
+    .optional()
+    .nullable(),
 });
 
 export async function GET(request: NextRequest) {
   const ctx = await requireGamePlayer(request, { mutate: false });
   if (ctx instanceof NextResponse) return ctx;
   try {
-    const data = await listChessRooms({ viewerUserId: ctx.player.userId });
+    const channelId = request.nextUrl.searchParams.get("channelId");
+    const data = await listChessRooms({
+      viewerUserId: ctx.player.userId,
+      channelId,
+    });
     return NextResponse.json({ ok: true, ...data }, { headers: GAME_NO_STORE });
   } catch (error) {
     return gameFailure(error, "Cờ Vua");

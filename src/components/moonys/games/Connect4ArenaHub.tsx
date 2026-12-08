@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GameModal } from "@/src/components/moonys/games/GameModal";
+import { ShareRoomInviteButton } from "@/src/components/moonys/games/ShareRoomInviteButton";
 import { C4_COLS, C4_ROWS, c4Index } from "@/src/lib/games/connect4-engine";
 import type { Connect4RoomView } from "@/src/lib/games/connect4-store";
 import { gameSfx, isSfxMuted, setSfxMuted } from "@/src/lib/games/game-sfx";
@@ -266,6 +267,11 @@ export function Connect4ArenaHub({
             ))}
           </ul>
           <div className="uno-waiting-actions">
+            <ShareRoomInviteButton
+              gameTitle="Nối 4"
+              roomId={roomId}
+              roomPath={`/moonys/games/connect4/${roomId}`}
+            />
             {isHost ? (
               <button
                 type="button"

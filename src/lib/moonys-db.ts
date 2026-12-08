@@ -1156,6 +1156,42 @@ async function upsertRecord(
   await records.replaceOne({ _id }, withoutId, { upsert: true, session });
 }
 
+export async function hasOverdueUserLoan(params: {
+  db: Db;
+  guildId: string;
+  userId: string;
+  nowSec?: number;
+}): Promise<boolean> {
+  if (!isValidSnowflake(params.guildId) || !isValidSnowflake(params.userId)) return false;
+  const nowSec = params.nowSec ?? Math.floor(Date.now() / 1000);
+  const guildLong = snowflakeToLong(params.guildId);
+  const userLong = snowflakeToLong(params.userId);
+  const docs = await params.db
+    .collection<StoredRecordDoc>("records")
+    .find(
+      {
+        guild: guildLong,
+        bucket: "user_loan",
+        "body.user_id": userLong,
+        "body.status": { $in: ["active", "overdue"] },
+      },
+      { projection: { "body.status": 1, "body.due_at": 1, "body.remaining": 1 } },
+    )
+    .limit(10)
+    .toArray()
+    .catch(() => [] as StoredRecordDoc[]);
+
+  return docs.some((doc) => {
+    const b = doc.body ?? {};
+    const remaining = asNonNegInt(b.remaining, 1);
+    if (remaining <= 0) return false;
+    const status = String(b.status || "").toLowerCase();
+    if (status === "overdue") return true;
+    const dueAt = asNonNegInt(b.due_at, 0);
+    return status === "active" && dueAt > 0 && nowSec >= dueAt;
+  });
+}
+
 export async function markUserLoansRepaidInRecords(
   records: Collection<StoredRecordDoc>,
   guildLong: Long,

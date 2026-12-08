@@ -91,6 +91,28 @@ function anySnowflakeToString(value: unknown): string {
   return "0";
 }
 
+const ALLOWED_AVATAR_HOSTS = new Set(["cdn.discordapp.com", "media.discordapp.net"]);
+
+export function validateDiscordAvatarUrl(raw: string | null): URL | null {
+  if (!raw || raw.length > 512) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:") return null;
+    if (parsed.username || parsed.password || parsed.port) return null;
+    if (!ALLOWED_AVATAR_HOSTS.has(parsed.hostname.toLowerCase())) return null;
+    if (
+      !/^\/(avatars|embed\/avatars|guilds|icons|banners)\/[A-Za-z0-9/_.-]+$/i.test(
+        parsed.pathname,
+      )
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export function buildDiscordCdnAvatar(
   userId: string,
   avatarHash?: string | null,

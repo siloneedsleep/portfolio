@@ -9,6 +9,7 @@ import {
 import { createConnect4Room, listConnect4Rooms } from "@/src/lib/games/connect4-store";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "sin1";
 
 const createSchema = z.object({
   wager: z.number().int().min(0).max(50_000).default(0),
@@ -16,13 +17,22 @@ const createSchema = z.object({
   isPrivate: z.boolean().default(false),
   autoFillBot: z.boolean().default(true),
   quickSolo: z.boolean().default(false),
+  discordChannelId: z
+    .string()
+    .regex(/^[1-9]\d{16,19}$/)
+    .optional()
+    .nullable(),
 });
 
 export async function GET(request: NextRequest) {
   const ctx = await requireGamePlayer(request, { mutate: false });
   if (ctx instanceof NextResponse) return ctx;
   try {
-    const data = await listConnect4Rooms({ viewerUserId: ctx.player.userId });
+    const channelId = request.nextUrl.searchParams.get("channelId");
+    const data = await listConnect4Rooms({
+      viewerUserId: ctx.player.userId,
+      channelId,
+    });
     return NextResponse.json({ ok: true, ...data }, { headers: GAME_NO_STORE });
   } catch (error) {
     return gameFailure(error, "Nối 4");

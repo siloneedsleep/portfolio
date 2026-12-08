@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GameModal } from "@/src/components/moonys/games/GameModal";
+import { ShareRoomInviteButton } from "@/src/components/moonys/games/ShareRoomInviteButton";
 import { CARO_SIZE, caroCoord } from "@/src/lib/games/caro-engine";
 import type { CaroRoomView } from "@/src/lib/games/caro-store";
 import { gameSfx, isSfxMuted, setSfxMuted } from "@/src/lib/games/game-sfx";
@@ -280,6 +281,11 @@ export function CaroArenaHub({
             ))}
           </ul>
           <div className="uno-waiting-actions">
+            <ShareRoomInviteButton
+              gameTitle="Cờ Caro 15×15"
+              roomId={roomId}
+              roomPath={`/moonys/games/caro/${roomId}`}
+            />
             {isHost ? (
               <button
                 type="button"

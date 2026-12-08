@@ -35,7 +35,12 @@ export async function mongoClient(): Promise<MongoClient> {
 
 export function ensureMoonysIndexes(db: Db): Promise<void> {
   if (!state.moonysIndexes) {
-    const roomCollections = ["uno_rooms", "chess_rooms", "caro_rooms", "connect4_rooms"];
+    const roomCollections = [
+      "miniapp_uno_rooms",
+      "miniapp_chess_rooms",
+      "miniapp_caro_rooms",
+      "miniapp_connect4_rooms",
+    ];
     state.moonysIndexes = Promise.allSettled([
       db
         .collection("discord_users_cache")
@@ -72,6 +77,7 @@ export function ensureMoonysIndexes(db: Db): Promise<void> {
         db.collection(name).createIndexes([
           { key: { roomId: 1 }, unique: true },
           { key: { guildId: 1, status: 1, updatedAt: -1 } },
+          { key: { guildId: 1, discordChannelId: 1, status: 1, updatedAt: -1 } },
           { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
         ]),
       ),

@@ -1,9 +1,10 @@
 "use client";
 
-import { DiscordSDK } from "@discord/embedded-app-sdk";
+import { DiscordSDK, patchUrlMappings } from "@discord/embedded-app-sdk";
 import { useRouter } from "next/navigation";
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -12,31 +13,68 @@ import {
 } from "react";
 import type { LiveUserProfile, MoonysRole } from "@/src/lib/moonys-db";
 
-type ActivityAuthState = {
+export type ShareInviteParams = {
+  gameTitle: string;
+  roomId: string;
+  roomPath: string;
+};
+
+export type ActivityAuthState = {
   isEmbedded: boolean;
+  isPip: boolean;
   status: "idle" | "authenticating" | "authenticated" | "error";
   error: string | null;
   role: MoonysRole | null;
   profile: LiveUserProfile | null;
+  channelId: string | null;
+  guildId: string | null;
+  instanceId: string | null;
+  shareRoomInvite: (params: ShareInviteParams) => Promise<"invited" | "copied" | "failed">;
 };
+
+const noopShare = async (): Promise<"invited" | "copied" | "failed"> => "failed";
 
 const DiscordActivityContext = createContext<ActivityAuthState>({
   isEmbedded: false,
+  isPip: false,
   status: "idle",
   error: null,
   role: null,
   profile: null,
+  channelId: null,
+  guildId: null,
+  instanceId: null,
+  shareRoomInvite: noopShare,
 });
 
 export function useDiscordActivity(): ActivityAuthState {
   return useContext(DiscordActivityContext);
 }
 
-function detectEmbeddedIframe(): boolean {
-  if (typeof window === "undefined") return false;
+function readIframeQueryContext(): {
+  embedded: boolean;
+  channelId: string | null;
+  guildId: string | null;
+  instanceId: string | null;
+} {
+  if (typeof window === "undefined") {
+    return { embedded: false, channelId: null, guildId: null, instanceId: null };
+  }
   const params = new URLSearchParams(window.location.search);
-  return Boolean(params.get("frame_id") || params.get("instance_id"));
+  const frameId = params.get("frame_id");
+  const instanceId = params.get("instance_id");
+  const rawChannel = params.get("channel_id");
+  const rawGuild = params.get("guild_id");
+  const validSnow = (v: string | null) => (v && /^[1-9]\d{16,19}$/.test(v) ? v : null);
+  return {
+    embedded: Boolean(frameId || instanceId),
+    channelId: validSnow(rawChannel),
+    guildId: validSnow(rawGuild),
+    instanceId: instanceId || null,
+  };
 }
+
+let urlMappingsPatched = false;
 
 export function DiscordActivityProvider({
   clientId,
@@ -47,20 +85,72 @@ export function DiscordActivityProvider({
 }) {
   const router = useRouter();
   const startedRef = useRef(false);
-  const [state, setState] = useState<ActivityAuthState>({
+  const sdkRef = useRef<DiscordSDK | null>(null);
+  const [isPip, setIsPip] = useState(false);
+
+  const [state, setState] = useState<Omit<ActivityAuthState, "isPip" | "shareRoomInvite">>({
     isEmbedded: false,
     status: "idle",
     error: null,
     role: null,
     profile: null,
+    channelId: null,
+    guildId: null,
+    instanceId: null,
   });
 
+  // Detect narrow / Discord Activity Picture-in-Picture viewport cleanly
   useEffect(() => {
-    const embedded = detectEmbeddedIframe();
-    if (!embedded) return;
+    if (typeof window === "undefined") return;
+    const updatePip = () => {
+      setIsPip(window.innerWidth < 540 || window.innerHeight < 450);
+    };
+    updatePip();
+    window.addEventListener("resize", updatePip, { passive: true });
+    return () => window.removeEventListener("resize", updatePip);
+  }, []);
+
+  // Capture-phase Discord CDN image fallback inside Activity sandbox so avatars NEVER break
+  useEffect(() => {
+    const queryCtx = readIframeQueryContext();
+    if (!queryCtx.embedded || typeof document === "undefined") return;
+
+    const handleImgError = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLImageElement)) return;
+      const src = target.currentSrc || target.src || "";
+      if (!src || target.dataset.moonysProxied === "1") return;
+      if (
+        src.startsWith("https://cdn.discordapp.com/") ||
+        src.startsWith("https://media.discordapp.net/")
+      ) {
+        target.dataset.moonysProxied = "1";
+        target.src = `/moonys/api/avatar-proxy?url=${encodeURIComponent(src)}`;
+      }
+    };
+
+    document.addEventListener("error", handleImgError, true);
+    return () => document.removeEventListener("error", handleImgError, true);
+  }, []);
+
+  useEffect(() => {
+    const queryCtx = readIframeQueryContext();
+    if (!queryCtx.embedded) return;
 
     if (startedRef.current) return;
     startedRef.current = true;
+
+    if (!urlMappingsPatched && process.env.NEXT_PUBLIC_DISCORD_PATCH_CDN === "1") {
+      try {
+        patchUrlMappings([
+          { prefix: "/cdn", target: "cdn.discordapp.com" },
+          { prefix: "/media", target: "media.discordapp.net" },
+        ]);
+        urlMappingsPatched = true;
+      } catch {
+        // Ignore if environment does not allow URL patching
+      }
+    }
 
     const resolvedClientId = (
       clientId ||
@@ -75,6 +165,9 @@ export function DiscordActivityProvider({
         error: "Thiếu cấu hình NEXT_PUBLIC_DISCORD_CLIENT_ID cho Discord Activity.",
         role: null,
         profile: null,
+        channelId: queryCtx.channelId,
+        guildId: queryCtx.guildId,
+        instanceId: queryCtx.instanceId,
       });
       return;
     }
@@ -85,12 +178,26 @@ export function DiscordActivityProvider({
       error: null,
       role: null,
       profile: null,
+      channelId: queryCtx.channelId,
+      guildId: queryCtx.guildId,
+      instanceId: queryCtx.instanceId,
     });
 
     void (async () => {
       try {
         const discordSdk = new DiscordSDK(resolvedClientId);
+        sdkRef.current = discordSdk;
         await discordSdk.ready();
+
+        const liveChannelId =
+          (discordSdk.channelId && /^[1-9]\d{16,19}$/.test(discordSdk.channelId)
+            ? discordSdk.channelId
+            : null) ?? queryCtx.channelId;
+        const liveGuildId =
+          (discordSdk.guildId && /^[1-9]\d{16,19}$/.test(discordSdk.guildId)
+            ? discordSdk.guildId
+            : null) ?? queryCtx.guildId;
+        const liveInstanceId = discordSdk.instanceId || queryCtx.instanceId;
 
         const { code } = await discordSdk.commands.authorize({
           client_id: resolvedClientId,
@@ -128,6 +235,9 @@ export function DiscordActivityProvider({
           error: null,
           role: payload.role ?? "MEMBER",
           profile: payload.profile ?? null,
+          channelId: liveChannelId,
+          guildId: liveGuildId,
+          instanceId: liveInstanceId,
         });
 
         router.refresh();
@@ -141,12 +251,55 @@ export function DiscordActivityProvider({
               : "Không thể tự động đăng nhập trong Discord Activity.",
           role: null,
           profile: null,
+          channelId: queryCtx.channelId,
+          guildId: queryCtx.guildId,
+          instanceId: queryCtx.instanceId,
         });
       }
     })();
   }, [clientId, router]);
 
-  const memoState = useMemo(() => state, [state]);
+  const shareRoomInvite = useCallback(
+    async ({ gameTitle, roomId, roomPath }: ShareInviteParams) => {
+      const sdk = sdkRef.current;
+      let openedDialog = false;
+      if (state.isEmbedded && sdk) {
+        try {
+          await sdk.commands.openInviteDialog();
+          openedDialog = true;
+        } catch {
+          openedDialog = false;
+        }
+      }
+
+      try {
+        const origin =
+          typeof window !== "undefined" && !state.isEmbedded
+            ? window.location.origin
+            : "";
+        const text = origin
+          ? `🎮 Vào bàn ${gameTitle} Moonys cùng mình! Mã phòng: ${roomId} — ${origin}${roomPath}`
+          : `🎮 Vào bàn ${gameTitle} Moonys cùng mình! Mã phòng: ${roomId}`;
+        if (typeof navigator !== "undefined" && navigator.clipboard) {
+          await navigator.clipboard.writeText(text);
+          return openedDialog ? "invited" : "copied";
+        }
+      } catch {
+        if (openedDialog) return "invited";
+      }
+      return openedDialog ? "invited" : "failed";
+    },
+    [state.isEmbedded],
+  );
+
+  const memoState = useMemo<ActivityAuthState>(
+    () => ({
+      ...state,
+      isPip,
+      shareRoomInvite,
+    }),
+    [state, isPip, shareRoomInvite],
+  );
 
   return (
     <DiscordActivityContext.Provider value={memoState}>

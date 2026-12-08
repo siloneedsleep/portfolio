@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChessPieceSvg, PIECE_LABEL_VI } from "@/src/components/moonys/games/ChessPieceSvg";
 import { GameModal } from "@/src/components/moonys/games/GameModal";
+import { ShareRoomInviteButton } from "@/src/components/moonys/games/ShareRoomInviteButton";
 import type { ChessColor, PromotionPiece } from "@/src/lib/games/chess-engine";
 import type { ChessRoomView, ChessSeatSlot } from "@/src/lib/games/chess-store";
 import { gameSfx, isSfxMuted, setSfxMuted } from "@/src/lib/games/game-sfx";
@@ -435,6 +436,11 @@ export function ChessArenaHub({
             ))}
           </ul>
           <div className="uno-waiting-actions">
+            <ShareRoomInviteButton
+              gameTitle="Cờ Vua Moonys"
+              roomId={roomId}
+              roomPath={`/moonys/games/chess/${roomId}`}
+            />
             {isHost ? (
               <button
                 type="button"

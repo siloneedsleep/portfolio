@@ -4,6 +4,8 @@ import { Bot, KeyRound, Lock, Plus, RefreshCw, Sparkles, Users } from "lucide-re
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useDiscordActivity } from "@/components/moonys/discord-activity-provider";
+import { VoiceChannelRoomsBanner } from "@/src/components/moonys/games/VoiceChannelRoomsBanner";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import { UnoCardBack, UnoCardFace } from "@/src/components/moonys/games/UnoCard";
 import type { BotDifficulty, UnoFormat, UnoMode } from "@/src/lib/games/uno-engine";
@@ -78,6 +80,7 @@ export function UnoLobbyHub({
   formattedWallet: string;
 }) {
   const router = useRouter();
+  const activity = useDiscordActivity();
   const [list, setList] = useState<ListResponse | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -98,13 +101,14 @@ export function UnoLobbyHub({
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch("/moonys/api/games/uno/rooms", { cache: "no-store" });
+      const q = activity.channelId ? `?channelId=${encodeURIComponent(activity.channelId)}` : "";
+      const res = await fetch(`/moonys/api/games/uno/rooms${q}`, { cache: "no-store" });
       const data = (await res.json()) as ListResponse;
       if (res.ok) setList(data);
     } catch {
       return;
     }
-  }, []);
+  }, [activity.channelId]);
 
   useEffect(() => {
     void refresh();
@@ -154,6 +158,7 @@ export function UnoLobbyHub({
         autoFillBots,
         wager: inDebt ? 0 : wager,
         isPrivate,
+        discordChannelId: activity.channelId,
       });
       goRoom(data.room.roomId);
     });
@@ -208,6 +213,23 @@ export function UnoLobbyHub({
           {error}
         </div>
       ) : null}
+
+      <VoiceChannelRoomsBanner
+        inlineRooms={(list?.rooms ?? [])
+          .filter((r) => Boolean(activity.channelId && r.discordChannelId === activity.channelId))
+          .map((r) => ({
+            roomId: r.roomId,
+            hostName: r.hostName,
+            wager: r.wager,
+            status: r.status,
+            seatedCount: r.seatedCount,
+            maxPlayers: r.maxPlayers,
+            gameLabel: "UNO Cổ Điển",
+            gameIcon: "🃏",
+            joinHref: `/moonys/games/uno/${r.roomId}`,
+            joinApi: `/moonys/api/games/uno/${r.roomId}/join`,
+          }))}
+      />
 
       {list?.myActiveRoomId ? (
         <SpotlightGlassCard style={{ marginBottom: 16, padding: "14px 18px" }}>

@@ -6,7 +6,9 @@ import {
   discordAvatarUrl,
   evaluateDebtClearance,
   formatMoonCoin,
+  hasOverdueUserLoan,
   INFINITE_RANK_SCORE,
+  isValidSnowflake,
   markUserLoansRepaidInRecords,
   moonysDb,
   recordDocId,
@@ -129,6 +131,7 @@ export type UnoRoomDoc = {
   botDifficulty: BotDifficulty;
   autoFillBots: boolean;
   isPrivate: boolean;
+  discordChannelId?: string | null;
   status: "waiting" | "playing" | "round_over" | "finished" | "cancelled";
   version: number;
   lobbySeats: LobbySeatSlot[];
@@ -185,6 +188,7 @@ export type SanitizedUnoRoomView = {
   botDifficulty: BotDifficulty;
   autoFillBots: boolean;
   isPrivate: boolean;
+  discordChannelId: string | null;
   status: UnoRoomDoc["status"];
   version: number;
   viewerUserId: string;
@@ -237,6 +241,7 @@ export type UnoRoomSummary = {
   format: UnoFormat;
   wager: number;
   botDifficulty: BotDifficulty;
+  discordChannelId: string | null;
   status: UnoRoomDoc["status"];
   updatedAt: number;
 };
@@ -357,11 +362,20 @@ export async function assertUnoWagerEligible(params: {
     );
   }
 
-  const info = await readUserWalletInfo(db, guildId, userId);
+  const [info, overdueLoan] = await Promise.all([
+    readUserWalletInfo(db, guildId, userId),
+    hasOverdueUserLoan({ db, guildId, userId }),
+  ]);
   if (info.inDebt) {
     throw new UnoStoreError(
       403,
       "Tài khoản đang dính nợ — chỉ được chơi UNO chế độ Giao hữu miễn phí (0 MoonCoin) cho đến khi trả hết nợ!",
+    );
+  }
+  if (overdueLoan) {
+    throw new UnoStoreError(
+      403,
+      "Tài khoản đang có khoản vay quá hạn (/voan) — chỉ được chơi UNO chế độ Giao hữu miễn phí (0 MoonCoin) cho đến khi hoàn tất trả nợ!",
     );
   }
   if (!info.infiniteBalance && info.wallet < wager) {
@@ -700,6 +714,7 @@ export function sanitizeRoomForViewer(
       botDifficulty: room.botDifficulty,
       autoFillBots: room.autoFillBots,
       isPrivate: room.isPrivate,
+      discordChannelId: room.discordChannelId ?? null,
       status: room.status,
       version: room.version,
       viewerUserId,
@@ -782,6 +797,7 @@ export function sanitizeRoomForViewer(
     botDifficulty: room.botDifficulty,
     autoFillBots: room.autoFillBots,
     isPrivate: room.isPrivate,
+    discordChannelId: room.discordChannelId ?? null,
     status: engine.status,
     version: room.version,
     viewerUserId,
@@ -1018,9 +1034,9 @@ export async function advanceTimedOutAndBotTurns(params: {
 
   const prevVer = current.version;
   current.version += 1;
-
-  if (nextEngine.status === "finished") {
-    await settleFinishedMatchIfNeeded(db, current, nowMs);
+  const shouldSettle = nextEngine.status === "finished" && !current.payoutSettled;
+  if (shouldSettle) {
+    current.payoutSettled = true;
   }
 
   const saved = await saveRoomOptimistic(col, prevVer, current);
@@ -1028,12 +1044,19 @@ export async function advanceTimedOutAndBotTurns(params: {
     const fresh = await col.findOne({ _id: current._id });
     return fresh ?? current;
   }
+
+  if (shouldSettle) {
+    current.payoutSettled = false;
+    await settleFinishedMatchIfNeeded(db, current, nowMs);
+    await saveRoomOptimistic(col, current.version, current);
+  }
   return current;
 }
 
 export async function listUnoRooms(params: {
   viewerUserId: string;
   guildId?: string | null;
+  channelId?: string | null;
   db?: Db;
 }): Promise<{
   openCount: number;
@@ -1052,6 +1075,11 @@ export async function listUnoRooms(params: {
   let myActiveRoomId: string | null = null;
   const rooms: UnoRoomSummary[] = [];
 
+  const targetChannel =
+    params.channelId && isValidSnowflake(params.channelId.trim())
+      ? params.channelId.trim()
+      : null;
+
   for (const doc of docs) {
     if (doc.status === "cancelled") continue;
     const isMember =
@@ -1069,7 +1097,8 @@ export async function listUnoRooms(params: {
       myActiveRoomId = doc.roomId;
     }
 
-    if (doc.isPrivate && !isMember) continue;
+    const sameVoice = Boolean(targetChannel && doc.discordChannelId === targetChannel);
+    if (doc.isPrivate && !isMember && !(sameVoice && doc.status === "waiting")) continue;
     if (doc.status === "finished") continue;
 
     const seatedCount = doc.engine
@@ -1091,8 +1120,17 @@ export async function listUnoRooms(params: {
       format: doc.format,
       wager: doc.wager,
       botDifficulty: doc.botDifficulty,
+      discordChannelId: doc.discordChannelId ?? null,
       status: doc.status,
       updatedAt: doc.updatedAt,
+    });
+  }
+
+  if (targetChannel) {
+    rooms.sort((a, b) => {
+      const aMatch = a.discordChannelId === targetChannel ? 1 : 0;
+      const bMatch = b.discordChannelId === targetChannel ? 1 : 0;
+      return bMatch - aMatch || b.updatedAt - a.updatedAt;
     });
   }
 
@@ -1129,6 +1167,7 @@ export async function createUnoRoom(params: {
   isPrivate: boolean;
   autoFillBots: boolean;
   quickSolo?: boolean;
+  discordChannelId?: string | null;
   guildId?: string | null;
   nowMs?: number;
   rng?: () => number;
@@ -1182,6 +1221,12 @@ export async function createUnoRoom(params: {
     botDifficulty: params.botDifficulty,
     autoFillBots: params.quickSolo ? true : params.autoFillBots,
     isPrivate: params.quickSolo ? true : params.isPrivate,
+    discordChannelId:
+      !params.quickSolo &&
+      params.discordChannelId &&
+      isValidSnowflake(params.discordChannelId.trim())
+        ? params.discordChannelId.trim()
+        : null,
     status: "waiting",
     version: 1,
     lobbySeats,
@@ -1683,14 +1728,20 @@ export async function dispatchUnoRoomAction(params: {
 
     const prevVer = room.version;
     room.version += 1;
-
-    if (nextEngine.status === "finished") {
-      await settleFinishedMatchIfNeeded(db, room, nowMs);
+    const shouldSettle = nextEngine.status === "finished" && !room.payoutSettled;
+    if (shouldSettle) {
+      room.payoutSettled = true;
     }
 
     const saved = await saveRoomOptimistic(col, prevVer, room);
     if (!saved) {
       throw new UnoStoreError(409, "Lượt đánh vừa thay đổi, đang đồng bộ lại bàn...");
+    }
+
+    if (shouldSettle) {
+      room.payoutSettled = false;
+      await settleFinishedMatchIfNeeded(db, room, nowMs);
+      await saveRoomOptimistic(col, room.version, room);
     }
 
     return sanitizeRoomForViewer(room, params.actorUserId, nowMs);

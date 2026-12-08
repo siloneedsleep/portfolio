@@ -9,6 +9,7 @@ import {
 import { createUnoRoom, listUnoRooms } from "@/src/lib/games/uno-store";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "sin1";
 
 const createSchema = z.object({
   mode: z.enum(["classic", "2v2"]).default("classic"),
@@ -19,13 +20,22 @@ const createSchema = z.object({
   isPrivate: z.boolean().default(false),
   autoFillBots: z.boolean().default(true),
   quickSolo: z.boolean().default(false),
+  discordChannelId: z
+    .string()
+    .regex(/^[1-9]\d{16,19}$/)
+    .optional()
+    .nullable(),
 });
 
 export async function GET(request: NextRequest) {
   const ctx = await requireUnoPlayer(request, { mutate: false });
   if (ctx instanceof NextResponse) return ctx;
   try {
-    const data = await listUnoRooms({ viewerUserId: ctx.player.userId });
+    const channelId = request.nextUrl.searchParams.get("channelId");
+    const data = await listUnoRooms({
+      viewerUserId: ctx.player.userId,
+      channelId,
+    });
     return NextResponse.json({ ok: true, ...data }, { headers: UNO_NO_STORE });
   } catch (error) {
     return unoFailure(error);

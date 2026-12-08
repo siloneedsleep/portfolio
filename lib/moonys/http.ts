@@ -139,10 +139,20 @@ export async function limitedJson(request: NextRequest): Promise<unknown> {
   return JSON.parse(raw);
 }
 
+function isInternalDbErrorMessage(msg: string): boolean {
+  return /Mongo|E11000|Topology|BSON|SSL|TLS|socket|connect ECONN|ServerSelection/i.test(msg);
+}
+
 export function failure(error: unknown, status = 400): NextResponse {
   if (error instanceof RbacForbiddenError) {
     return NextResponse.json({ error: error.message }, { status: 403 });
   }
-  const message = error instanceof Error ? error.message : "Dữ liệu không hợp lệ.";
-  return NextResponse.json({ error: message }, { status });
+  const rawMessage = error instanceof Error ? error.message : "";
+  const safeMessage =
+    rawMessage && !isInternalDbErrorMessage(rawMessage)
+      ? rawMessage
+      : status >= 500
+        ? "Máy chủ dữ liệu đang bận, vui lòng thử lại sau giây lát."
+        : "Dữ liệu gửi lên không hợp lệ.";
+  return NextResponse.json({ error: safeMessage }, { status });
 }

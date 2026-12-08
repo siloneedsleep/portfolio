@@ -23,6 +23,7 @@ import {
   GameStoreError,
   generateGameRoomCode,
   lockEscrowForPlayers,
+  normalizeDiscordChannelId,
   saveDocOptimistic,
   settleMatchEscrow,
   type BotDifficulty,
@@ -52,6 +53,7 @@ export type Connect4RoomDoc = {
   botDifficulty: BotDifficulty;
   autoFillBot: boolean;
   isPrivate: boolean;
+  discordChannelId?: string | null;
   status: "waiting" | "playing" | "finished" | "cancelled";
   version: number;
   redSeat: Connect4SeatSlot;
@@ -77,6 +79,7 @@ export type Connect4RoomSummary = {
   botDifficulty: BotDifficulty;
   seatedCount: number;
   spectatorCount: number;
+  discordChannelId: string | null;
   status: Connect4RoomDoc["status"];
   updatedAt: number;
 };
@@ -90,6 +93,7 @@ export type Connect4RoomView = {
   botDifficulty: BotDifficulty;
   autoFillBot: boolean;
   isPrivate: boolean;
+  discordChannelId: string | null;
   status: Connect4RoomDoc["status"];
   version: number;
   viewerUserId: string;
@@ -234,6 +238,7 @@ export function sanitizeConnect4Room(
     botDifficulty: room.botDifficulty,
     autoFillBot: room.autoFillBot,
     isPrivate: room.isPrivate,
+    discordChannelId: room.discordChannelId ?? null,
     status: room.status,
     version: room.version,
     viewerUserId,
@@ -303,13 +308,18 @@ export async function advanceConnect4TimeoutAndBot(params: {
     current.version += 1;
     current.updatedAt = nowMs;
     current.expiresAt = new Date(nowMs + GAME_ROOM_TTL_MS);
-    if (current.engine.status === "finished") {
-      await settleFinishedConnect4IfNeeded(db, current, nowMs);
-    }
+    const shouldSettle = current.engine.status === "finished" && !current.payoutSettled;
+    if (shouldSettle) current.payoutSettled = true;
     const ok = await saveDocOptimistic(col, prevVer, current);
     if (!ok) {
       const latest = await col.findOne({ _id: current._id });
       if (latest) return latest;
+      return current;
+    }
+    if (shouldSettle) {
+      current.payoutSettled = false;
+      await settleFinishedConnect4IfNeeded(db, current, nowMs);
+      await saveDocOptimistic(col, current.version, current);
     }
   }
   return current;
@@ -328,6 +338,7 @@ export async function countActiveConnect4Rooms(dbArg?: Db): Promise<number> {
 export async function listConnect4Rooms(params: {
   viewerUserId: string;
   guildId?: string | null;
+  channelId?: string | null;
   db?: Db;
 }): Promise<{
   openCount: number;
@@ -341,6 +352,7 @@ export async function listConnect4Rooms(params: {
 
   let myActiveRoomId: string | null = null;
   const rooms: Connect4RoomSummary[] = [];
+  const targetChannel = normalizeDiscordChannelId(params.channelId);
 
   for (const d of docs) {
     if (d.status === "cancelled") continue;
@@ -349,7 +361,8 @@ export async function listConnect4Rooms(params: {
       ((d.redSeat.type === "human" && d.redSeat.userId === params.viewerUserId) ||
         (d.goldSeat.type === "human" && d.goldSeat.userId === params.viewerUserId));
     if (isMyRoom && !myActiveRoomId) myActiveRoomId = d.roomId;
-    if (d.isPrivate && !isMyRoom) continue;
+    const sameVoice = Boolean(targetChannel && d.discordChannelId === targetChannel);
+    if (d.isPrivate && !isMyRoom && !(sameVoice && d.status === "waiting")) continue;
     if (d.status !== "waiting" && d.status !== "playing") continue;
 
     rooms.push({
@@ -360,8 +373,17 @@ export async function listConnect4Rooms(params: {
       botDifficulty: d.botDifficulty,
       seatedCount: (d.redSeat.occupied ? 1 : 0) + (d.goldSeat.occupied ? 1 : 0),
       spectatorCount: d.spectators.length,
+      discordChannelId: d.discordChannelId ?? null,
       status: d.status,
       updatedAt: d.updatedAt,
+    });
+  }
+
+  if (targetChannel) {
+    rooms.sort((a, b) => {
+      const aMatch = a.discordChannelId === targetChannel ? 1 : 0;
+      const bMatch = b.discordChannelId === targetChannel ? 1 : 0;
+      return bMatch - aMatch || b.updatedAt - a.updatedAt;
     });
   }
 
@@ -375,6 +397,7 @@ export async function createConnect4Room(params: {
   isPrivate: boolean;
   autoFillBot: boolean;
   quickSolo?: boolean;
+  discordChannelId?: string | null;
   guildId?: string | null;
   nowMs?: number;
   db?: Db;
@@ -410,6 +433,7 @@ export async function createConnect4Room(params: {
     botDifficulty: params.botDifficulty,
     autoFillBot: params.quickSolo ? true : params.autoFillBot,
     isPrivate: params.quickSolo ? true : params.isPrivate,
+    discordChannelId: params.quickSolo ? null : normalizeDiscordChannelId(params.discordChannelId),
     status: "waiting",
     version: 1,
     redSeat: {
@@ -619,10 +643,16 @@ export async function leaveConnect4Room(params: {
     if (isR || isG) {
       room.engine = forfeitConnect4(room.engine, isR ? 1 : 2, "resign");
       room.status = "finished";
-      await settleFinishedConnect4IfNeeded(db, room, nowMs);
+      const shouldSettle = !room.payoutSettled;
+      if (shouldSettle) room.payoutSettled = true;
       const prevVer = room.version;
       room.version += 1;
-      await saveDocOptimistic(col, prevVer, room);
+      const saved = await saveDocOptimistic(col, prevVer, room);
+      if (saved && shouldSettle) {
+        room.payoutSettled = false;
+        await settleFinishedConnect4IfNeeded(db, room, nowMs);
+        await saveDocOptimistic(col, room.version, room);
+      }
     }
   }
   return { closed: false };
@@ -770,9 +800,8 @@ export async function dispatchConnect4Action(params: {
     room.status = "finished";
   }
 
-  if (room.engine.status === "finished") {
-    await settleFinishedConnect4IfNeeded(db, room, nowMs);
-  }
+  const shouldSettle = room.engine.status === "finished" && !room.payoutSettled;
+  if (shouldSettle) room.payoutSettled = true;
 
   const prevVer = room.version;
   room.version += 1;
@@ -780,5 +809,11 @@ export async function dispatchConnect4Action(params: {
   room.expiresAt = new Date(nowMs + GAME_ROOM_TTL_MS);
   const ok = await saveDocOptimistic(col, prevVer, room);
   if (!ok) throw new GameStoreError(409, "Lượt thả quân vừa thay đổi, đang đồng bộ lại...");
+
+  if (shouldSettle) {
+    room.payoutSettled = false;
+    await settleFinishedConnect4IfNeeded(db, room, nowMs);
+    await saveDocOptimistic(col, room.version, room);
+  }
   return sanitizeConnect4Room(room, params.actorUserId, nowMs);
 }

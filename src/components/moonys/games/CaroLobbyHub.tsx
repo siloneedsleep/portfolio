@@ -4,6 +4,8 @@ import { Bot, KeyRound, Lock, Plus, RefreshCw, Shield, Sparkles, Users } from "l
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useDiscordActivity } from "@/components/moonys/discord-activity-provider";
+import { VoiceChannelRoomsBanner } from "@/src/components/moonys/games/VoiceChannelRoomsBanner";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import type { CaroRoomSummary } from "@/src/lib/games/caro-store";
 import type { BotDifficulty } from "@/src/lib/games/uno-engine";
@@ -42,6 +44,7 @@ export function CaroLobbyHub({
   formattedWallet: string;
 }) {
   const router = useRouter();
+  const activity = useDiscordActivity();
   const [list, setList] = useState<ListResponse | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -60,13 +63,14 @@ export function CaroLobbyHub({
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch("/moonys/api/games/caro/rooms", { cache: "no-store" });
+      const q = activity.channelId ? `?channelId=${encodeURIComponent(activity.channelId)}` : "";
+      const res = await fetch(`/moonys/api/games/caro/rooms${q}`, { cache: "no-store" });
       const data = (await res.json()) as ListResponse;
       if (res.ok) setList(data);
     } catch {
       return;
     }
-  }, []);
+  }, [activity.channelId]);
 
   useEffect(() => {
     void refresh();
@@ -110,6 +114,7 @@ export function CaroLobbyHub({
         autoFillBot,
         botDifficulty,
         isPrivate,
+        discordChannelId: activity.channelId,
       });
       router.push(`/moonys/games/caro/${data.room.roomId}`);
     });
@@ -157,6 +162,23 @@ export function CaroLobbyHub({
           {error}
         </div>
       ) : null}
+
+      <VoiceChannelRoomsBanner
+        inlineRooms={(list?.rooms ?? [])
+          .filter((r) => Boolean(activity.channelId && r.discordChannelId === activity.channelId))
+          .map((r) => ({
+            roomId: r.roomId,
+            hostName: r.hostName,
+            wager: r.wager,
+            status: r.status,
+            seatedCount: r.seatedCount,
+            maxPlayers: 2,
+            gameLabel: "Cờ Caro 15×15",
+            gameIcon: "❌⭕",
+            joinHref: `/moonys/games/caro/${r.roomId}`,
+            joinApi: `/moonys/api/games/caro/${r.roomId}/join`,
+          }))}
+      />
 
       {list?.myActiveRoomId ? (
         <SpotlightGlassCard style={{ marginBottom: 16, padding: "14px 18px" }}>
