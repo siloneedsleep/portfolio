@@ -15,7 +15,7 @@ type ClaimReceipt = {
   xp: number;
   snowflakes: number;
   levelUpCoins: number;
-  remainingUses: number;
+  remainingUses: number | null;
   maxUses: number;
 };
 
@@ -245,8 +245,9 @@ export function RedeemHub({ initialProfile }: { initialProfile: LiveUserProfile 
               <div style={{ fontSize: 12, color: "#C5F2D6" }}>
                 Lượt còn lại toàn server:{" "}
                 <strong className="mapp-mono">
-                  {receipt.remainingUses.toLocaleString("vi-VN")} /{" "}
-                  {receipt.maxUses.toLocaleString("vi-VN")}
+                  {receipt.maxUses === 0 || receipt.remainingUses === null
+                    ? "∞ Không giới hạn"
+                    : `${receipt.remainingUses.toLocaleString("vi-VN")} / ${receipt.maxUses.toLocaleString("vi-VN")}`}
                 </strong>{" "}
                 · Số dư mới: <strong className="mapp-mono">{profile.formattedWallet}</strong>
               </div>

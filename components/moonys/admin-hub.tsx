@@ -203,7 +203,7 @@ export function AdminHub({
           mooncoin: Number(newCoins || 0),
           xp: Number(newXp || 0),
           snowflakes: Number(newSnow || 0),
-          maxUses: Number(newMaxUses || 1),
+          maxUses: newMaxUses.trim() === "" ? 1 : Number(newMaxUses),
           expiresInHours: newExpiryHours.trim() ? Number(newExpiryHours) : undefined,
           note: newNote.trim() || undefined,
         }),
@@ -213,8 +213,12 @@ export function AdminHub({
         setCodeNotice({ text: data.error || "Không thể tạo giftcode.", error: true });
         return;
       }
+      const usesLabel =
+        data.code.maxUses === 0
+          ? "∞ Không giới hạn lượt"
+          : `${data.code.maxUses.toLocaleString("vi-VN")} lượt`;
       setCodeNotice({
-        text: `🎟️ Đã tạo mã ${data.code.code} (${data.code.maxUses} lượt) — đồng bộ tức thì với /redeem!`,
+        text: `🎟️ Đã tạo mã ${data.code.code} (${usesLabel}) — đồng bộ tức thì với /redeem!`,
       });
       setNewCode("");
       setNewNote("");
@@ -619,14 +623,15 @@ export function AdminHub({
               </label>
 
               <label>
-                <span>Tổng lượt nhập tối đa</span>
+                <span>Tổng lượt nhập tối đa (0 = ∞ Không giới hạn)</span>
                 <input
                   type="number"
                   className="mapp-mono"
-                  min={1}
-                  max={100000}
+                  min={0}
+                  step={1}
                   value={newMaxUses}
                   onChange={(e) => setNewMaxUses(e.target.value)}
+                  placeholder="0 = Không giới hạn, hoặc nhập số lượt >= 1"
                   required
                 />
               </label>
@@ -756,9 +761,20 @@ export function AdminHub({
                             .join(" · ")}
                         </td>
                         <td className="mapp-mono">
-                          {item.usedCount.toLocaleString("vi-VN")} /{" "}
-                          {item.maxUses.toLocaleString("vi-VN")} (còn{" "}
-                          {item.remainingUses.toLocaleString("vi-VN")})
+                          {item.maxUses === 0 ? (
+                            <>
+                              {item.usedCount.toLocaleString("vi-VN")} / ∞ Không giới hạn
+                            </>
+                          ) : (
+                            <>
+                              {item.usedCount.toLocaleString("vi-VN")} /{" "}
+                              {item.maxUses.toLocaleString("vi-VN")} (còn{" "}
+                              {(
+                                item.remainingUses ?? Math.max(0, item.maxUses - item.usedCount)
+                              ).toLocaleString("vi-VN")}
+                              )
+                            </>
+                          )}
                         </td>
                         <td>
                           {item.expiresAt

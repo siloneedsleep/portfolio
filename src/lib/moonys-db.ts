@@ -156,6 +156,30 @@ export function asNonNegInt(value: unknown, fallback = 0): number {
   return Math.max(0, asSignedInt(value, fallback));
 }
 
+function asGiftcodeMaxUses(value: unknown): number {
+  if (value === undefined || value === null) return 0;
+  if (Long.isLong(value)) {
+    if (value.lessThanOrEqual(Long.ZERO)) return 0;
+    const big = BigInt(value.toString());
+    return big > BigInt(Number.MAX_SAFE_INTEGER) ? Number.MAX_SAFE_INTEGER : Number(big);
+  }
+  if (typeof value === "bigint") {
+    if (value <= 0n) return 0;
+    return value > BigInt(Number.MAX_SAFE_INTEGER) ? Number.MAX_SAFE_INTEGER : Number(value);
+  }
+  if (typeof value === "number" && Number.isFinite(value)) {
+    const truncated = Math.trunc(value);
+    if (truncated <= 0) return 0;
+    return Math.min(Number.MAX_SAFE_INTEGER, truncated);
+  }
+  if (typeof value === "string" && /^-?\d+$/.test(value.trim())) {
+    const big = BigInt(value.trim());
+    if (big <= 0n) return 0;
+    return big > BigInt(Number.MAX_SAFE_INTEGER) ? Number.MAX_SAFE_INTEGER : Number(big);
+  }
+  return 1;
+}
+
 export function recordDocId(bucket: string, guildId: string | number, key: string | number = 0): string {
   return `${bucket}/${guildId}/${key}`;
 }
@@ -1628,7 +1652,7 @@ export type RedeemCodeView = {
   snowflakes: number;
   maxUses: number;
   usedCount: number;
-  remainingUses: number;
+  remainingUses: number | null;
   expiresAt: number | null;
   note: string | null;
   createdBy: string;
@@ -1651,7 +1675,7 @@ export type RedeemClaimResult =
       levelUpCoins: number;
       walletAfter: number;
       infiniteBalance: boolean;
-      remainingUses: number;
+      remainingUses: number | null;
       maxUses: number;
       debt_cleared: boolean;
     };
@@ -1705,9 +1729,9 @@ export async function redeemGiftcodeAtomic(params: {
       return { status: "already_claimed", code: normCode };
     }
 
-    const maxUses = Math.max(1, asNonNegInt(codeBody.max_uses, 1));
+    const maxUses = asGiftcodeMaxUses(codeBody.max_uses);
     const usedCount = asNonNegInt(codeBody.used_count, 0);
-    if (usedCount >= maxUses) {
+    if (maxUses > 0 && usedCount >= maxUses) {
       return { status: "exhausted", code: normCode };
     }
 
@@ -1872,7 +1896,7 @@ export async function redeemGiftcodeAtomic(params: {
       levelUpCoins,
       walletAfter: finalWallet,
       infiniteBalance: oldInf,
-      remainingUses: Math.max(0, maxUses - nextUsed),
+      remainingUses: maxUses === 0 ? null : Math.max(0, maxUses - nextUsed),
       maxUses,
       debt_cleared: debtCleared,
     };
@@ -1899,7 +1923,7 @@ export async function listGiftcodes(params: {
     const b = row.body ?? {};
     const active = Boolean(b.active);
     if (params.activeOnly !== false && !active) continue;
-    const maxUses = Math.max(1, asNonNegInt(b.max_uses, 1));
+    const maxUses = asGiftcodeMaxUses(b.max_uses);
     const usedCount = asNonNegInt(b.used_count, 0);
     items.push({
       code: normalizeRedeemCode(String(b.code || "")),
@@ -1908,7 +1932,7 @@ export async function listGiftcodes(params: {
       snowflakes: asNonNegInt(b.snowflakes, 0),
       maxUses,
       usedCount,
-      remainingUses: Math.max(0, maxUses - usedCount),
+      remainingUses: maxUses === 0 ? null : Math.max(0, maxUses - usedCount),
       expiresAt:
         typeof b.expires_at === "number" && b.expires_at > 0 ? b.expires_at : null,
       note: typeof b.note === "string" && b.note.trim() ? b.note.trim() : null,
@@ -1949,8 +1973,8 @@ export async function createGiftcodeAtomic(params: {
     throw new Error("Giá trị phần thưởng vượt giới hạn cho phép.");
   }
   const maxUses = Math.trunc(params.maxUses);
-  if (maxUses < 1 || maxUses > 100_000) {
-    throw new Error("Số lượt nhập tối đa phải nằm trong khoảng 1 – 100.000.");
+  if (!Number.isSafeInteger(maxUses) || maxUses < 0) {
+    throw new Error("Số lượt nhập tối đa phải từ 0 trở lên (0 = ∞ Không giới hạn lượt nhập).");
   }
 
   const nowSec = params.nowSec ?? Math.floor(Date.now() / 1000);
@@ -2033,7 +2057,7 @@ export async function createGiftcodeAtomic(params: {
       snowflakes,
       maxUses,
       usedCount: 0,
-      remainingUses: maxUses,
+      remainingUses: maxUses === 0 ? null : maxUses,
       expiresAt,
       note,
       createdBy: longToString(createdByLong),

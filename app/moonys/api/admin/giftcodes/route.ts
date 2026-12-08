@@ -22,7 +22,7 @@ const createSchema = z.object({
   mooncoin: z.number().int().min(0).max(MAX_ADMIN_AMOUNT).default(0),
   xp: z.number().int().min(0).max(10_000_000).default(0),
   snowflakes: z.number().int().min(0).max(10_000_000).default(0),
-  maxUses: z.number().int().min(1).max(100_000).default(1),
+  maxUses: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).default(1),
   expiresInHours: z.number().min(0).max(8760).optional(),
   note: z.string().trim().max(200).optional(),
 });

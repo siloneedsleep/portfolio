@@ -409,4 +409,87 @@ test("Atomic Giftcode single-claim protection, max_uses enforcement, and debt re
     db,
   });
   assert.equal(claimC.status, "exhausted");
+
+  // Negative maxUses rejected cleanly
+  await assert.rejects(
+    createGiftcodeAtomic({
+      guildId: MOONYS_DEFAULT_GUILD_ID,
+      code: "NEG_USES",
+      mooncoin: 500,
+      xp: 0,
+      snowflakes: 0,
+      maxUses: -1,
+      actorName: "Silo",
+      nowSec: 1_760_100_055,
+      db,
+    }),
+    /từ 0 trở lên/,
+  );
+
+  // High maxUses > 100,000 (e.g. 500,000) succeeds without artificial 100k ceiling
+  const mega = await createGiftcodeAtomic({
+    guildId: MOONYS_DEFAULT_GUILD_ID,
+    code: "MEGA_500K",
+    mooncoin: 500,
+    xp: 0,
+    snowflakes: 0,
+    maxUses: 500_000,
+    actorName: "Silo",
+    nowSec: 1_760_100_060,
+    db,
+  });
+  assert.equal(mega.maxUses, 500_000);
+  assert.equal(mega.remainingUses, 500_000);
+
+  const megaClaim = await redeemGiftcodeAtomic({
+    guildId: MOONYS_DEFAULT_GUILD_ID,
+    userId: userA,
+    code: "MEGA_500K",
+    nowSec: 1_760_100_065,
+    db,
+  });
+  assert.equal(megaClaim.status, "ok");
+  if (megaClaim.status === "ok") {
+    assert.equal(megaClaim.maxUses, 500_000);
+    assert.equal(megaClaim.remainingUses, 499_999);
+  }
+
+  // Unlimited maxUses === 0 allows arbitrary distinct users while enforcing 1-claim-per-user
+  const unlimited = await createGiftcodeAtomic({
+    guildId: MOONYS_DEFAULT_GUILD_ID,
+    code: "UNLIMITED_INF",
+    mooncoin: 300,
+    xp: 10,
+    snowflakes: 5,
+    maxUses: 0,
+    actorName: "Silo",
+    nowSec: 1_760_100_070,
+    db,
+  });
+  assert.equal(unlimited.maxUses, 0);
+  assert.equal(unlimited.remainingUses, null);
+
+  for (const uid of [userA, userB, userC]) {
+    const infClaim = await redeemGiftcodeAtomic({
+      guildId: MOONYS_DEFAULT_GUILD_ID,
+      userId: uid,
+      code: "UNLIMITED_INF",
+      nowSec: 1_760_100_080,
+      db,
+    });
+    assert.equal(infClaim.status, "ok");
+    if (infClaim.status === "ok") {
+      assert.equal(infClaim.maxUses, 0);
+      assert.equal(infClaim.remainingUses, null);
+    }
+  }
+
+  const infDup = await redeemGiftcodeAtomic({
+    guildId: MOONYS_DEFAULT_GUILD_ID,
+    userId: userA,
+    code: "UNLIMITED_INF",
+    nowSec: 1_760_100_090,
+    db,
+  });
+  assert.equal(infDup.status, "already_claimed");
 });
