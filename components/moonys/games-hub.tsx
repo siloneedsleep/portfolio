@@ -160,6 +160,7 @@ function GameVectorEmblem({ id }: { id: GameSpec["id"] }) {
 
 export function GamesHub({
   inDebt,
+  economyBanned = false,
   formattedWallet,
   unoActiveRooms = 0,
   chessActiveRooms = 0,
@@ -169,6 +170,7 @@ export function GamesHub({
   chessElo = 1200,
 }: {
   inDebt: boolean;
+  economyBanned?: boolean;
   formattedWallet: string;
   unoActiveRooms?: number;
   chessActiveRooms?: number;
@@ -221,7 +223,12 @@ export function GamesHub({
               Giao hữu 0đ: Mở tự do cho mọi tài khoản
             </span>
 
-            {inDebt ? (
+            {economyBanned ? (
+              <span className="badge badge-bad" style={{ fontSize: 12, padding: "7px 13px" }}>
+                <Lock size={14} aria-hidden="true" />
+                Kèo MoonCoin: Đang khóa do Ban Economy (Chỉ mở Giao hữu 0đ)
+              </span>
+            ) : inDebt ? (
               <span className="badge badge-bad" style={{ fontSize: 12, padding: "7px 13px" }}>
                 <Lock size={14} aria-hidden="true" />
                 Kèo MoonCoin: Đang khóa do nợ (<span className="mapp-mono">{formattedWallet}</span>)
@@ -234,7 +241,7 @@ export function GamesHub({
             )}
           </div>
 
-          {inDebt ? (
+          {inDebt && !economyBanned ? (
             <Link href="/moonys" className="mapp-btn mapp-btn-emerald" style={{ minBlockSize: 38 }}>
               Về Trang Chủ cày trả nợ
             </Link>

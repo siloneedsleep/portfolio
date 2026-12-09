@@ -72,6 +72,8 @@ export function RedeemHub({ initialProfile }: { initialProfile: LiveUserProfile 
     }
   }
 
+  const isEconomyBanned = profile.botBan?.scope === "economy";
+
   return (
     <div style={{ maxWidth: 740, marginInline: "auto" }}>
       <DebtClearedDialog
@@ -177,12 +179,16 @@ export function RedeemHub({ initialProfile }: { initialProfile: LiveUserProfile 
           <button
             type="submit"
             className="mapp-btn mapp-cta-btn"
-            disabled={submitting || code.trim().length < 3}
+            disabled={submitting || code.trim().length < 3 || isEconomyBanned}
             style={{ minBlockSize: 52, fontSize: 15 }}
           >
             <Gift size={19} aria-hidden="true" />
             <span>
-              {submitting ? "Đang mở két & trao thưởng..." : "🎁 Nhận Quà Ngay"}
+              {isEconomyBanned
+                ? "🚫 Đang khóa nhập Giftcode (Ban Economy)"
+                : submitting
+                  ? "Đang mở két & trao thưởng..."
+                  : "🎁 Nhận Quà Ngay"}
             </span>
           </button>
         </form>

@@ -53,6 +53,13 @@ export function ensureMoonysIndexes(db: Db): Promise<void> {
         .collection("discord_roles_cache")
         .createIndex({ guild_id: 1, role_id: 1 }, { unique: true }),
       db
+        .collection("user_bot_bans")
+        .createIndexes([
+          { key: { guild_id: 1, user_id: 1 }, unique: true },
+          { key: { expires_at: 1 } },
+          { key: { guild_id: 1, active: 1, expires_at: 1 } },
+        ]),
+      db
         .collection("records")
         .createIndexes([
           { key: { bucket: 1, guild: 1, score: -1, key: 1 } },

@@ -128,6 +128,7 @@ export function HomeHub({
 
   const isOwnerBot = profile.role === "OWNER_BOT";
   const isGoldAvatar = profile.roleBadge.tone === "gold";
+  const isEconomyBanned = profile.botBan?.scope === "economy";
 
   return (
     <div>
@@ -504,16 +505,18 @@ export function HomeHub({
                 <button
                   type="button"
                   className="mapp-btn mapp-btn-lav"
-                  disabled={busyAction !== null || dailyWaitSec > 0}
+                  disabled={busyAction !== null || dailyWaitSec > 0 || isEconomyBanned}
                   onClick={() => runQuickEarn("daily")}
                 >
                   <CalendarCheck2 size={16} aria-hidden="true" />
                   <span>
-                    {busyAction === "daily"
-                      ? "Đang nhận..."
-                      : dailyWaitSec > 0
-                        ? "Đã điểm danh"
-                        : "Điểm danh ngay"}
+                    {isEconomyBanned
+                      ? "Đang khóa Economy"
+                      : busyAction === "daily"
+                        ? "Đang nhận..."
+                        : dailyWaitSec > 0
+                          ? "Đã điểm danh"
+                          : "Điểm danh ngay"}
                   </span>
                 </button>
               </div>
@@ -549,16 +552,18 @@ export function HomeHub({
                 <button
                   type="button"
                   className="mapp-btn mapp-btn-emerald"
-                  disabled={busyAction !== null || workWaitSec > 0}
+                  disabled={busyAction !== null || workWaitSec > 0 || isEconomyBanned}
                   onClick={() => runQuickEarn("work")}
                 >
                   <Briefcase size={16} aria-hidden="true" />
                   <span>
-                    {busyAction === "work"
-                      ? "Đang làm..."
-                      : workWaitSec > 0
-                        ? formatCountdown(workWaitSec)
-                        : "Nhận ca làm"}
+                    {isEconomyBanned
+                      ? "Đang khóa Economy"
+                      : busyAction === "work"
+                        ? "Đang làm..."
+                        : workWaitSec > 0
+                          ? formatCountdown(workWaitSec)
+                          : "Nhận ca làm"}
                   </span>
                 </button>
               </div>

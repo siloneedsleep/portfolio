@@ -15,8 +15,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  EconomyBotBanBanner,
+  FullBotBanLockCard,
+} from "@/components/moonys/bot-ban-banner";
 import { useDiscordActivity } from "@/components/moonys/discord-activity-provider";
+import type { BotBanInfo } from "@/src/lib/bot-ban";
 import type { MoonysRole } from "@/src/lib/moonys-db";
 import { SpotlightGlassCard } from "./spotlight-glass-card";
 
@@ -82,6 +87,7 @@ export function MoonysAppShell({
   avatarUrl,
   roleBadge,
   isAdmin,
+  botBan,
   children,
 }: {
   active: NavKey;
@@ -94,6 +100,7 @@ export function MoonysAppShell({
     tone: "gold" | "lavender" | "emerald" | "neutral";
   };
   isAdmin: boolean;
+  botBan?: BotBanInfo | null;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -102,6 +109,34 @@ export function MoonysAppShell({
   const prefersReduced = useReducedMotion();
   const [collapsed, setCollapsed] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [hydratedBan, setHydratedBan] = useState<BotBanInfo | null | undefined>(botBan);
+
+  useEffect(() => {
+    if (botBan !== undefined) {
+      setHydratedBan(botBan);
+      return;
+    }
+    let cancelled = false;
+    fetch("/moonys/api/auth/me", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { botBan?: BotBanInfo | null } | null) => {
+        if (!cancelled && data) {
+          setHydratedBan(data.botBan ?? null);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [botBan]);
+
+  const effectiveBan = botBan !== undefined ? botBan : (hydratedBan ?? null);
+  const isOnAdminRoute =
+    active === "admin" || Boolean(pathname?.startsWith("/moonys/admin"));
+  const showFullBanLock =
+    effectiveBan?.scope === "full" && !(isAdmin && isOnAdminRoute);
+  const showEconomyBanBanner =
+    effectiveBan?.scope === "economy" && !isOnAdminRoute;
 
   const items: NavItem[] = [
     { key: "home", label: "Trang Chủ", short: "Trang Chủ", href: "/moonys", icon: Home },
@@ -315,7 +350,16 @@ export function MoonysAppShell({
             </span>
           </Link>
         </div>
-        {children}
+        {showFullBanLock && effectiveBan ? (
+          <FullBotBanLockCard ban={effectiveBan} isAdmin={isAdmin} />
+        ) : (
+          <>
+            {showEconomyBanBanner && effectiveBan ? (
+              <EconomyBotBanBanner ban={effectiveBan} />
+            ) : null}
+            {children}
+          </>
+        )}
       </main>
 
       <FloatingDockNav items={items} active={active} pathname={pathname} />

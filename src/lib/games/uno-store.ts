@@ -1,5 +1,6 @@
 ﻿import { randomInt } from "node:crypto";
 import { Long, type Collection, type Db, type Document } from "mongodb";
+import { formatBotBanMessage, getActiveBotBan } from "../bot-ban.ts";
 import {
   asNonNegInt,
   asSignedInt,
@@ -353,7 +354,14 @@ export async function assertUnoWagerEligible(params: {
   if (!(UNO_ALLOWED_WAGERS as readonly number[]).includes(wager)) {
     throw new UnoStoreError(400, "Mức cược MoonCoin không nằm trong danh sách hợp lệ.");
   }
+  const activeBan = await getActiveBotBan({ db, guildId, userId });
+  if (activeBan?.scope === "full") {
+    throw new UnoStoreError(403, formatBotBanMessage(activeBan, "full"));
+  }
   if (wager === 0) return;
+  if (activeBan?.scope === "economy") {
+    throw new UnoStoreError(403, formatBotBanMessage(activeBan, "wager"));
+  }
 
   if (soloVsAi && wager > MAX_SOLO_AI_WAGER) {
     throw new UnoStoreError(

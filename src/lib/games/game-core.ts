@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
 import type { Collection, Db, Document, Filter } from "mongodb";
+import { formatBotBanMessage, getActiveBotBan } from "../bot-ban.ts";
 import {
   asNonNegInt,
   asSignedInt,
@@ -171,12 +172,20 @@ export async function assertGameWagerEligible(params: {
   wager: number;
   soloVsAi?: boolean;
   gameLabelVi?: string;
+  nowSec?: number;
 }): Promise<void> {
-  const { db, guildId, userId, wager, soloVsAi, gameLabelVi = "trò chơi" } = params;
+  const { db, guildId, userId, wager, soloVsAi, gameLabelVi = "trò chơi", nowSec } = params;
   if (!(GAME_ALLOWED_WAGERS as readonly number[]).includes(wager)) {
     throw new GameStoreError(400, "Mức cược MoonCoin không nằm trong danh sách hợp lệ.");
   }
+  const activeBan = await getActiveBotBan({ db, guildId, userId, nowSec });
+  if (activeBan?.scope === "full") {
+    throw new GameStoreError(403, formatBotBanMessage(activeBan, "full"));
+  }
   if (wager === 0) return;
+  if (activeBan?.scope === "economy") {
+    throw new GameStoreError(403, formatBotBanMessage(activeBan, "wager"));
+  }
 
   if (soloVsAi && wager > MAX_SOLO_AI_WAGER) {
     throw new GameStoreError(

@@ -36,6 +36,7 @@ export default async function MoonysLeaderboardPage({
       avatarUrl={ctx.profile.avatarUrl}
       roleBadge={ctx.profile.roleBadge}
       isAdmin={ctx.isAdmin}
+      botBan={ctx.profile.botBan}
     >
       <LeaderboardHub initialData={initialData} />
     </MoonysAppShell>

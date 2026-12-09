@@ -36,9 +36,11 @@ export default async function MoonysGamesPage({
       avatarUrl={profile.avatarUrl}
       roleBadge={profile.roleBadge}
       isAdmin={ctx.isAdmin}
+      botBan={profile.botBan}
     >
       <GamesHub
         inDebt={profile.inDebt}
+        economyBanned={profile.botBan?.scope === "economy"}
         formattedWallet={profile.formattedWallet}
         unoActiveRooms={unoActiveRooms}
         chessActiveRooms={chessActiveRooms}

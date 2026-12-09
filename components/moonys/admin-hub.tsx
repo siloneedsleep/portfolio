@@ -18,6 +18,7 @@ import type { RedeemCodeView } from "@/src/lib/moonys-db";
 import { AnimatedNumber } from "@/src/components/moonys/ui/animated-number";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import { Automation } from "./automation";
+import { BotBanPanel } from "./bot-ban-panel";
 import { Community } from "./community";
 import { ConfigEditor } from "./config-editor";
 import { Economy } from "./economy";
@@ -42,6 +43,7 @@ type AdminTab =
   | "config"
   | "setbal"
   | "giftcodes"
+  | "bans"
   | "community"
   | "automation"
   | "rbac"
@@ -258,6 +260,7 @@ export function AdminHub({
     { key: "config", label: "⚙️ Cấu Hình Server", visible: isOwnerEquivalent },
     { key: "setbal", label: "💰 Ví & Nợ", visible: canViewBotAdminTabs },
     { key: "giftcodes", label: "🎁 Giftcode & Sự Kiện", visible: true },
+    { key: "bans", label: "🚫 Cấm Bot (Bot Ban)", visible: canViewBotAdminTabs },
     { key: "community", label: "🎫 Cộng Đồng", visible: canViewBotAdminTabs },
     { key: "automation", label: "🤖 AutoResponder", visible: canViewBotAdminTabs },
     { key: "rbac", label: "🔐 Phân Quyền (RBAC)", visible: isOwnerEquivalent },
@@ -831,6 +834,10 @@ export function AdminHub({
 
       {tab === "community" ? (
         <Community guild={activeGuild} owner={isOwnerEquivalent} />
+      ) : null}
+
+      {tab === "bans" && canViewBotAdminTabs ? (
+        <BotBanPanel guild={activeGuild} />
       ) : null}
 
       {tab === "automation" && canViewBotAdminTabs ? (

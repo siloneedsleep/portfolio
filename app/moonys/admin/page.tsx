@@ -27,6 +27,7 @@ export default async function MoonysAdminPage({
       avatarUrl={ctx.profile.avatarUrl}
       roleBadge={ctx.profile.roleBadge}
       isAdmin={ctx.isAdmin}
+      botBan={ctx.profile.botBan}
     >
       <AdminHub
         initialGuildId={ctx.profile.guildId}

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { checkOrigin, isResponse, limitedJson, requireAuthSession } from "./http";
 import type { Session } from "./auth";
+import { formatBotBanMessage, type BotBanInfo } from "@/src/lib/bot-ban";
 import { getLiveUserProfile, getOwnerBotId, normalizeRoleTier } from "@/src/lib/moonys-db";
 import { UnoStoreError, type PlayerIdentity } from "@/src/lib/games/uno-store";
 import { UnoEngineError } from "@/src/lib/games/uno-engine";
@@ -12,6 +13,7 @@ export type UnoPlayerContext = {
   session: Session;
   player: PlayerIdentity;
   inDebt: boolean;
+  botBan: BotBanInfo | null;
 };
 
 export function resolveEffectiveUserId(session: Session): string {
@@ -36,9 +38,19 @@ export async function requireUnoPlayer(
     sessionRole: normalizeRoleTier(session.role),
     fallbackName: session.displayName || session.username,
   });
+  if (profile.botBan?.scope === "full") {
+    return NextResponse.json(
+      {
+        error: formatBotBanMessage(profile.botBan, "full"),
+        botBan: profile.botBan,
+      },
+      { status: 403, headers: UNO_NO_STORE },
+    );
+  }
   return {
     session,
     inDebt: profile.inDebt,
+    botBan: profile.botBan,
     player: {
       userId,
       displayName: profile.displayName,

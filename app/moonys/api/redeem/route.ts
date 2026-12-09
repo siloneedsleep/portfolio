@@ -6,6 +6,7 @@ import {
   limitedJson,
   requireAuthSession,
 } from "@/lib/moonys/http";
+import { assertNotBotBanned, BotBanForbiddenError } from "@/src/lib/bot-ban";
 import {
   getLiveUserProfile,
   getOwnerBotId,
@@ -35,6 +36,12 @@ export async function POST(request: NextRequest) {
       (session.uid.startsWith("discord:")
         ? session.uid.slice("discord:".length)
         : getOwnerBotId());
+
+    await assertNotBotBanned({
+      userId,
+      roleTier: normalizeRoleTier(session.role),
+      action: "economy",
+    });
 
     const result = await redeemGiftcodeAtomic({
       userId,
@@ -94,7 +101,13 @@ export async function POST(request: NextRequest) {
       debt_cleared: result.debt_cleared,
       profile,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof BotBanForbiddenError) {
+      return NextResponse.json(
+        { ok: false, error: error.message, botBan: error.botBan },
+        { status: 403 },
+      );
+    }
     return NextResponse.json(
       { error: "Không thể xử lý giftcode lúc này. Vui lòng thử lại." },
       { status: 503 },

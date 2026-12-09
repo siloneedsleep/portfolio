@@ -23,6 +23,7 @@ export default async function MoonysRedeemPage({
       avatarUrl={ctx.profile.avatarUrl}
       roleBadge={ctx.profile.roleBadge}
       isAdmin={ctx.isAdmin}
+      botBan={ctx.profile.botBan}
     >
       <RedeemHub initialProfile={ctx.profile} />
     </MoonysAppShell>

@@ -8,6 +8,7 @@ import {
   resolveMongoDbName,
 } from "../../lib/moonys/mongodb.ts";
 import { jsonSafe, snowflakeToLong } from "../../lib/moonys/snowflake.ts";
+import { readRawActiveBotBan, type BotBanInfo } from "./bot-ban.ts";
 import { hydrateDiscordUsers } from "./discord-profiles.ts";
 
 export {
@@ -639,6 +640,7 @@ export type LiveUserProfile = {
   uno: LiveUnoStats;
   gameHub: LiveGameHubStats;
   loans: LiveUserLoan[];
+  botBan: BotBanInfo | null;
 };
 
 export type LiveGameHubStats = {
@@ -788,8 +790,17 @@ export async function getLiveUserProfile(params: {
   const guildLong = snowflakeToLong(guildId);
   const userLong = snowflakeToLong(userId);
 
-  const [walletDoc, levelDoc, winterDoc, profileMap, botAdmins, configDoc, unoDoc, loanDocs] =
-    await Promise.all([
+  const [
+    walletDoc,
+    levelDoc,
+    winterDoc,
+    profileMap,
+    botAdmins,
+    configDoc,
+    unoDoc,
+    loanDocs,
+    rawBotBan,
+  ] = await Promise.all([
       records.findOne({ _id: recordDocId("wallet", guildId, userId) }),
       records.findOne(
         { _id: recordDocId("user_level_data", guildId, userId) },
@@ -853,6 +864,7 @@ export async function getLiveUserProfile(params: {
         .limit(20)
         .toArray()
         .catch(() => [] as StoredRecordDoc[]),
+      readRawActiveBotBan({ db, guildId, userId, nowSec }),
     ]);
 
   const w = decodeWalletState(walletDoc);
@@ -1047,6 +1059,10 @@ export async function getLiveUserProfile(params: {
     uno: decodeUnoStats(unoDoc),
     gameHub: decodeGameHubStats(unoDoc),
     loans,
+    botBan:
+      resolvedRole === "OWNER_BOT" || resolvedRole === "OWNER_SERVER"
+        ? null
+        : rawBotBan,
   };
 }
 

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkOrigin, isResponse, requireAuthSession } from "@/lib/moonys/http";
+import { assertNotBotBanned, BotBanForbiddenError } from "@/src/lib/bot-ban";
 import {
   claimWorkAtomic,
   getLiveUserProfile,
@@ -21,6 +22,11 @@ export async function POST(request: NextRequest) {
       : getOwnerBotId());
 
   try {
+    await assertNotBotBanned({
+      userId,
+      roleTier: normalizeRoleTier(session.role),
+      action: "economy",
+    });
     const result = await claimWorkAtomic({ userId });
     if (result.status === "cooldown") {
       const minutes = Math.max(1, Math.ceil(result.remainingSec / 60));
@@ -48,7 +54,13 @@ export async function POST(request: NextRequest) {
       debt_cleared: result.debt_cleared,
       profile,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof BotBanForbiddenError) {
+      return NextResponse.json(
+        { ok: false, error: error.message, botBan: error.botBan },
+        { status: 403 },
+      );
+    }
     return NextResponse.json(
       { error: "Không thể nhận ca làm việc lúc này. Vui lòng thử lại." },
       { status: 503 },

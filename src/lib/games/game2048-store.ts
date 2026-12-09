@@ -1,4 +1,5 @@
 import type { Db, Document } from "mongodb";
+import { formatBotBanMessage, getActiveBotBan } from "../bot-ban.ts";
 import {
   asNonNegInt,
   moonysDb,
@@ -45,6 +46,15 @@ export async function submit2048Score(params: {
   const db = params.db ?? (await moonysDb());
   const nowMs = params.nowMs ?? Date.now();
   const guildId = await resolveActiveGuildId(params.guildId, db);
+  const activeBan = await getActiveBotBan({
+    db,
+    guildId,
+    userId: params.userId,
+    nowSec: Math.floor(nowMs / 1000),
+  });
+  if (activeBan?.scope === "full") {
+    throw new GameStoreError(403, formatBotBanMessage(activeBan, "full"));
+  }
   const guildLong = snowflakeToLong(guildId);
   const statsCol = db.collection<{ _id: string } & Document>("user_game_stats");
   const statId = `${guildId}:${params.userId}`;
@@ -71,7 +81,11 @@ export async function submit2048Score(params: {
   let debtCleared = false;
   let walletAfter: number | null = null;
 
-  if (milestone.coins > 0 && runsUsed < DAILY_2048_REWARD_CAP) {
+  if (
+    activeBan?.scope !== "economy" &&
+    milestone.coins > 0 &&
+    runsUsed < DAILY_2048_REWARD_CAP
+  ) {
     runsUsed += 1;
     coinsRewarded = milestone.coins;
     xpRewarded = milestone.xp;
