@@ -9,6 +9,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Shield,
+  Sparkles,
   Trophy,
   UserRound,
   type LucideIcon,
@@ -25,7 +26,7 @@ import type { BotBanInfo } from "@/src/lib/bot-ban";
 import type { MoonysRole } from "@/src/lib/moonys-db";
 import { SpotlightGlassCard } from "./spotlight-glass-card";
 
-export type NavKey = "home" | "games" | "redeem" | "leaderboard" | "admin";
+export type NavKey = "home" | "games" | "tet" | "redeem" | "leaderboard" | "admin";
 
 type NavItem = {
   key: NavKey;
@@ -141,6 +142,7 @@ export function MoonysAppShell({
   const items: NavItem[] = [
     { key: "home", label: "Trang Chủ", short: "Trang Chủ", href: "/moonys", icon: Home },
     { key: "games", label: "Sảnh Game Hub", short: "Game Hub", href: "/moonys/games", icon: Gamepad2 },
+    { key: "tet", label: "Sự Kiện Tết", short: "Tết 2027", href: "/moonys/tet", icon: Sparkles },
     { key: "redeem", label: "Kho Giftcode", short: "Giftcode", href: "/moonys/redeem", icon: Gift },
     { key: "leaderboard", label: "Bảng Xếp Hạng", short: "BXH", href: "/moonys/leaderboard", icon: Trophy },
     ...(isAdmin

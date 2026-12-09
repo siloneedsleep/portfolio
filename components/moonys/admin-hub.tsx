@@ -18,6 +18,7 @@ import type { RedeemCodeView } from "@/src/lib/moonys-db";
 import { AnimatedNumber } from "@/src/components/moonys/ui/animated-number";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import { Automation } from "./automation";
+import { AdminTetEventsTab } from "./admin-tet-events";
 import { BotBanPanel } from "./bot-ban-panel";
 import { Community } from "./community";
 import { ConfigEditor } from "./config-editor";
@@ -43,6 +44,7 @@ type AdminTab =
   | "config"
   | "setbal"
   | "giftcodes"
+  | "tet-events"
   | "bans"
   | "community"
   | "automation"
@@ -260,6 +262,7 @@ export function AdminHub({
     { key: "config", label: "⚙️ Cấu Hình Server", visible: isOwnerEquivalent },
     { key: "setbal", label: "💰 Ví & Nợ", visible: canViewBotAdminTabs },
     { key: "giftcodes", label: "🎁 Giftcode & Sự Kiện", visible: true },
+    { key: "tet-events", label: "🧧 Sự Kiện Tết", visible: true },
     { key: "bans", label: "🚫 Cấm Bot (Bot Ban)", visible: canViewBotAdminTabs },
     { key: "community", label: "🎫 Cộng Đồng", visible: canViewBotAdminTabs },
     { key: "automation", label: "🤖 AutoResponder", visible: canViewBotAdminTabs },
@@ -850,6 +853,10 @@ export function AdminHub({
 
       {tab === "settings" && isOwnerEquivalent ? (
         <SettingsPanel guild={activeGuild} owner={isOwnerEquivalent} />
+      ) : null}
+
+      {tab === "tet-events" ? (
+        <AdminTetEventsTab guild={activeGuild} />
       ) : null}
     </div>
   );
