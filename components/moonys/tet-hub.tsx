@@ -2,8 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { TetCountdownSection } from "@/components/moonys/tet-countdown";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import type { TetHubStatusResponse } from "@/src/lib/tet-events";
+import type { TetScheduleRow } from "@/src/lib/tet-schedule";
+
+type TetStatusWithSchedule = TetHubStatusResponse & {
+  schedules?: TetScheduleRow[];
+  serverNow?: number;
+};
 
 function formatCountdown(targetSec: number | null, nowMs: number): string {
   if (!targetSec) return "Chờ công bố từ Ban Tổ Chức";
@@ -17,7 +24,9 @@ function formatCountdown(targetSec: number | null, nowMs: number): string {
 }
 
 export function TetHub() {
-  const [data, setData] = useState<TetHubStatusResponse | null>(null);
+  const [data, setData] = useState<TetStatusWithSchedule | null>(null);
+  const [schedules, setSchedules] = useState<TetScheduleRow[]>([]);
+  const [serverOffsetMs, setServerOffsetMs] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -30,8 +39,14 @@ export function TetHub() {
         setError(body?.error || "Không thể tải dữ liệu Sự Kiện Tết.");
         return;
       }
-      const json = (await res.json()) as TetHubStatusResponse;
+      const json = (await res.json()) as TetStatusWithSchedule;
       setData(json);
+      if (Array.isArray(json.schedules)) {
+        setSchedules(json.schedules);
+      }
+      if (typeof json.serverNow === "number" && Number.isFinite(json.serverNow)) {
+        setServerOffsetMs(json.serverNow * 1000 - Date.now());
+      }
       setError(null);
     } catch {
       setError("Lỗi kết nối khi tải Sự Kiện Tết.");
@@ -68,36 +83,49 @@ export function TetHub() {
     );
   }
 
+  const syncedNowSec = (nowMs + serverOffsetMs) / 1000;
+
   if (!data || !data.hasAccess) {
     return (
-      <SpotlightGlassCard beam variant="crimson">
-        <div style={{ textAlign: "center", padding: "28px 16px" }}>
-          <span className="eyebrow" style={{ color: "#FCA5A5" }}>
-            EVENTGATE TẾT NGUYÊN ĐÁN 2027
-          </span>
-          <h1 style={{ fontSize: 26, margin: "10px 0 10px" }}>
-            🔒 Đại Sự Kiện Tết Đinh Mùi 2027 Sắp Khai Hội
-          </h1>
-          <p className="muted" style={{ maxWidth: 560, margin: "0 auto 18px" }}>
-            Cổng sự kiện đang được niêm phong cho đến giờ G để đảm bảo công bằng cho toàn thể thành viên Moonys Community.
-          </p>
-          <div
-            className="mapp-mono"
-            style={{
-              display: "inline-block",
-              padding: "12px 22px",
-              borderRadius: 14,
-              background: "rgba(239, 68, 68, 0.14)",
-              border: "1px solid rgba(252, 165, 165, 0.35)",
-              fontSize: 20,
-              fontWeight: 700,
-              color: "#FDE68A",
-            }}
-          >
-            ⏳ {formatCountdown(data?.tetUnlockAt ?? null, nowMs)}
+      <div style={{ display: "grid", gap: 18 }}>
+        <SpotlightGlassCard beam variant="crimson">
+          <div style={{ textAlign: "center", padding: "28px 16px" }}>
+            <span className="eyebrow" style={{ color: "#FCA5A5" }}>
+              EVENTGATE TẾT NGUYÊN ĐÁN 2027
+            </span>
+            <h1 style={{ fontSize: 26, margin: "10px 0 10px" }}>
+              🔒 Đại Sự Kiện Tết Đinh Mùi 2027 Sắp Khai Hội
+            </h1>
+            <p className="muted" style={{ maxWidth: 560, margin: "0 auto 18px" }}>
+              Cổng sự kiện đang được niêm phong cho đến giờ G. Bạn có thể xem lịch trình chính thức và bật nhắc hẹn DM trước 5 phút ngay bên dưới!
+            </p>
+            <div
+              className="mapp-mono"
+              style={{
+                display: "inline-block",
+                padding: "12px 22px",
+                borderRadius: 14,
+                background: "rgba(239, 68, 68, 0.14)",
+                border: "1px solid rgba(252, 165, 165, 0.35)",
+                fontSize: 20,
+                fontWeight: 700,
+                color: "#FDE68A",
+              }}
+            >
+              ⏳ {formatCountdown(data?.tetUnlockAt ?? null, nowMs + serverOffsetMs)}
+            </div>
           </div>
-        </div>
-      </SpotlightGlassCard>
+        </SpotlightGlassCard>
+
+        {schedules.length > 0 ? (
+          <TetCountdownSection
+            schedules={schedules}
+            nowSec={syncedNowSec}
+            canSubscribe={Boolean(data)}
+            onSchedulesChange={setSchedules}
+          />
+        ) : null}
+      </div>
     );
   }
 
@@ -156,49 +184,15 @@ export function TetHub() {
         </div>
       </SpotlightGlassCard>
 
-      {/* 1. Event Schedule */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: 12,
-        }}
-      >
-        <SpotlightGlassCard>
-          <div style={{ fontSize: 13, fontWeight: 700, color: "#FDE68A" }}>
-            🎭 1. Phiên Chợ Túi Mù & Đấu Giá Ngược
-          </div>
-          <p className="muted" style={{ fontSize: 12, margin: "6px 0 0" }}>
-            Lệnh Discord: <code>/tetevent daugia</code> (<code>mdaugia</code>) • Khui Túi Mù Live trên Voice.
-          </p>
-        </SpotlightGlassCard>
-        <SpotlightGlassCard>
-          <div style={{ fontSize: 13, fontWeight: 700, color: data.argActive ? "#FCA5A5" : "#C8B6FF" }}>
-            🕵️ 2. Điệp Vụ Giải Cứu Giao Thừa
-          </div>
-          <p className="muted" style={{ fontSize: 12, margin: "6px 0 0" }}>
-            {data.argActive ? `🔴 Đang diễn ra (${data.argWinnersCount}/10 đã giải)` : "⏳ Sắp diễn ra (23:00 – 00:00)"}
-          </p>
-        </SpotlightGlassCard>
-        <SpotlightGlassCard>
-          <div style={{ fontSize: 13, fontWeight: 700, color: data.xongdatActive ? "#86EFAC" : "#C8B6FF" }}>
-            ✨ 3. Thần Tài Xông Đất (10 Phút)
-          </div>
-          <p className="muted" style={{ fontSize: 12, margin: "6px 0 0" }}>
-            {data.xongdatActive
-              ? `🟢 Đang đua (${data.xongdatWinners.length}/3) • Còn ${formatCountdown(data.xongdatEndsAt, nowMs)}`
-              : `⏳ ${data.xongdatWinners.length}/3 Thần Tài 2027`}
-          </p>
-        </SpotlightGlassCard>
-        <SpotlightGlassCard>
-          <div style={{ fontSize: 13, fontWeight: 700, color: "#F9A8D4" }}>
-            💘 4. Se Duyên & Giải Đấu UNO 2v2
-          </div>
-          <p className="muted" style={{ fontSize: 12, margin: "6px 0 0" }}>
-            {data.seduyenFreeRingActive ? "💍 Đang tài trợ Nhẫn Cưới miễn phí" : "🃏 Đăng ký cặp đôi bằng /tetevent seduyen"}
-          </p>
-        </SpotlightGlassCard>
-      </div>
+      {/* 1. Live Countdown & DM Reminder Schedule */}
+      {schedules.length > 0 ? (
+        <TetCountdownSection
+          schedules={schedules}
+          nowSec={syncedNowSec}
+          canSubscribe={true}
+          onSchedulesChange={setSchedules}
+        />
+      ) : null}
 
       {/* 2. ARG Web Clue Zone */}
       <SpotlightGlassCard

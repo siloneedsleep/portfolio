@@ -1,11 +1,35 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { AdminTetEventData } from "@/src/lib/tet-events";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
+import type { AdminTetEventData } from "@/src/lib/tet-events";
+import type { TetEventKey, TetScheduleRow } from "@/src/lib/tet-schedule";
+
+function toVnDatetimeInput(tsSec: number): string {
+  const vnMs = (tsSec + 7 * 3600) * 1000;
+  return new Date(vnMs).toISOString().slice(0, 16);
+}
+
+function fromVnDatetimeInput(raw: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(raw)) return null;
+  const ms = Date.parse(`${raw}:00+07:00`);
+  return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
+}
+
+type DraftRow = {
+  datetimeVn: string;
+  channelId: string;
+  enabled: boolean;
+};
 
 export function AdminTetEventsTab({ guild }: { guild: string }) {
   const [data, setData] = useState<AdminTetEventData | null>(null);
+  const [schedules, setSchedules] = useState<TetScheduleRow[]>([]);
+  const [drafts, setDrafts] = useState<Record<string, DraftRow>>({});
+  const [canEditSchedule, setCanEditSchedule] = useState(false);
+  const [schedBusyKey, setSchedBusyKey] = useState<string | null>(null);
+  const [schedNotice, setSchedNotice] = useState<{ text: string; error?: boolean } | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
@@ -16,20 +40,48 @@ export function AdminTetEventsTab({ guild }: { guild: string }) {
   const [argNpcReplyClue, setArgNpcReplyClue] = useState("");
   const [seduyenFreeRing, setSeduyenFreeRing] = useState(false);
 
+  function syncScheduleDrafts(rows: TetScheduleRow[]) {
+    setSchedules(rows);
+    const nextDrafts: Record<string, DraftRow> = {};
+    for (const r of rows) {
+      nextDrafts[r.eventKey] = {
+        datetimeVn: toVnDatetimeInput(r.startAt),
+        channelId: r.channelId ?? "",
+        enabled: r.enabled,
+      };
+    }
+    setDrafts(nextDrafts);
+  }
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/moonys/api/admin/tet-events?guild=${encodeURIComponent(guild)}`, {
-        cache: "no-store",
-      });
-      if (!res.ok) return;
-      const json = (await res.json()) as AdminTetEventData;
-      setData(json);
-      setArgActive(json.argActive);
-      setArgWebClue(json.argWebClue);
-      setArgNpcKeyword(json.argNpcKeyword);
-      setArgNpcReplyClue(json.argNpcReplyClue);
-      setSeduyenFreeRing(json.seduyenFreeRingActive);
+      const [evRes, schedRes] = await Promise.all([
+        fetch(`/moonys/api/admin/tet-events?guild=${encodeURIComponent(guild)}`, {
+          cache: "no-store",
+        }),
+        fetch(`/moonys/api/admin/tet/schedule?guild=${encodeURIComponent(guild)}`, {
+          cache: "no-store",
+        }),
+      ]);
+      if (evRes.ok) {
+        const json = (await evRes.json()) as AdminTetEventData;
+        setData(json);
+        setArgActive(json.argActive);
+        setArgWebClue(json.argWebClue);
+        setArgNpcKeyword(json.argNpcKeyword);
+        setArgNpcReplyClue(json.argNpcReplyClue);
+        setSeduyenFreeRing(json.seduyenFreeRingActive);
+      }
+      if (schedRes.ok) {
+        const sJson = (await schedRes.json()) as { schedules?: TetScheduleRow[] };
+        setCanEditSchedule(true);
+        if (Array.isArray(sJson.schedules)) {
+          syncScheduleDrafts(sJson.schedules);
+        }
+      } else {
+        setCanEditSchedule(false);
+      }
     } finally {
       setLoading(false);
     }
@@ -68,6 +120,45 @@ export function AdminTetEventsTab({ guild }: { guild: string }) {
     }
   }
 
+  async function saveScheduleRow(eventKey: TetEventKey, testPlusMinutes?: number) {
+    const draft = drafts[eventKey];
+    if (!draft) return;
+    const startAt = testPlusMinutes ? undefined : fromVnDatetimeInput(draft.datetimeVn);
+    if (!testPlusMinutes && !startAt) {
+      setSchedNotice({ text: "Định dạng ngày giờ không hợp lệ.", error: true });
+      return;
+    }
+    setSchedBusyKey(eventKey);
+    setSchedNotice(null);
+    try {
+      const res = await fetch("/moonys/api/admin/tet/schedule", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          guild,
+          eventKey,
+          startAt,
+          testPlusMinutes,
+          channelId: draft.channelId.trim() || null,
+          enabled: draft.enabled,
+        }),
+      });
+      const json = (await res.json()) as { schedules?: TetScheduleRow[]; error?: string };
+      if (!res.ok || !json.schedules) {
+        setSchedNotice({ text: json.error || "Không thể cập nhật lịch trình.", error: true });
+        return;
+      }
+      syncScheduleDrafts(json.schedules);
+      setSchedNotice({
+        text: testPlusMinutes
+          ? `🧪 Đã đặt giờ test +${testPlusMinutes} phút cho "${eventKey}" (đã reset cờ nhắc DM 5 phút)!`
+          : `✅ Đã lưu lịch trình "${eventKey}" theo giờ Việt Nam (UTC+7)!`,
+      });
+    } finally {
+      setSchedBusyKey(null);
+    }
+  }
+
   if (loading && !data) {
     return (
       <SpotlightGlassCard>
@@ -78,6 +169,118 @@ export function AdminTetEventsTab({ guild }: { guild: string }) {
 
   return (
     <div style={{ display: "grid", gap: 18 }}>
+      {canEditSchedule && schedules.length > 0 ? (
+        <SpotlightGlassCard beam variant="gold">
+          <span className="eyebrow">🕒 LỊCH TRÌNH &amp; NHẮC HẸN DM TẾT 2027 (UTC+7)</span>
+          <h2 style={{ fontSize: 19, margin: "6px 0 6px" }}>
+            Bộ Hẹn Giờ Tự Động &amp; Test Watchdog 5 Phút
+          </h2>
+          <p className="muted" style={{ margin: "0 0 14px", fontSize: 13 }}>
+            Khi dời giờ về tương lai hoặc bấm <b>🧪 Đặt Test +6 Phút</b>, hệ thống tự động reset trạng thái nhắc hẹn để Moonys BOT bắn DM nhắc toàn bộ người đăng ký đúng 5 phút trước giờ bắt đầu.
+          </p>
+          <div style={{ display: "grid", gap: 12 }}>
+            {schedules.map((row) => {
+              const draft = drafts[row.eventKey] ?? {
+                datetimeVn: toVnDatetimeInput(row.startAt),
+                channelId: row.channelId ?? "",
+                enabled: row.enabled,
+              };
+              const isBusy = schedBusyKey === row.eventKey;
+              return (
+                <div
+                  key={row.eventKey}
+                  style={{
+                    padding: 12,
+                    borderRadius: 12,
+                    background: "rgba(255,255,255,0.04)",
+                    border: "1px solid rgba(255,255,255,0.08)",
+                    display: "grid",
+                    gap: 10,
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: 14 }}>{row.title}</div>
+                      <div className="muted" style={{ fontSize: 12 }}>
+                        Mã: <code>{row.eventKey}</code> • {row.lunarLabel} • 🔔 {row.subscriberCount} người đăng ký DM
+                      </div>
+                    </div>
+                    <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+                      <input
+                        type="checkbox"
+                        checked={draft.enabled}
+                        onChange={(e) =>
+                          setDrafts((prev) => ({
+                            ...prev,
+                            [row.eventKey]: { ...draft, enabled: e.target.checked },
+                          }))
+                        }
+                      />
+                      <span>Bật sự kiện</span>
+                    </label>
+                  </div>
+
+                  <div className="form-grid">
+                    <label>
+                      <span>Giờ bắt đầu (Giờ VN UTC+7)</span>
+                      <input
+                        type="datetime-local"
+                        value={draft.datetimeVn}
+                        onChange={(e) =>
+                          setDrafts((prev) => ({
+                            ...prev,
+                            [row.eventKey]: { ...draft, datetimeVn: e.target.value },
+                          }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      <span>Discord Channel ID thông báo (tuỳ chọn)</span>
+                      <input
+                        type="text"
+                        className="mapp-mono"
+                        placeholder="VD: 1516046884609720350"
+                        value={draft.channelId}
+                        onChange={(e) =>
+                          setDrafts((prev) => ({
+                            ...prev,
+                            [row.eventKey]: { ...draft, channelId: e.target.value },
+                          }))
+                        }
+                      />
+                    </label>
+                  </div>
+
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="btn primary"
+                      disabled={isBusy}
+                      onClick={() => void saveScheduleRow(row.eventKey)}
+                    >
+                      {isBusy ? "Đang lưu..." : "💾 Lưu Giờ Sự Kiện"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={isBusy}
+                      onClick={() => void saveScheduleRow(row.eventKey, 6)}
+                    >
+                      🧪 Đặt Test +6 Phút
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {schedNotice ? (
+            <p className={schedNotice.error ? "error" : "success"} style={{ marginTop: 12, marginBottom: 0 }}>
+              {schedNotice.text}
+            </p>
+          ) : null}
+        </SpotlightGlassCard>
+      ) : null}
+
       <SpotlightGlassCard beam>
         <span className="eyebrow">🧧 ĐIỀU PHỐI SỰ KIỆN TẾT 2027</span>
         <h2 style={{ fontSize: 19, margin: "6px 0 12px" }}>
