@@ -72,9 +72,13 @@ export default async function Layout({
   return (
     <html
       lang="vi"
-      className={`${beVietnamPro.variable} ${jetBrainsMono.variable} dark`}
+      className={`${beVietnamPro.variable} ${jetBrainsMono.variable} dark moonys-html`}
+      style={{ backgroundColor: "#060814", minHeight: "100vh" }}
     >
-      <body className="moonys-body">
+      <body
+        className="moonys-body min-h-screen"
+        style={{ backgroundColor: "#060814", minHeight: "100vh" }}
+      >
         <AuroraBackdrop />
         <div className="mapp-root-layer">
           <DiscordActivityProvider clientId={clientId}>

@@ -14,6 +14,9 @@ import {
 import { checkOrigin, limitedJson } from "@/lib/moonys/http";
 import { getLiveUserProfile } from "@/src/lib/moonys-db";
 
+export const dynamic = "force-dynamic";
+export const preferredRegion = "sin1";
+
 const bodySchema = z.object({
   code: z.string().min(4).max(512),
 });
@@ -63,6 +66,7 @@ export async function POST(request: NextRequest) {
     const response = NextResponse.json({
       ok: true,
       access_token: accessToken,
+      session_token: loginResult.token,
       role: loginResult.role,
       user: {
         id: user.id,
@@ -78,9 +82,13 @@ export async function POST(request: NextRequest) {
       sessionCookieOptions(MOONYS_SESSION_DURATION),
     );
     return response;
-  } catch {
+  } catch (err) {
+    const detail =
+      err instanceof Error && !/Mongo|BSON|secret/i.test(err.message)
+        ? ` (${err.message.slice(0, 120)})`
+        : "";
     return NextResponse.json(
-      { error: "Không thể xác thực phiên Discord Activity. Vui lòng thử lại." },
+      { error: `Không thể xác thực phiên Discord Activity${detail}. Vui lòng thử lại.` },
       { status: 401 },
     );
   }

@@ -15,6 +15,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDiscordPresence } from "@/components/moonys/discord-activity-provider";
 import { ChessPieceSvg, PIECE_LABEL_VI } from "@/src/components/moonys/games/ChessPieceSvg";
 import { GameModal } from "@/src/components/moonys/games/GameModal";
 import { ShareRoomInviteButton } from "@/src/components/moonys/games/ShareRoomInviteButton";
@@ -141,6 +142,14 @@ export function ChessArenaHub({
 }) {
   const router = useRouter();
   const [room, setRoom] = useState<ChessRoomView | null>(null);
+  const seatedPlayers = room
+    ? Math.max(1, (room.whiteSeat.occupied ? 1 : 0) + (room.blackSeat.occupied ? 1 : 0))
+    : 1;
+  useDiscordPresence({
+    details: "♟️ Cờ Vua Đấu Trí",
+    state: room?.status === "playing" ? "Đang thi đấu" : "Đang ở sảnh Cờ Vua",
+    partySize: [seatedPlayers, 2],
+  });
   const [error, setError] = useState<string | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

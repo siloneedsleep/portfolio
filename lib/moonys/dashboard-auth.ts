@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { randomBytes, scrypt as scryptCallback } from "node:crypto";
 import { promisify } from "node:util";
 import { ObjectId } from "mongodb";
@@ -33,7 +33,8 @@ export function sessionCookieOptions(maxAge = MOONYS_SESSION_DURATION) {
     httpOnly: true,
     sameSite: (isProd ? "none" : "lax") as "none" | "lax",
     secure: isProd,
-    path: "/moonys",
+    partitioned: isProd,
+    path: "/",
     maxAge,
   };
 }
@@ -54,7 +55,18 @@ export function getSessionSecret(): string {
 }
 
 export async function currentUser(): Promise<Session | null> {
-  const token = (await cookies()).get(MOONYS_SESSION_COOKIE)?.value;
+  const cookieToken = (await cookies()).get(MOONYS_SESSION_COOKIE)?.value;
+  let token = cookieToken || "";
+  if (!token) {
+    const hdrs = await headers();
+    const forwarded = hdrs.get("x-moonys-session")?.trim();
+    const authHdr = hdrs.get("authorization") || "";
+    if (forwarded) {
+      token = forwarded;
+    } else if (authHdr.toLowerCase().startsWith("bearer ")) {
+      token = authHdr.slice(7).trim();
+    }
+  }
   if (!token) return null;
   const session = verifySession(token, getSessionSecret());
   if (!session) return null;
@@ -304,6 +316,11 @@ export async function logout(): Promise<void> {
       }
     }
   } finally {
-    (await cookies()).set(MOONYS_SESSION_COOKIE, "", sessionCookieOptions(0));
+    const jar = await cookies();
+    jar.set(MOONYS_SESSION_COOKIE, "", sessionCookieOptions(0));
+    jar.set(MOONYS_SESSION_COOKIE, "", {
+      ...sessionCookieOptions(0),
+      path: "/moonys",
+    });
   }
 }

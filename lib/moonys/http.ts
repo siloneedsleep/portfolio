@@ -41,11 +41,9 @@ export function checkOrigin(request: NextRequest): boolean {
     process.env.NEXT_PUBLIC_DISCORD_CLIENT_ID ||
     ""
   ).trim();
-  if (/^\d{17,20}$/.test(clientId) && origin === `https://${clientId}.discordsays.com`) {
-    return true;
-  }
-  if (/^https:\/\/[0-9]{17,20}\.discordsays\.com$/i.test(origin) && !clientId) {
-    return true;
+  if (/^https:\/\/[0-9]{17,20}\.discordsays\.com$/i.test(origin)) {
+    if (!clientId || !/^\d{17,20}$/.test(clientId)) return true;
+    if (origin === `https://${clientId}.discordsays.com`) return true;
   }
 
   return false;

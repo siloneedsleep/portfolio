@@ -369,12 +369,24 @@ export function MoonysAppShell({
   );
 }
 
-export function ActivityBootScreen({ error }: { error?: string | null }) {
+export function ActivityBootScreen({
+  error,
+  stepLabel,
+  onRetry,
+}: {
+  error?: string | null;
+  stepLabel?: string | null;
+  onRetry?: (() => void) | null;
+}) {
   return (
-    <div className="login-wrap">
+    <div
+      className="login-wrap"
+      style={{ minHeight: "100vh", backgroundColor: "#060814", padding: 20 }}
+    >
       <SpotlightGlassCard
         beam
-        style={{ maxWidth: 432, width: "100%", textAlign: "center", padding: 32 }}
+        variant={error ? "crimson" : "flagship"}
+        style={{ maxWidth: 448, width: "100%", textAlign: "center", padding: 32 }}
       >
         <span
           className="mapp-brand-avatar lg"
@@ -393,11 +405,31 @@ export function ActivityBootScreen({ error }: { error?: string | null }) {
             </>
           )}
         </h1>
-        <p className="muted" style={{ marginTop: 10, marginBottom: 0 }}>
+        <p className="muted" style={{ marginTop: 10, marginBottom: 0, lineHeight: 1.6 }}>
           {error ||
+            stepLabel ||
             "Đang tự động xác thực tài khoản Discord và đồng bộ ví MoonCoin trực tiếp từ Moonys BOT."}
         </p>
-        {!error ? <div className="loading" style={{ paddingBottom: 0 }} /> : null}
+        {error ? (
+          <div style={{ marginTop: 20, display: "grid", gap: 10 }}>
+            <button
+              type="button"
+              className="btn primary"
+              style={{ width: "100%", justifyContent: "center" }}
+              onClick={() => {
+                if (onRetry) {
+                  onRetry();
+                } else if (typeof window !== "undefined") {
+                  window.location.reload();
+                }
+              }}
+            >
+              🔄 Thử Kết Nối Lại
+            </button>
+          </div>
+        ) : (
+          <div className="loading" style={{ paddingBottom: 0, marginTop: 14 }} />
+        )}
       </SpotlightGlassCard>
     </div>
   );

@@ -4,7 +4,7 @@ import { Bot, KeyRound, Lock, Plus, RefreshCw, Shield, Sparkles, Users } from "l
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useDiscordActivity } from "@/components/moonys/discord-activity-provider";
+import { useDiscordActivity, useDiscordPresence } from "@/components/moonys/discord-activity-provider";
 import { VoiceChannelRoomsBanner } from "@/src/components/moonys/games/VoiceChannelRoomsBanner";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import type { CaroRoomSummary } from "@/src/lib/games/caro-store";
@@ -45,6 +45,10 @@ export function CaroLobbyHub({
 }) {
   const router = useRouter();
   const activity = useDiscordActivity();
+  useDiscordPresence({
+    details: "❌⭕ Cờ Caro 15×15",
+    state: "Đang ở sảnh Cờ Caro",
+  });
   const [list, setList] = useState<ListResponse | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -25,6 +25,7 @@ import { AnimatedNumber } from "@/src/components/moonys/ui/animated-number";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import { CopyProfileButton } from "./copy-profile-button";
 import { DebtClearedDialog } from "./debt-cleared-dialog";
+import { useDiscordPresence } from "./discord-activity-provider";
 
 function formatCountdown(seconds: number): string {
   if (seconds <= 0) return "Sẵn sàng";
@@ -44,6 +45,10 @@ export function HomeHub({
   adminDenied?: boolean;
 }) {
   const prefersReduced = useReducedMotion();
+  useDiscordPresence({
+    details: "Đang dạo Sảnh Moonys Hub",
+    state: "Chọn trò chơi & nhiệm vụ",
+  });
   const [profile, setProfile] = useState<LiveUserProfile>(initialProfile);
   const [busyAction, setBusyAction] = useState<"daily" | "work" | null>(null);
   const [feedback, setFeedback] = useState<{ text: string; tone: "good" | "error" } | null>(

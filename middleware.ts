@@ -10,6 +10,7 @@ const MOONYS_PUBLIC_PATHS = new Set([
   "/api/auth/me",
   "/api/auth/activity-token",
   "/api/auth/discord",
+  "/api/auth/discord/activity",
   "/api/auth/discord/login",
   "/api/auth/discord/callback",
   "/api/avatar-proxy",
@@ -104,14 +105,18 @@ function buildCsp(
   isHttps: boolean,
   isMoonys: boolean,
 ): string {
+  const scriptSrc = isMoonys
+    ? `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://discord.com https://*.discordsays.com`
+    : `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`;
+
   const directives = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    scriptSrc,
     "style-src 'self' 'unsafe-inline'",
     isMoonys ? "img-src 'self' data: blob: https:" : "img-src 'self' data: https:",
     "font-src 'self' data:",
     isMoonys
-      ? "connect-src 'self' https://discord.com https://*.discord.com https://*.discordsays.com wss://*.discord.gg"
+      ? "connect-src 'self' https://discord.com https://*.discord.com https://*.discordsays.com wss://*.discord.gg wss://*.discordsays.com"
       : "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
@@ -145,32 +150,98 @@ function isAdminOnlySubpath(subPath: string): boolean {
   );
 }
 
+function detectDiscordActivityRequest(request: NextRequest): boolean {
+  const sp = request.nextUrl.searchParams;
+  if (sp.has("frame_id") || sp.has("instance_id") || sp.get("activity") === "1") {
+    return true;
+  }
+  const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
+  const origin = request.headers.get("origin") || "";
+  const referer = request.headers.get("referer") || "";
+  const activityHeader = request.headers.get("x-moonys-activity") || "";
+  if (activityHeader === "1") return true;
+  return (
+    /\.discordsays\.com$/i.test(host) ||
+    /discordsays\.com/i.test(origin) ||
+    /discordsays\.com/i.test(referer)
+  );
+}
+
+function extractRequestSessionToken(request: NextRequest): string | null {
+  const cookieVal = request.cookies.get("moonys_session")?.value;
+  if (cookieVal) return cookieVal;
+  const authHeader = request.headers.get("authorization") || "";
+  if (authHeader.toLowerCase().startsWith("bearer ")) {
+    const bearer = authHeader.slice(7).trim();
+    if (bearer) return bearer;
+  }
+  const queryToken = request.nextUrl.searchParams.get("_ms");
+  if (queryToken) return queryToken.trim();
+  return null;
+}
+
 export default async function middleware(request: NextRequest) {
+  const rawPathname = request.nextUrl.pathname;
+
+  // Allow proxied Next.js static assets (`/moonys/_next/...`) straight through cleanly
+  if (rawPathname.startsWith("/moonys/_next/")) {
+    const res = NextResponse.next();
+    res.headers.delete("X-Frame-Options");
+    return res;
+  }
+
+  // Collapse double `/moonys/moonys` prefix when Discord Activity maps `/` -> `/moonys`
+  const pathname =
+    rawPathname === "/moonys/moonys"
+      ? "/moonys"
+      : rawPathname.startsWith("/moonys/moonys/")
+        ? rawPathname.slice(7)
+        : rawPathname;
+
+  const isActivityReq = detectDiscordActivityRequest(request);
+  const isRootActivityEntry =
+    isActivityReq && (pathname === "/" || pathname === "/vi" || pathname === "/en");
+
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
   const isHttps =
     request.nextUrl.protocol === "https:" ||
     request.headers.get("x-forwarded-proto") === "https";
-  const pathname = request.nextUrl.pathname;
-  const isMoonys = pathname === "/moonys" || pathname.startsWith("/moonys/");
+  const isMoonys =
+    isRootActivityEntry || pathname === "/moonys" || pathname.startsWith("/moonys/");
   const cspHeader = buildCsp(nonce, isDev, isHttps, isMoonys);
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("content-security-policy", cspHeader);
+  if (isActivityReq) {
+    requestHeaders.set("x-moonys-activity", "1");
+  }
+  const fallbackToken = extractRequestSessionToken(request);
+  if (fallbackToken) {
+    requestHeaders.set("x-moonys-session", fallbackToken);
+  }
+
+  // If Discord Activity maps `/` -> `siloneedsleep.xyz` (root), rewrite `/?frame_id=...` straight to `/moonys`
+  if (isRootActivityEntry) {
+    const targetUrl = request.nextUrl.clone();
+    targetUrl.pathname = "/moonys";
+    const rewritten = NextResponse.rewrite(targetUrl, {
+      request: { headers: requestHeaders },
+    });
+    rewritten.headers.set("Content-Security-Policy", cspHeader);
+    rewritten.headers.delete("X-Frame-Options");
+    return rewritten;
+  }
 
   if (isMoonys) {
     const subPath = pathname === "/moonys" ? "/" : pathname.slice(7);
-    const isActivityFrame =
-      !subPath.startsWith("/api/") &&
-      (request.nextUrl.searchParams.has("frame_id") ||
-        request.nextUrl.searchParams.has("instance_id"));
+    const isActivityFrame = !subPath.startsWith("/api/") && isActivityReq;
 
     if (!isPublicMoonysSubpath(subPath)) {
-      const token = request.cookies.get("moonys_session")?.value;
       const secret = process.env.DASHBOARD_SESSION_SECRET ?? "";
-      const verified = token
-        ? await verifyMoonysSessionEdge(token, secret)
+      const verified = fallbackToken
+        ? await verifyMoonysSessionEdge(fallbackToken, secret)
         : { valid: false as const };
 
       if (!verified.valid) {
@@ -183,6 +254,7 @@ export default async function middleware(request: NextRequest) {
           denied.headers.delete("X-Frame-Options");
           return denied;
         }
+        // NEVER redirect an embedded Discord Activity iframe to /moonys/login or external OAuth!
         if (!isActivityFrame) {
           const redir = NextResponse.redirect(new URL("/moonys/login", request.url));
           redir.headers.set("Content-Security-Policy", cspHeader);
@@ -220,6 +292,9 @@ export default async function middleware(request: NextRequest) {
 
   const response = handleI18nRouting(modifiedRequest);
   response.headers.set("Content-Security-Policy", cspHeader);
+  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+  response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
   return response;
 }
 

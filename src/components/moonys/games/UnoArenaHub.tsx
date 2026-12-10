@@ -4,6 +4,7 @@ import { Copy, Crown, DoorOpen, Play, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDiscordPresence } from "@/components/moonys/discord-activity-provider";
 import { ShareRoomInviteButton } from "@/src/components/moonys/games/ShareRoomInviteButton";
 import { UNO_HEX, UnoCardBack, UnoCardFace } from "@/src/components/moonys/games/UnoCard";
 import type { CardColor, UnoCard, UnoTableEvent } from "@/src/lib/games/uno-engine";
@@ -194,6 +195,14 @@ function ColorPicker({ onPick, onCancel }: { onPick: (c: CardColor) => void; onC
 export function UnoArenaHub({ roomId, viewerUserId }: { roomId: string; viewerUserId: string }) {
   const router = useRouter();
   const [room, setRoom] = useState<SanitizedUnoRoomView | null>(null);
+  const seatedPlayers = room
+    ? Math.max(1, room.lobbySeats.filter((s) => s.occupied).length)
+    : 1;
+  useDiscordPresence({
+    details: "🃏 UNO Cổ Điển 1:1",
+    state: room?.status === "playing" ? "Đang đấu bài trực tiếp" : "Đang chờ trong phòng",
+    partySize: [seatedPlayers, room?.maxPlayers ?? 4],
+  });
   const [error, setError] = useState<string | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

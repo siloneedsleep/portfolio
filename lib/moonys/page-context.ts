@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { currentUser } from "./dashboard-auth";
 import {
@@ -28,9 +29,20 @@ export async function loadMoonysPageContext(
 ): Promise<MoonysPageContext> {
   const session = await currentUser();
   if (!session) {
-    const hasActivityFrame = Boolean(
-      searchParams?.frame_id || searchParams?.instance_id,
-    );
+    const hdrs = await headers();
+    const host = hdrs.get("x-forwarded-host") || hdrs.get("host") || "";
+    const referer = hdrs.get("referer") || "";
+    const isActivityHeader =
+      hdrs.get("x-moonys-activity") === "1" ||
+      /\.discordsays\.com$/i.test(host) ||
+      /discordsays\.com/i.test(referer);
+    const hasActivityFrame =
+      isActivityHeader ||
+      Boolean(
+        searchParams?.frame_id ||
+          searchParams?.instance_id ||
+          searchParams?.activity === "1",
+      );
     if (hasActivityFrame) {
       return { kind: "activity_boot" };
     }

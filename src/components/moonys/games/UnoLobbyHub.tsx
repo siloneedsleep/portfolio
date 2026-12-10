@@ -4,7 +4,7 @@ import { Bot, KeyRound, Lock, Plus, RefreshCw, Sparkles, Users } from "lucide-re
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useDiscordActivity } from "@/components/moonys/discord-activity-provider";
+import { useDiscordActivity, useDiscordPresence } from "@/components/moonys/discord-activity-provider";
 import { VoiceChannelRoomsBanner } from "@/src/components/moonys/games/VoiceChannelRoomsBanner";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import { UnoCardBack, UnoCardFace } from "@/src/components/moonys/games/UnoCard";
@@ -81,6 +81,10 @@ export function UnoLobbyHub({
 }) {
   const router = useRouter();
   const activity = useDiscordActivity();
+  useDiscordPresence({
+    details: "🃏 UNO Cổ Điển 1:1",
+    state: "Đang tìm bàn đấu",
+  });
   const [list, setList] = useState<ListResponse | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

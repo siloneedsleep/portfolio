@@ -5,6 +5,7 @@ import { Copy, Crown, DoorOpen, Flag, Play, Volume2, VolumeX } from "lucide-reac
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDiscordPresence } from "@/components/moonys/discord-activity-provider";
 import { GameModal } from "@/src/components/moonys/games/GameModal";
 import { ShareRoomInviteButton } from "@/src/components/moonys/games/ShareRoomInviteButton";
 import { C4_COLS, C4_ROWS, c4Index } from "@/src/lib/games/connect4-engine";
@@ -36,6 +37,14 @@ export function Connect4ArenaHub({
   const router = useRouter();
   const prefersReduced = useReducedMotion();
   const [room, setRoom] = useState<Connect4RoomView | null>(null);
+  const seatedPlayers = room
+    ? Math.max(1, (room.redSeat.occupied ? 1 : 0) + (room.goldSeat.occupied ? 1 : 0))
+    : 1;
+  useDiscordPresence({
+    details: "🔴🟡 Nối 4 (Connect 4)",
+    state: room?.status === "playing" ? "Đang so tài" : "Đang ở sảnh Nối 4",
+    partySize: [seatedPlayers, 2],
+  });
   const [error, setError] = useState<string | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

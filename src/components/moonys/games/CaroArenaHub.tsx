@@ -4,6 +4,7 @@ import { Copy, Crown, DoorOpen, Flag, Play, Volume2, VolumeX, ZoomIn, ZoomOut } 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDiscordPresence } from "@/components/moonys/discord-activity-provider";
 import { GameModal } from "@/src/components/moonys/games/GameModal";
 import { ShareRoomInviteButton } from "@/src/components/moonys/games/ShareRoomInviteButton";
 import { CARO_SIZE, caroCoord } from "@/src/lib/games/caro-engine";
@@ -34,6 +35,14 @@ export function CaroArenaHub({
 }) {
   const router = useRouter();
   const [room, setRoom] = useState<CaroRoomView | null>(null);
+  const seatedPlayers = room
+    ? Math.max(1, (room.xSeat.occupied ? 1 : 0) + (room.oSeat.occupied ? 1 : 0))
+    : 1;
+  useDiscordPresence({
+    details: "❌⭕ Cờ Caro 15×15",
+    state: room?.status === "playing" ? "Đang đấu trí" : "Đang ở sảnh Cờ Caro",
+    partySize: [seatedPlayers, 2],
+  });
   const [error, setError] = useState<string | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

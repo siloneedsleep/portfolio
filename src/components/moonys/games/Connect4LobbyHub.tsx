@@ -4,7 +4,7 @@ import { Bot, KeyRound, Lock, Plus, RefreshCw, Sparkles, Users } from "lucide-re
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useDiscordActivity } from "@/components/moonys/discord-activity-provider";
+import { useDiscordActivity, useDiscordPresence } from "@/components/moonys/discord-activity-provider";
 import { VoiceChannelRoomsBanner } from "@/src/components/moonys/games/VoiceChannelRoomsBanner";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import type { Connect4RoomSummary } from "@/src/lib/games/connect4-store";
@@ -45,6 +45,10 @@ export function Connect4LobbyHub({
 }) {
   const router = useRouter();
   const activity = useDiscordActivity();
+  useDiscordPresence({
+    details: "🔴🟡 Nối 4 (Connect 4)",
+    state: "Đang ở sảnh Nối 4",
+  });
   const [list, setList] = useState<ListResponse | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

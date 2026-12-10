@@ -2,6 +2,7 @@
 
 import { Coins, Lock, ShieldCheck, Sparkles, Swords, Trophy, Users } from "lucide-react";
 import Link from "next/link";
+import { useDiscordPresence } from "@/components/moonys/discord-activity-provider";
 import { VoiceChannelRoomsBanner } from "@/src/components/moonys/games/VoiceChannelRoomsBanner";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import { Tilt3DCard } from "@/src/components/moonys/ui/tilt-3d-card";
@@ -179,6 +180,10 @@ export function GamesHub({
   best2048?: number;
   chessElo?: number;
 }) {
+  useDiscordPresence({
+    details: "Đang dạo Sảnh Moonys Hub",
+    state: "Chọn trò chơi & nhiệm vụ",
+  });
   const flagship = LIVE_GAMES[0];
   const arcadeGrid = LIVE_GAMES.slice(1);
 

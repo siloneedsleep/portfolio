@@ -9,7 +9,28 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "https", hostname: "avatars.githubusercontent.com" },
       { protocol: "https", hostname: "cdn.discordapp.com" },
+      { protocol: "https", hostname: "media.discordapp.net" },
     ],
+  },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        // When Discord Activity maps `/` -> `siloneedsleep.xyz/moonys`, browser requests to
+        // `/_next/...` and `/moonys/...` arrive at the origin prefixed with `/moonys`.
+        {
+          source: "/moonys/_next/:path*",
+          destination: "/_next/:path*",
+        },
+        {
+          source: "/moonys/moonys",
+          destination: "/moonys",
+        },
+        {
+          source: "/moonys/moonys/:path*",
+          destination: "/moonys/:path*",
+        },
+      ],
+    };
   },
   async redirects() {
     return [
@@ -34,20 +55,7 @@ const nextConfig: NextConfig = {
 
     return [
       {
-        source: "/((?!moonys(?:/|$)).*)",
-        headers: [
-          ...sharedSecurityHeaders,
-          { key: "X-Frame-Options", value: "DENY" },
-          { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
-          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
-        ],
-      },
-      {
-        source: "/moonys",
-        headers: sharedSecurityHeaders,
-      },
-      {
-        source: "/moonys/:path*",
+        source: "/:path*",
         headers: sharedSecurityHeaders,
       },
     ];

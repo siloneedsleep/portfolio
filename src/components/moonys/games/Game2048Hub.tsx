@@ -4,6 +4,7 @@ import { RotateCcw, Save, Sparkles, Trophy, Volume2, VolumeX } from "lucide-reac
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { DebtClearedDialog } from "@/components/moonys/debt-cleared-dialog";
+import { useDiscordPresence } from "@/components/moonys/discord-activity-provider";
 import { GameModal } from "@/src/components/moonys/games/GameModal";
 import { AnimatedNumber } from "@/src/components/moonys/ui/animated-number";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
@@ -24,6 +25,10 @@ export function Game2048Hub({
   initialBestScore: number;
   initialBestTile: number;
 }) {
+  useDiscordPresence({
+    details: "🔢 2048 Moonys",
+    state: "Đang phá kỷ lục điểm số",
+  });
   const [state, setState] = useState<State2048>(() => createInitial2048State());
   const [bestScore, setBestScore] = useState(initialBestScore);
   const [bestTile, setBestTile] = useState(initialBestTile);

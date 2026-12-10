@@ -37,8 +37,14 @@ export function SignIn() {
     }
   }, [activity.isEmbedded, activity.status, router]);
 
-  if (activity.isEmbedded && activity.status !== "error") {
-    return <ActivityBootScreen error={null} />;
+  if (activity.isEmbedded) {
+    return (
+      <ActivityBootScreen
+        error={activity.error}
+        stepLabel={activity.stepLabel}
+        onRetry={activity.retryHandshake}
+      />
+    );
   }
 
   async function handleLegacySubmit(event: FormEvent<HTMLFormElement>) {

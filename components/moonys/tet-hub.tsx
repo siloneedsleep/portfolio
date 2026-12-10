@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useDiscordPresence } from "@/components/moonys/discord-activity-provider";
 import { TetCountdownSection } from "@/components/moonys/tet-countdown";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import type { TetHubStatusResponse } from "@/src/lib/tet-events";
@@ -24,6 +25,10 @@ function formatCountdown(targetSec: number | null, nowMs: number): string {
 }
 
 export function TetHub() {
+  useDiscordPresence({
+    details: "🧧 Hội Xuân Moonys 2027",
+    state: "Đang tham gia sự kiện Tết",
+  });
   const [data, setData] = useState<TetStatusWithSchedule | null>(null);
   const [schedules, setSchedules] = useState<TetScheduleRow[]>([]);
   const [serverOffsetMs, setServerOffsetMs] = useState(0);
