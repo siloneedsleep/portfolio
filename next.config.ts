@@ -22,6 +22,10 @@ const nextConfig: NextConfig = {
           destination: "/_next/:path*",
         },
         {
+          source: "/moonys/cards/:path*",
+          destination: "/cards/:path*",
+        },
+        {
           source: "/moonys/moonys",
           destination: "/moonys",
         },
