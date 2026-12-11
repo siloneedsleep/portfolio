@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 
 export type Row = Record<string, unknown>;
 export function obj(value: unknown): Row { return value && typeof value === "object" && !Array.isArray(value) ? value as Row : {}; }
@@ -113,7 +114,21 @@ export function statusLabel(value: string): string {
 }
 export function Pager({ page, total, onChange }: { page: number; total: number; onChange: (page: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / 20));
-  return <div className="pager"><span>Trang {page} / {pages} · {total} mục</span><div><button className="outline" disabled={page <= 1} onClick={() => onChange(page - 1)}>← Trước</button><button className="outline" disabled={page >= pages} onClick={() => onChange(page + 1)}>Tiếp →</button></div></div>;
+  return (
+    <div className="pager">
+      <span className="mapp-mono">Trang {page} / {pages} · {total} mục</span>
+      <div>
+        <button className="outline inline-flex items-center gap-1.5" disabled={page <= 1} onClick={() => onChange(page - 1)}>
+          <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+          Trước
+        </button>
+        <button className="outline inline-flex items-center gap-1.5" disabled={page >= pages} onClick={() => onChange(page + 1)}>
+          Tiếp
+          <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
 }
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
@@ -121,5 +136,17 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><div className="modal card" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div className="modal-head"><h2 id="dialog-title">{title}</h2><button className="icon-button" aria-label="Đóng" onClick={onClose}>×</button></div>{children}</div></div>;
+  return (
+    <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="modal card" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+        <div className="modal-head">
+          <h2 id="dialog-title">{title}</h2>
+          <button className="icon-button" aria-label="Đóng" onClick={onClose}>
+            <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
 }

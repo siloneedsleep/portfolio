@@ -1,9 +1,23 @@
 "use client";
 
-import { Bot, Clock, KeyRound, Lock, Plus, RefreshCw, Sparkles, Trophy, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  Bot,
+  Clock,
+  Crown,
+  Eye,
+  KeyRound,
+  Lock,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  Trophy,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { stripEmoji } from "@/components/nocturne";
 import { useDiscordActivity, useDiscordPresence } from "@/components/moonys/discord-activity-provider";
 import { ChessPieceSvg } from "@/src/components/moonys/games/ChessPieceSvg";
 import { VoiceChannelRoomsBanner } from "@/src/components/moonys/games/VoiceChannelRoomsBanner";
@@ -55,7 +69,7 @@ export function ChessLobbyHub({
   const router = useRouter();
   const activity = useDiscordActivity();
   useDiscordPresence({
-    details: "♟️ Cờ Vua Đấu Trí",
+    details: "Cờ Vua FIDE",
     state: "Đang ở sảnh Cờ Vua",
   });
   const [list, setList] = useState<ListResponse | null>(null);
@@ -158,16 +172,20 @@ export function ChessLobbyHub({
     <div className="uno-lobby">
       <header className="uno-lobby-hero">
         <div>
-          <Link href="/moonys/games" className="uno-back-link">
-            ← Sảnh Game Hub
+          <Link href="/moonys/games" className="uno-back-link inline-flex items-center gap-1.5">
+            <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />
+            <span>Kho Trò Chơi</span>
           </Link>
-          <span className="eyebrow">MOONYS CHESS • FIDE STANDARD & ELO</span>
-          <h1>
-            ♟️ <span className="mapp-text-gradient">Cờ Vua Moonys</span>
+          <span className="eyebrow" style={{ display: "block", marginTop: 4 }}>
+            MOONYS CHESS · CHUẨN FIDE &amp; ELO
+          </span>
+          <h1 style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <Crown size={24} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
+            <span>Cờ Vua Moonys</span>
           </h1>
           <p className="muted">
-            Chuẩn luật FIDE quốc tế (nhập thành, bắt tốt qua đường, phong cấp, hòa 3 lần lặp & 50
-            nước), đồng hồ Blitz/Rapid và xếp hạng Elo trực tiếp.
+            Đủ luật FIDE (nhập thành, bắt tốt qua đường, phong cấp, hòa lặp 3 lần &amp; 50 nước),
+            đồng hồ Blitz/Rapid và bảng Elo máy chủ.
           </p>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -199,7 +217,7 @@ export function ChessLobbyHub({
             seatedCount: r.seatedCount,
             maxPlayers: 2,
             gameLabel: "Cờ Vua FIDE",
-            gameIcon: "♟️",
+            gameIcon: "chess",
             joinHref: `/moonys/games/chess/${r.roomId}`,
             joinApi: `/moonys/api/games/chess/${r.roomId}/join`,
           }))}
@@ -208,13 +226,16 @@ export function ChessLobbyHub({
       {list?.myActiveRoomId ? (
         <SpotlightGlassCard style={{ marginBottom: 16, padding: "14px 18px" }}>
           <div className="uno-row-between">
-            <span>
-              ♟️ Bạn đang có ván Cờ Vua <strong className="mapp-mono">{list.myActiveRoomId}</strong>{" "}
-              chưa kết thúc.
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <Crown size={15} strokeWidth={1.5} aria-hidden="true" style={{ color: "#B8A9FF" }} />
+              <span>
+                Bạn đang có ván Cờ Vua <strong className="mapp-mono">{list.myActiveRoomId}</strong>{" "}
+                chưa kết thúc.
+              </span>
             </span>
             <button
               type="button"
-              className="mapp-btn mapp-btn-lav"
+              className="mapp-btn mapp-btn-ghost"
               onClick={() => router.push(`/moonys/games/chess/${list.myActiveRoomId}`)}
             >
               Quay lại bàn cờ
@@ -269,9 +290,9 @@ export function ChessLobbyHub({
             <div className="uno-seg-row">
               {(
                 [
-                  { v: "w", l: "♔ Quân Trắng" },
-                  { v: "b", l: "♚ Quân Đen" },
-                  { v: "random", l: "🎲 Ngẫu nhiên" },
+                  { v: "w", l: "Quân Trắng" },
+                  { v: "b", l: "Quân Đen" },
+                  { v: "random", l: "Ngẫu nhiên" },
                 ] as const
               ).map((item) => (
                 <button
@@ -305,7 +326,8 @@ export function ChessLobbyHub({
 
           {inDebt ? (
             <p className="uno-debt-note">
-              <Lock size={13} aria-hidden="true" /> Đang nợ ({formattedWallet}) — chỉ mở Giao hữu 0đ.
+              <Lock size={13} strokeWidth={1.5} aria-hidden="true" />
+              <span>Đang âm ví ({stripEmoji(formattedWallet)}) — chỉ mở Giao hữu 0đ.</span>
             </p>
           ) : null}
 
@@ -315,7 +337,8 @@ export function ChessLobbyHub({
             disabled={busy !== null}
             onClick={() => void startSolo()}
           >
-            {busy === "solo" ? "Đang xếp bàn cờ…" : "♟️ Vào Đấu Bot AI Ngay"}
+            <Bot size={16} strokeWidth={1.5} aria-hidden="true" />
+            <span>{busy === "solo" ? "Đang xếp bàn cờ…" : "Vào đấu Bot AI"}</span>
           </button>
         </SpotlightGlassCard>
 
@@ -337,7 +360,7 @@ export function ChessLobbyHub({
               placeholder="VD: C8V2QX"
               onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
             />
-            <button type="submit" className="mapp-btn mapp-btn-lav" disabled={busy !== null}>
+            <button type="submit" className="mapp-btn mapp-btn-ghost" disabled={busy !== null}>
               {busy === "code" ? "Đang vào…" : "Vào bàn"}
             </button>
           </form>
@@ -424,8 +447,9 @@ export function ChessLobbyHub({
                 </div>
               </fieldset>
 
-              <button type="submit" className="mapp-btn mapp-cta-btn uno-cta" disabled={busy !== null}>
-                {busy === "create" ? "Đang tạo…" : "➕ Tạo Bàn Cờ Vua"}
+              <button type="submit" className="mapp-btn mapp-btn-ghost uno-cta" disabled={busy !== null}>
+                <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span>{busy === "create" ? "Đang tạo…" : "Tạo bàn Cờ Vua"}</span>
               </button>
             </form>
           ) : null}
@@ -461,12 +485,14 @@ export function ChessLobbyHub({
                     </span>
                   </div>
                   <div className="uno-room-meta">
-                    <span>👑 {r.hostName}</span>
                     <span>
-                      <Users size={12} aria-hidden="true" /> {r.seatedCount}/2
+                      <Crown size={12} strokeWidth={1.5} aria-hidden="true" /> {r.hostName}
                     </span>
                     <span>
-                      <Clock size={12} aria-hidden="true" /> {r.timeControlSec / 60} phút
+                      <Users size={12} strokeWidth={1.5} aria-hidden="true" /> {r.seatedCount}/2
+                    </span>
+                    <span>
+                      <Clock size={12} strokeWidth={1.5} aria-hidden="true" /> {r.timeControlSec / 60} phút
                     </span>
                     <span className={r.wager > 0 ? "uno-wager" : undefined}>{wagerLabel(r.wager)}</span>
                   </div>
@@ -474,11 +500,18 @@ export function ChessLobbyHub({
                     {r.status === "waiting" && !full ? (
                       <button
                         type="button"
-                        className="mapp-btn mapp-btn-lav"
+                        className="mapp-btn mapp-btn-ghost"
                         disabled={busy !== null || locked}
                         onClick={() => void joinRoom(r.roomId)}
                       >
-                        {locked ? "🔒 Khóa nợ" : "Vào đấu"}
+                        {locked ? (
+                          <>
+                            <Lock size={13} strokeWidth={1.5} aria-hidden="true" />
+                            <span>Khóa nợ</span>
+                          </>
+                        ) : (
+                          "Vào đấu"
+                        )}
                       </button>
                     ) : null}
                     <button
@@ -487,7 +520,8 @@ export function ChessLobbyHub({
                       disabled={busy !== null}
                       onClick={() => void joinRoom(r.roomId, true)}
                     >
-                      👀 Xem
+                      <Eye size={14} strokeWidth={1.5} aria-hidden="true" />
+                      <span>Xem</span>
                     </button>
                   </div>
                 </li>

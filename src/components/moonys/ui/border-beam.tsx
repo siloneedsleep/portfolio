@@ -1,11 +1,9 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import { cn } from "./cn";
 
 export function BorderBeam({
   tone = "aurora",
-  durationSeconds = 9,
   className,
 }: {
   tone?: "aurora" | "gold";
@@ -16,8 +14,13 @@ export function BorderBeam({
     <span
       aria-hidden="true"
       data-tone={tone}
-      className={cn("mapp-border-beam", className)}
-      style={{ "--beam-duration": `${durationSeconds}s` } as CSSProperties}
+      className={cn(
+        "pointer-events-none absolute inset-x-6 top-0 h-px",
+        tone === "gold"
+          ? "bg-gradient-to-r from-transparent via-amber-200/35 to-transparent"
+          : "bg-gradient-to-r from-transparent via-white/25 to-transparent",
+        className,
+      )}
     />
   );
 }

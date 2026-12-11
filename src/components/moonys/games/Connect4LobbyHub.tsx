@@ -1,9 +1,22 @@
 "use client";
 
-import { Bot, KeyRound, Lock, Plus, RefreshCw, Sparkles, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  Bot,
+  CircleDot,
+  Crown,
+  Eye,
+  KeyRound,
+  Lock,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { stripEmoji } from "@/components/nocturne";
 import { useDiscordActivity, useDiscordPresence } from "@/components/moonys/discord-activity-provider";
 import { VoiceChannelRoomsBanner } from "@/src/components/moonys/games/VoiceChannelRoomsBanner";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
@@ -46,7 +59,7 @@ export function Connect4LobbyHub({
   const router = useRouter();
   const activity = useDiscordActivity();
   useDiscordPresence({
-    details: "🔴🟡 Nối 4 (Connect 4)",
+    details: "Nối 4 (Connect 4)",
     state: "Đang ở sảnh Nối 4",
   });
   const [list, setList] = useState<ListResponse | null>(null);
@@ -149,16 +162,20 @@ export function Connect4LobbyHub({
     <div className="uno-lobby">
       <header className="uno-lobby-hero">
         <div>
-          <Link href="/moonys/games" className="uno-back-link">
-            ← Sảnh Game Hub
+          <Link href="/moonys/games" className="uno-back-link inline-flex items-center gap-1.5">
+            <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />
+            <span>Kho Trò Chơi</span>
           </Link>
-          <span className="eyebrow">MOONYS CONNECT 4 • 7×6 GRAVITY DUEL</span>
-          <h1>
-            🔴🟡 <span className="mapp-text-gradient">Nối 4 (Connect 4)</span>
+          <span className="eyebrow" style={{ display: "block", marginTop: 4 }}>
+            MOONYS CONNECT 4 · KHUNG 7×6
+          </span>
+          <h1 style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <CircleDot size={24} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
+            <span>Nối 4 (Connect 4)</span>
           </h1>
           <p className="muted">
-            Thả quân chiến thuật trên khung 7 cột × 6 hàng với vật lý rơi mượt mà, kết nối 4 quân
-            ngang/dọc/chéo để giành chiến thắng.
+            Thả quân chiến thuật trên khung 7 cột × 6 hàng, nối đủ 4 quân thẳng hàng ngang, dọc
+            hoặc chéo để chiến thắng.
           </p>
         </div>
       </header>
@@ -180,7 +197,7 @@ export function Connect4LobbyHub({
             seatedCount: r.seatedCount,
             maxPlayers: 2,
             gameLabel: "Nối 4",
-            gameIcon: "🔴🟡",
+            gameIcon: "connect4",
             joinHref: `/moonys/games/connect4/${r.roomId}`,
             joinApi: `/moonys/api/games/connect4/${r.roomId}/join`,
           }))}
@@ -189,13 +206,16 @@ export function Connect4LobbyHub({
       {list?.myActiveRoomId ? (
         <SpotlightGlassCard style={{ marginBottom: 16, padding: "14px 18px" }}>
           <div className="uno-row-between">
-            <span>
-              🔴🟡 Bạn đang có ván Nối 4{" "}
-              <strong className="mapp-mono">{list.myActiveRoomId}</strong> chưa kết thúc.
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <CircleDot size={15} strokeWidth={1.5} aria-hidden="true" style={{ color: "#B8A9FF" }} />
+              <span>
+                Bạn đang có ván Nối 4 <strong className="mapp-mono">{list.myActiveRoomId}</strong>{" "}
+                chưa kết thúc.
+              </span>
             </span>
             <button
               type="button"
-              className="mapp-btn mapp-btn-lav"
+              className="mapp-btn mapp-btn-ghost"
               onClick={() => router.push(`/moonys/games/connect4/${list.myActiveRoomId}`)}
             >
               Quay lại bàn
@@ -248,7 +268,8 @@ export function Connect4LobbyHub({
 
           {inDebt ? (
             <p className="uno-debt-note">
-              <Lock size={13} aria-hidden="true" /> Đang nợ ({formattedWallet}) — chỉ mở Giao hữu 0đ.
+              <Lock size={13} strokeWidth={1.5} aria-hidden="true" />
+              <span>Đang âm ví ({stripEmoji(formattedWallet)}) — chỉ mở Giao hữu 0đ.</span>
             </p>
           ) : null}
 
@@ -258,7 +279,8 @@ export function Connect4LobbyHub({
             disabled={busy !== null}
             onClick={() => void startSolo()}
           >
-            {busy === "solo" ? "Đang dựng bàn…" : "🔴🟡 Vào Đấu Nối 4 Ngay"}
+            <Bot size={16} strokeWidth={1.5} aria-hidden="true" />
+            <span>{busy === "solo" ? "Đang dựng bàn…" : "Vào đấu Nối 4 với Bot"}</span>
           </button>
         </SpotlightGlassCard>
 
@@ -280,7 +302,7 @@ export function Connect4LobbyHub({
               placeholder="VD: N4V7KP"
               onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
             />
-            <button type="submit" className="mapp-btn mapp-btn-lav" disabled={busy !== null}>
+            <button type="submit" className="mapp-btn mapp-btn-ghost" disabled={busy !== null}>
               {busy === "code" ? "Đang vào…" : "Vào bàn"}
             </button>
           </form>
@@ -351,8 +373,9 @@ export function Connect4LobbyHub({
                 </div>
               </fieldset>
 
-              <button type="submit" className="mapp-btn mapp-cta-btn uno-cta" disabled={busy !== null}>
-                {busy === "create" ? "Đang tạo…" : "➕ Tạo Bàn Nối 4"}
+              <button type="submit" className="mapp-btn mapp-btn-ghost uno-cta" disabled={busy !== null}>
+                <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span>{busy === "create" ? "Đang tạo…" : "Tạo bàn Nối 4"}</span>
               </button>
             </form>
           ) : null}
@@ -388,9 +411,11 @@ export function Connect4LobbyHub({
                     </span>
                   </div>
                   <div className="uno-room-meta">
-                    <span>👑 {r.hostName}</span>
                     <span>
-                      <Users size={12} aria-hidden="true" /> {r.seatedCount}/2
+                      <Crown size={12} strokeWidth={1.5} aria-hidden="true" /> {r.hostName}
+                    </span>
+                    <span>
+                      <Users size={12} strokeWidth={1.5} aria-hidden="true" /> {r.seatedCount}/2
                     </span>
                     <span className={r.wager > 0 ? "uno-wager" : undefined}>{wagerLabel(r.wager)}</span>
                   </div>
@@ -398,11 +423,18 @@ export function Connect4LobbyHub({
                     {r.status === "waiting" && !full ? (
                       <button
                         type="button"
-                        className="mapp-btn mapp-btn-lav"
+                        className="mapp-btn mapp-btn-ghost"
                         disabled={busy !== null || locked}
                         onClick={() => void joinRoom(r.roomId)}
                       >
-                        {locked ? "🔒 Khóa nợ" : "Vào đấu"}
+                        {locked ? (
+                          <>
+                            <Lock size={13} strokeWidth={1.5} aria-hidden="true" />
+                            <span>Khóa nợ</span>
+                          </>
+                        ) : (
+                          "Vào đấu"
+                        )}
                       </button>
                     ) : null}
                     <button
@@ -411,7 +443,8 @@ export function Connect4LobbyHub({
                       disabled={busy !== null}
                       onClick={() => void joinRoom(r.roomId, true)}
                     >
-                      👀 Xem
+                      <Eye size={14} strokeWidth={1.5} aria-hidden="true" />
+                      <span>Xem</span>
                     </button>
                   </div>
                 </li>

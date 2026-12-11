@@ -1,9 +1,23 @@
 "use client";
 
-import { Bot, KeyRound, Lock, Plus, RefreshCw, Shield, Sparkles, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  Bot,
+  Crown,
+  Eye,
+  Grid3x3,
+  KeyRound,
+  Lock,
+  Plus,
+  RefreshCw,
+  Shield,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { stripEmoji } from "@/components/nocturne";
 import { useDiscordActivity, useDiscordPresence } from "@/components/moonys/discord-activity-provider";
 import { VoiceChannelRoomsBanner } from "@/src/components/moonys/games/VoiceChannelRoomsBanner";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
@@ -46,7 +60,7 @@ export function CaroLobbyHub({
   const router = useRouter();
   const activity = useDiscordActivity();
   useDiscordPresence({
-    details: "❌⭕ Cờ Caro 15×15",
+    details: "Cờ Caro 15×15",
     state: "Đang ở sảnh Cờ Caro",
   });
   const [list, setList] = useState<ListResponse | null>(null);
@@ -147,16 +161,20 @@ export function CaroLobbyHub({
     <div className="uno-lobby">
       <header className="uno-lobby-hero">
         <div>
-          <Link href="/moonys/games" className="uno-back-link">
-            ← Sảnh Game Hub
+          <Link href="/moonys/games" className="uno-back-link inline-flex items-center gap-1.5">
+            <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />
+            <span>Kho Trò Chơi</span>
           </Link>
-          <span className="eyebrow">MOONYS GOMOKU • LUẬT CHẶN 2 ĐẦU VIỆT NAM</span>
-          <h1>
-            ❌⭕ <span className="mapp-text-gradient">Cờ Caro 15×15</span>
+          <span className="eyebrow" style={{ display: "block", marginTop: 4 }}>
+            MOONYS GOMOKU · LUẬT CHẶN 2 ĐẦU
+          </span>
+          <h1 style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <Grid3x3 size={24} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
+            <span>Cờ Caro 15×15</span>
           </h1>
           <p className="muted">
-            Bàn chuẩn 15×15 sắc nét, hỗ trợ bật/tắt <strong>Luật Chặn 2 Đầu</strong> chuẩn Caro Việt
-            Nam, đồng hồ 20 giây mỗi nước đi và thách đấu trực tiếp.
+            Bàn 15×15 sắc nét, tùy chọn bật/tắt <strong>Luật Chặn 2 Đầu</strong> chuẩn Caro Việt Nam,
+            20 giây mỗi nước đi và chế độ xem trực tiếp.
           </p>
         </div>
       </header>
@@ -178,7 +196,7 @@ export function CaroLobbyHub({
             seatedCount: r.seatedCount,
             maxPlayers: 2,
             gameLabel: "Cờ Caro 15×15",
-            gameIcon: "❌⭕",
+            gameIcon: "caro",
             joinHref: `/moonys/games/caro/${r.roomId}`,
             joinApi: `/moonys/api/games/caro/${r.roomId}/join`,
           }))}
@@ -187,13 +205,16 @@ export function CaroLobbyHub({
       {list?.myActiveRoomId ? (
         <SpotlightGlassCard style={{ marginBottom: 16, padding: "14px 18px" }}>
           <div className="uno-row-between">
-            <span>
-              ❌⭕ Bạn đang có bàn Caro <strong className="mapp-mono">{list.myActiveRoomId}</strong>{" "}
-              đang diễn ra.
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <Grid3x3 size={15} strokeWidth={1.5} aria-hidden="true" style={{ color: "#B8A9FF" }} />
+              <span>
+                Bạn đang có bàn Caro <strong className="mapp-mono">{list.myActiveRoomId}</strong>{" "}
+                đang diễn ra.
+              </span>
             </span>
             <button
               type="button"
-              className="mapp-btn mapp-btn-lav"
+              className="mapp-btn mapp-btn-ghost"
               onClick={() => router.push(`/moonys/games/caro/${list.myActiveRoomId}`)}
             >
               Quay lại bàn
@@ -232,10 +253,12 @@ export function CaroLobbyHub({
             <div className="uno-seg-row">
               <button
                 type="button"
+                className="inline-flex items-center gap-1.5"
                 aria-pressed={soloBlockTwoEnds}
                 onClick={() => setSoloBlockTwoEnds(true)}
               >
-                🛡️ Chặn 2 Đầu (Chuẩn VN)
+                <Shield size={13} strokeWidth={1.5} aria-hidden="true" />
+                <span>Chặn 2 Đầu (Chuẩn VN)</span>
               </button>
               <button
                 type="button"
@@ -266,7 +289,8 @@ export function CaroLobbyHub({
 
           {inDebt ? (
             <p className="uno-debt-note">
-              <Lock size={13} aria-hidden="true" /> Đang nợ ({formattedWallet}) — chỉ mở Giao hữu 0đ.
+              <Lock size={13} strokeWidth={1.5} aria-hidden="true" />
+              <span>Đang âm ví ({stripEmoji(formattedWallet)}) — chỉ mở Giao hữu 0đ.</span>
             </p>
           ) : null}
 
@@ -276,7 +300,8 @@ export function CaroLobbyHub({
             disabled={busy !== null}
             onClick={() => void startSolo()}
           >
-            {busy === "solo" ? "Đang tạo bàn…" : "❌⭕ Đấu Caro Với Bot AI"}
+            <Bot size={16} strokeWidth={1.5} aria-hidden="true" />
+            <span>{busy === "solo" ? "Đang tạo bàn…" : "Đấu Caro với Bot AI"}</span>
           </button>
         </SpotlightGlassCard>
 
@@ -298,7 +323,7 @@ export function CaroLobbyHub({
               placeholder="VD: R5X9KM"
               onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
             />
-            <button type="submit" className="mapp-btn mapp-btn-lav" disabled={busy !== null}>
+            <button type="submit" className="mapp-btn mapp-btn-ghost" disabled={busy !== null}>
               {busy === "code" ? "Đang vào…" : "Vào bàn"}
             </button>
           </form>
@@ -319,10 +344,12 @@ export function CaroLobbyHub({
                 <div className="uno-seg-row">
                   <button
                     type="button"
+                    className="inline-flex items-center gap-1.5"
                     aria-pressed={blockTwoEnds}
                     onClick={() => setBlockTwoEnds(true)}
                   >
-                    🛡️ Chặn 2 Đầu (Không tính thắng nếu bị chặn cả 2 đầu)
+                    <Shield size={13} strokeWidth={1.5} aria-hidden="true" />
+                    <span>Chặn 2 Đầu (Chặn cả 2 đầu không thắng)</span>
                   </button>
                   <button
                     type="button"
@@ -389,8 +416,9 @@ export function CaroLobbyHub({
                 </div>
               </fieldset>
 
-              <button type="submit" className="mapp-btn mapp-cta-btn uno-cta" disabled={busy !== null}>
-                {busy === "create" ? "Đang tạo…" : "➕ Tạo Bàn Caro"}
+              <button type="submit" className="mapp-btn mapp-btn-ghost uno-cta" disabled={busy !== null}>
+                <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span>{busy === "create" ? "Đang tạo…" : "Tạo bàn Caro"}</span>
               </button>
             </form>
           ) : null}
@@ -426,12 +454,14 @@ export function CaroLobbyHub({
                     </span>
                   </div>
                   <div className="uno-room-meta">
-                    <span>👑 {r.hostName}</span>
                     <span>
-                      <Users size={12} aria-hidden="true" /> {r.seatedCount}/2
+                      <Crown size={12} strokeWidth={1.5} aria-hidden="true" /> {r.hostName}
                     </span>
                     <span>
-                      <Shield size={12} aria-hidden="true" />{" "}
+                      <Users size={12} strokeWidth={1.5} aria-hidden="true" /> {r.seatedCount}/2
+                    </span>
+                    <span>
+                      <Shield size={12} strokeWidth={1.5} aria-hidden="true" />{" "}
                       {r.blockTwoEnds ? "Chặn 2 Đầu" : "Tự Do"}
                     </span>
                     <span className={r.wager > 0 ? "uno-wager" : undefined}>{wagerLabel(r.wager)}</span>
@@ -440,11 +470,18 @@ export function CaroLobbyHub({
                     {r.status === "waiting" && !full ? (
                       <button
                         type="button"
-                        className="mapp-btn mapp-btn-lav"
+                        className="mapp-btn mapp-btn-ghost"
                         disabled={busy !== null || locked}
                         onClick={() => void joinRoom(r.roomId)}
                       >
-                        {locked ? "🔒 Khóa nợ" : "Vào chơi"}
+                        {locked ? (
+                          <>
+                            <Lock size={13} strokeWidth={1.5} aria-hidden="true" />
+                            <span>Khóa nợ</span>
+                          </>
+                        ) : (
+                          "Vào chơi"
+                        )}
                       </button>
                     ) : null}
                     <button
@@ -453,7 +490,8 @@ export function CaroLobbyHub({
                       disabled={busy !== null}
                       onClick={() => void joinRoom(r.roomId, true)}
                     >
-                      👀 Xem
+                      <Eye size={14} strokeWidth={1.5} aria-hidden="true" />
+                      <span>Xem</span>
                     </button>
                   </div>
                 </li>

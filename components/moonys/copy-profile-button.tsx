@@ -82,9 +82,9 @@ export function CopyProfileButton({
         {...(status === "failed" ? { "data-failed": "" } : {})}
       >
         {status === "copied" ? (
-          <Check size={14} aria-hidden="true" />
+          <Check size={14} strokeWidth={1.5} aria-hidden="true" />
         ) : (
-          <Share2 size={14} aria-hidden="true" />
+          <Share2 size={14} strokeWidth={1.5} aria-hidden="true" />
         )}
         <span>{label}</span>
       </button>

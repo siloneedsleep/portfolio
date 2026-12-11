@@ -1,6 +1,18 @@
 "use client";
 
-import { RotateCcw, Save, Sparkles, Trophy, Volume2, VolumeX } from "lucide-react";
+import {
+  ArrowLeft,
+  Crown,
+  Flag,
+  Hash,
+  Infinity as InfinityIcon,
+  RotateCcw,
+  Save,
+  Sparkles,
+  Trophy,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { DebtClearedDialog } from "@/components/moonys/debt-cleared-dialog";
@@ -26,8 +38,8 @@ export function Game2048Hub({
   initialBestTile: number;
 }) {
   useDiscordPresence({
-    details: "🔢 2048 Moonys",
-    state: "Đang phá kỷ lục điểm số",
+    details: "2048 Moonys",
+    state: "Đang ghép ô đạt mốc điểm",
   });
   const [state, setState] = useState<State2048>(() => createInitial2048State());
   const [bestScore, setBestScore] = useState(initialBestScore);
@@ -105,10 +117,10 @@ export function Game2048Hub({
         }
         if (data.coinsRewarded && data.coinsRewarded > 0) {
           setBanner(
-            `🎁 ${data.milestoneLabel}: +${data.coinsRewarded.toLocaleString("vi-VN")} MoonCoin · +${data.xpRewarded} EXP (${data.dailyRewardRunsUsed}/${data.dailyRewardRunsCap} lượt thưởng hôm nay)`,
+            `${data.milestoneLabel}: +${data.coinsRewarded.toLocaleString("vi-VN")} MoonCoin · +${data.xpRewarded} EXP (${data.dailyRewardRunsUsed}/${data.dailyRewardRunsCap} lượt thưởng hôm nay)`,
           );
         } else if (data.isNewBest) {
-          setBanner(`🏆 Kỷ lục cá nhân mới: ${snap.score.toLocaleString("vi-VN")} điểm!`);
+          setBanner(`Kỷ lục cá nhân mới: ${snap.score.toLocaleString("vi-VN")} điểm`);
         }
         if (data.debt_cleared) {
           setDebtClearedWallet(
@@ -229,17 +241,21 @@ export function Game2048Hub({
 
       <header className="uno-lobby-hero">
         <div>
-          <Link href="/moonys/games" className="uno-back-link">
-            ← Sảnh Game Hub
+          <Link href="/moonys/games" className="uno-back-link inline-flex items-center gap-1.5">
+            <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />
+            <span>Kho Trò Chơi</span>
           </Link>
-          <span className="eyebrow">MOONYS 2048 • SOLO ARCADE & MILESTONE REWARDS</span>
-          <h1>
-            🔢 <span className="mapp-text-gradient">2048 Moonys</span>
+          <span className="eyebrow" style={{ display: "block", marginTop: 4 }}>
+            MOONYS 2048 · SOLO &amp; MỐC THƯỞNG NGÀY
+          </span>
+          <h1 style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <Hash size={24} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
+            <span>2048 Moonys</span>
           </h1>
           <p className="muted">
-            Vuốt trực tiếp trên bàn cờ hoặc dùng phím mũi tên / <code>WASD</code> để ghép ngọc Ánh
-            Trăng. Đạt mốc <strong>128 / 512 / 1024 / 2048</strong> nhận thưởng MoonCoin + EXP (tối
-            đa 3 lượt thưởng/ngày, hỗ trợ trả nợ tự động!).
+            Vuốt trên màn hình hoặc dùng phím mũi tên / <code>WASD</code>. Chạm mốc{" "}
+            <strong>128 / 512 / 1024 / 2048</strong> nhận MoonCoin + EXP (tối đa 3 lượt/ngày, tự
+            động trừ nợ nếu ví âm).
           </p>
         </div>
 
@@ -251,7 +267,7 @@ export function Game2048Hub({
             aria-label={muted ? "Bật âm thanh" : "Tắt âm thanh"}
             aria-pressed={!muted}
           >
-            {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            {muted ? <VolumeX size={16} strokeWidth={1.5} /> : <Volume2 size={16} strokeWidth={1.5} />}
           </button>
           <button
             type="button"
@@ -259,12 +275,12 @@ export function Game2048Hub({
             disabled={syncing || state.moves < 2 || state.score === lastSubmittedScoreRef.current}
             onClick={() => void submitCurrentRun(state)}
           >
-            <Save size={15} aria-hidden="true" />
+            <Save size={15} strokeWidth={1.5} aria-hidden="true" />
             <span>{syncing ? "Đang lưu…" : "Lưu điểm"}</span>
           </button>
-          <button type="button" className="mapp-btn mapp-btn-lav" onClick={() => void startNewGame()}>
-            <RotateCcw size={15} aria-hidden="true" />
-            <span>🔄 Ván Mới</span>
+          <button type="button" className="mapp-btn mapp-cta-btn" onClick={() => void startNewGame()}>
+            <RotateCcw size={15} strokeWidth={1.5} aria-hidden="true" />
+            <span>Ván mới</span>
           </button>
         </div>
       </header>
@@ -346,12 +362,17 @@ export function Game2048Hub({
 
       {/* 2048 Celebration Modal with Endless Option */}
       <GameModal open={show2048Modal} titleId="m2048-win-title">
-        <h1 id="m2048-win-title" className="mapp-text-gold" style={{ fontSize: 22, margin: 0 }}>
-          👑 Chạm Đỉnh Ngọc 2048!
+        <h1
+          id="m2048-win-title"
+          className="mapp-text-gold"
+          style={{ fontSize: 21, margin: 0, display: "inline-flex", alignItems: "center", gap: 8 }}
+        >
+          <Crown size={20} strokeWidth={1.5} aria-hidden="true" />
+          <span>Chạm mốc 2048</span>
         </h1>
         <p className="muted">
           Điểm hiện tại: <strong className="mapp-mono">{state.score.toLocaleString("vi-VN")}</strong>.
-          Điểm của bạn đã được đồng bộ lên bảng xếp hạng server!
+          Điểm đã được đồng bộ lên bảng xếp hạng.
         </p>
         <div className="uno-modal-actions">
           <button
@@ -359,29 +380,32 @@ export function Game2048Hub({
             className="mapp-btn mapp-cta-btn"
             onClick={() => setState((prev) => ({ ...prev, endlessContinued: true }))}
           >
-            ♾️ Tiếp Tục Chế Độ Vô Tận (4096+)
+            <InfinityIcon size={15} strokeWidth={1.5} aria-hidden="true" />
+            <span>Chơi tiếp chế độ vô tận</span>
           </button>
           <button type="button" className="mapp-btn mapp-btn-ghost" onClick={() => void startNewGame()}>
-            🔄 Ván Mới
+            <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />
+            <span>Ván mới</span>
           </button>
         </div>
       </GameModal>
 
-      {/* Game Over Modal */}
       <GameModal open={state.gameOver} titleId="m2048-over-title">
-        <h1 id="m2048-over-title" style={{ fontSize: 21, margin: 0 }}>
-          🏁 Hết Nước Ghép!
+        <h1 id="m2048-over-title" style={{ fontSize: 20, margin: 0, display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <Flag size={18} strokeWidth={1.5} aria-hidden="true" />
+          <span>Hết nước ghép</span>
         </h1>
         <p className="muted">
           Tổng điểm: <strong className="mapp-mono">{state.score.toLocaleString("vi-VN")}</strong> ·
-          Ngọc lớn nhất: <strong className="mapp-mono">{state.maxTile}</strong>
+          Ô lớn nhất: <strong className="mapp-mono">{state.maxTile}</strong>
         </p>
         <div className="uno-modal-actions">
           <button type="button" className="mapp-btn mapp-cta-btn" onClick={() => void startNewGame()}>
-            🔄 Chơi Ván Mới
+            <RotateCcw size={15} strokeWidth={1.5} aria-hidden="true" />
+            <span>Chơi ván mới</span>
           </button>
           <Link href="/moonys/games" className="mapp-btn mapp-btn-ghost">
-            Về Sảnh Game Hub
+            Về Kho Trò Chơi
           </Link>
         </div>
       </GameModal>

@@ -28,7 +28,7 @@ const DURATION_PRESETS: ReadonlyArray<{ label: string; value: string }> = [
   { label: "3 Ngày", value: "3d" },
   { label: "7 Ngày", value: "7d" },
   { label: "30 Ngày", value: "30d" },
-  { label: "♾️ Vĩnh Viễn", value: "perm" },
+  { label: "Vĩnh viễn", value: "perm" },
 ];
 
 export function BotBanPanel({ guild }: { guild: string }) {
@@ -156,7 +156,7 @@ export function BotBanPanel({ guild }: { guild: string }) {
       const scopeText =
         data.ban.scope === "economy" ? "Chỉ Ban Economy" : "Ban Full Bot & Web";
       setNotice({
-        text: `🔨 Đã áp dụng ${scopeText} đối với ${data.ban.displayName} (${data.ban.userId}) — đồng bộ tức thì với /banbot trên Discord!`,
+        text: `Đã áp dụng ${scopeText} đối với ${data.ban.displayName} (${data.ban.userId}) — đồng bộ tức thì với /banbot.`,
       });
       setTargetUserId("");
       setSelectedMember(null);
@@ -183,7 +183,7 @@ export function BotBanPanel({ guild }: { guild: string }) {
         return;
       }
       setNotice({
-        text: `🔓 Đã gỡ lệnh cấm cho ${entry.displayName} (${entry.userId}) — mở khóa tức thì trên cả Discord & Mini App!`,
+        text: `Đã gỡ lệnh cấm cho ${entry.displayName} (${entry.userId}) — mở khóa tức thì trên Discord và Web.`,
       });
       await loadBans();
     } catch {
@@ -198,22 +198,19 @@ export function BotBanPanel({ guild }: { guild: string }) {
   return (
     <div style={{ display: "grid", gap: 18 }}>
       {/* Ban User Form Card */}
-      <SpotlightGlassCard variant="crimson" beam beamDuration={11}>
+      <SpotlightGlassCard>
         <div className="section-head">
           <div>
-            <span className="eyebrow" style={{ color: "#FDA4AF" }}>
-              MOONYS GUARD • ĐỒNG BỘ TRỰC TIẾP /BANBOT &amp; /UNBANBOT
-            </span>
+            <span className="eyebrow">MOONYS GUARD · ĐỒNG BỘ /BANBOT &amp; /UNBANBOT</span>
             <h2 style={{ fontSize: 19, margin: "6px 0 4px" }}>
-              🚫 Trình Quản Lý Lệnh Cấm Bot &amp; Mini App
+              Quản lý lệnh cấm Bot &amp; Mini App
             </h2>
             <p className="muted" style={{ margin: 0, fontSize: 13 }}>
               Áp dụng lệnh khóa <strong>Chỉ Economy</strong> hoặc{" "}
-              <strong>Ban Full Bot &amp; Web</strong> có thời hạn tự động mở khóa tức thì trên cả
-              Discord lẫn Mini App.
+              <strong>Ban Full Bot &amp; Web</strong> có thời hạn, tự động gỡ khóa trên cả Discord và Web.
             </p>
           </div>
-          <Gavel size={20} aria-hidden="true" style={{ color: "#FB7185" }} />
+          <Gavel size={20} strokeWidth={1.5} aria-hidden="true" style={{ color: "#E58B94" }} />
         </div>
 
         {/* Quick Autocomplete Member Search */}
@@ -222,15 +219,16 @@ export function BotBanPanel({ guild }: { guild: string }) {
             marginTop: 14,
             marginBottom: 16,
             padding: 14,
-            borderRadius: 14,
-            background: "rgba(9, 13, 30, 0.62)",
-            border: "1px solid rgba(165, 180, 252, 0.16)",
+            borderRadius: 12,
+            background: "rgba(255, 255, 255, 0.025)",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            borderTop: "1px solid rgba(255, 255, 255, 0.16)",
           }}
         >
           <label style={{ display: "block" }}>
-            <span style={{ fontSize: 12, color: "#A5B4FC", fontWeight: 600 }}>
-              <Search size={13} style={{ verticalAlign: -2, marginRight: 5 }} />
-              Tìm nhanh thành viên trong máy chủ (nhập tên hiển thị, username hoặc Discord ID)
+            <span style={{ fontSize: 12, color: "#8A8F98", fontWeight: 600 }}>
+              <Search size={13} strokeWidth={1.5} style={{ verticalAlign: -2, marginRight: 5 }} />
+              Tìm nhanh thành viên trong máy chủ (tên hiển thị, username hoặc Discord ID)
             </span>
             <input
               type="text"
@@ -272,12 +270,12 @@ export function BotBanPanel({ guild }: { guild: string }) {
                       borderRadius: 999,
                       cursor: "pointer",
                       background: isPicked
-                        ? "rgba(244, 63, 94, 0.24)"
-                        : "rgba(30, 36, 72, 0.65)",
+                        ? "rgba(229, 83, 75, 0.18)"
+                        : "rgba(255, 255, 255, 0.03)",
                       border: isPicked
-                        ? "1px solid rgba(251, 113, 133, 0.7)"
-                        : "1px solid rgba(165, 180, 252, 0.2)",
-                      color: "#EEF2FF",
+                        ? "1px solid rgba(229, 83, 75, 0.55)"
+                        : "1px solid rgba(255, 255, 255, 0.08)",
+                      color: "#EDEDEF",
                       fontSize: 12,
                     }}
                   >
@@ -290,7 +288,7 @@ export function BotBanPanel({ guild }: { guild: string }) {
                       style={{ borderRadius: "50%" }}
                     />
                     <span style={{ fontWeight: 600 }}>{m.displayName}</span>
-                    <span className="mapp-mono" style={{ color: "#9CA7D0", fontSize: 11 }}>
+                    <span className="mapp-mono" style={{ color: "#8A8F98", fontSize: 11 }}>
                       #{m.userId.slice(-4)}
                     </span>
                   </button>
@@ -343,7 +341,7 @@ export function BotBanPanel({ guild }: { guild: string }) {
                 display: "block",
                 fontSize: 12.5,
                 fontWeight: 600,
-                color: "#C7D2FE",
+                color: "#8A8F98",
                 marginBottom: 8,
               }}
             >
@@ -356,26 +354,29 @@ export function BotBanPanel({ guild }: { guild: string }) {
                 style={{
                   textAlign: "left",
                   padding: "12px 14px",
-                  borderRadius: 14,
+                  borderRadius: 12,
                   cursor: "pointer",
                   background:
                     scope === "economy"
-                      ? "linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(225, 29, 72, 0.2))"
-                      : "rgba(15, 20, 44, 0.65)",
+                      ? "rgba(245, 158, 11, 0.1)"
+                      : "#0E1017",
                   border:
                     scope === "economy"
-                      ? "1.5px solid rgba(251, 191, 36, 0.75)"
-                      : "1px solid rgba(165, 180, 252, 0.18)",
-                  color: "#EEF2FF",
+                      ? "1px solid rgba(245, 158, 11, 0.48)"
+                      : "1px solid rgba(255, 255, 255, 0.08)",
+                  borderTop:
+                    scope === "economy"
+                      ? "1px solid rgba(251, 191, 36, 0.65)"
+                      : "1px solid rgba(255, 255, 255, 0.16)",
+                  color: "#EDEDEF",
                 }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, fontSize: 14 }}>
-                  <Coins size={16} style={{ color: "#FBBF24" }} />
-                  <span>💰 Chỉ Ban Economy</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 14 }}>
+                  <Coins size={16} strokeWidth={1.5} style={{ color: "#EAB308" }} />
+                  <span>Chỉ Ban Economy</span>
                 </div>
-                <div style={{ fontSize: 12, color: "#CBD5E1", marginTop: 4 }}>
-                  Khóa toàn bộ Economy, Cờ bạc, Kết hôn, Vay nợ, Giftcode &amp; Cược MoonCoin. Vẫn mở
-                  tiện ích &amp; Giao hữu 0đ.
+                <div style={{ fontSize: 12, color: "#8A8F98", marginTop: 4 }}>
+                  Khóa toàn bộ Economy, Cờ bạc, Kết hôn, Vay nợ, Giftcode và Cược MoonCoin. Vẫn mở tiện ích và Giao hữu 0đ.
                 </div>
               </button>
 
@@ -385,26 +386,29 @@ export function BotBanPanel({ guild }: { guild: string }) {
                 style={{
                   textAlign: "left",
                   padding: "12px 14px",
-                  borderRadius: 14,
+                  borderRadius: 12,
                   cursor: "pointer",
                   background:
                     scope === "full"
-                      ? "linear-gradient(135deg, rgba(244, 63, 94, 0.28), rgba(139, 92, 246, 0.22))"
-                      : "rgba(15, 20, 44, 0.65)",
+                      ? "rgba(229, 83, 75, 0.14)"
+                      : "#0E1017",
                   border:
                     scope === "full"
-                      ? "1.5px solid rgba(251, 113, 133, 0.85)"
-                      : "1px solid rgba(165, 180, 252, 0.18)",
-                  color: "#EEF2FF",
+                      ? "1px solid rgba(229, 83, 75, 0.55)"
+                      : "1px solid rgba(255, 255, 255, 0.08)",
+                  borderTop:
+                    scope === "full"
+                      ? "1px solid rgba(229, 139, 148, 0.72)"
+                      : "1px solid rgba(255, 255, 255, 0.16)",
+                  color: "#EDEDEF",
                 }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, fontSize: 14 }}>
-                  <Ban size={16} style={{ color: "#FB7185" }} />
-                  <span>🚫 Ban Full Bot &amp; Web</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 14 }}>
+                  <Ban size={16} strokeWidth={1.5} style={{ color: "#E58B94" }} />
+                  <span>Ban Full Bot &amp; Web</span>
                 </div>
-                <div style={{ fontSize: 12, color: "#FECDD3", marginTop: 4 }}>
-                  Chặn 100% lệnh Moonys BOT trên Discord và khóa toàn bộ không gian Mini App &amp;
-                  Sảnh Game.
+                <div style={{ fontSize: 12, color: "#8A8F98", marginTop: 4 }}>
+                  Chặn toàn bộ lệnh Moonys BOT trên Discord và khóa khu vực Mini App lẫn Sảnh Game.
                 </div>
               </button>
             </div>
@@ -417,11 +421,11 @@ export function BotBanPanel({ guild }: { guild: string }) {
                 display: "block",
                 fontSize: 12.5,
                 fontWeight: 600,
-                color: "#C7D2FE",
+                color: "#8A8F98",
                 marginBottom: 8,
               }}
             >
-              Thời hạn cấm (Timeout — tự động gỡ khóa ngay khi hết hạn)
+              Thời hạn cấm (tự động mở khóa ngay khi hết hạn)
             </span>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
               {DURATION_PRESETS.map((preset) => {
@@ -438,15 +442,15 @@ export function BotBanPanel({ guild }: { guild: string }) {
                       padding: "7px 13px",
                       borderRadius: 999,
                       cursor: "pointer",
-                      fontWeight: 700,
+                      fontWeight: 600,
                       fontSize: 12.5,
                       background: active
-                        ? "linear-gradient(135deg, rgba(244, 63, 94, 0.35), rgba(139, 92, 246, 0.35))"
-                        : "rgba(19, 25, 52, 0.75)",
+                        ? "rgba(229, 83, 75, 0.2)"
+                        : "rgba(255, 255, 255, 0.03)",
                       border: active
-                        ? "1.5px solid rgba(251, 113, 133, 0.85)"
-                        : "1px solid rgba(165, 180, 252, 0.22)",
-                      color: active ? "#FFF1F2" : "#C7D2FE",
+                        ? "1px solid rgba(229, 83, 75, 0.55)"
+                        : "1px solid rgba(255, 255, 255, 0.08)",
+                      color: active ? "#EDEDEF" : "#8A8F98",
                     }}
                   >
                     {preset.label}
@@ -479,18 +483,11 @@ export function BotBanPanel({ guild }: { guild: string }) {
           <div className="wide" style={{ display: "flex", justifyContent: "flex-end" }}>
             <button
               type="submit"
-              className="mapp-btn"
+              className="mapp-btn mapp-btn-crimson"
               disabled={busy}
-              style={{
-                background: "linear-gradient(135deg, #E11D48 0%, #9333EA 100%)",
-                border: "1px solid rgba(253, 164, 175, 0.55)",
-                color: "#FFFFFF",
-                fontWeight: 700,
-                boxShadow: "0 0 22px rgba(225, 29, 72, 0.35)",
-              }}
             >
-              <Gavel size={16} aria-hidden="true" />
-              <span>{busy ? "Đang xử lý..." : "🔨 Xác Nhận Ban Bot"}</span>
+              <Gavel size={16} strokeWidth={1.5} aria-hidden="true" />
+              <span>{busy ? "Đang xử lý..." : "Xác nhận Ban Bot"}</span>
             </button>
           </div>
         </form>
@@ -515,7 +512,7 @@ export function BotBanPanel({ guild }: { guild: string }) {
               Tài khoản đang bị Ban Bot ({bans.length})
             </h2>
           </div>
-          <ShieldAlert size={19} aria-hidden="true" style={{ color: "#FB7185" }} />
+          <ShieldAlert size={19} strokeWidth={1.5} aria-hidden="true" style={{ color: "#E58B94" }} />
         </div>
 
         {loading ? (
@@ -529,7 +526,7 @@ export function BotBanPanel({ guild }: { guild: string }) {
           </p>
         ) : bans.length === 0 ? (
           <p className="muted" style={{ margin: "12px 0 4px", fontSize: 13.5 }}>
-            🟢 Hiện không có tài khoản nào đang bị cấm sử dụng Moonys BOT trong máy chủ.
+            Hiện không có tài khoản nào bị cấm sử dụng Moonys BOT trong máy chủ.
           </p>
         ) : (
           <div className="table-wrap" style={{ marginTop: 12 }}>
@@ -557,7 +554,7 @@ export function BotBanPanel({ guild }: { guild: string }) {
                           height={32}
                           style={{
                             borderRadius: "50%",
-                            border: "1px solid rgba(251, 113, 133, 0.5)",
+                            border: "1px solid rgba(255, 255, 255, 0.16)",
                             flexShrink: 0,
                           }}
                         />
@@ -565,23 +562,23 @@ export function BotBanPanel({ guild }: { guild: string }) {
                           <strong style={{ display: "block", fontSize: 13.5 }}>
                             {entry.displayName}
                           </strong>
-                          <code style={{ fontSize: 11, color: "#9CA7D0" }}>{entry.userId}</code>
+                          <code style={{ fontSize: 11, color: "#8A8F98" }}>{entry.userId}</code>
                         </div>
                       </div>
                     </td>
                     <td>
                       {entry.scope === "full" ? (
-                        <span className="badge badge-bad">🚫 Ban Full</span>
+                        <span className="badge badge-bad" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                          <Ban size={12} strokeWidth={1.5} aria-hidden="true" />
+                          <span>Ban Full</span>
+                        </span>
                       ) : (
                         <span
-                          className="badge"
-                          style={{
-                            background: "rgba(245, 158, 11, 0.18)",
-                            border: "1px solid rgba(251, 191, 36, 0.55)",
-                            color: "#FDE68A",
-                          }}
+                          className="badge badge-warn"
+                          style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
                         >
-                          💰 Ban Economy
+                          <Coins size={12} strokeWidth={1.5} aria-hidden="true" />
+                          <span>Ban Economy</span>
                         </span>
                       )}
                     </td>
@@ -600,12 +597,12 @@ export function BotBanPanel({ guild }: { guild: string }) {
                       </div>
                     </td>
                     <td>
-                      <div className="mapp-mono" style={{ fontSize: 12.5, color: "#FECDD3" }}>
-                        <Clock size={12} style={{ verticalAlign: -1, marginRight: 5 }} />
+                      <div className="mapp-mono" style={{ fontSize: 12.5, color: "#E58B94" }}>
+                        <Clock size={12} strokeWidth={1.5} style={{ verticalAlign: -1, marginRight: 5 }} />
                         {formatBanCountdownVi(entry.expiresAt, nowSec)}
                       </div>
                       {entry.expiresAt ? (
-                        <div style={{ fontSize: 11, color: "#9CA7D0", marginTop: 2 }}>
+                        <div style={{ fontSize: 11, color: "#8A8F98", marginTop: 2 }}>
                           {new Date(entry.expiresAt * 1000).toLocaleString("vi-VN")}
                         </div>
                       ) : null}
@@ -613,13 +610,13 @@ export function BotBanPanel({ guild }: { guild: string }) {
                     <td>
                       <button
                         type="button"
-                        className="mapp-btn mapp-btn-emerald"
+                        className="mapp-btn mapp-btn-ghost"
                         disabled={busy}
                         onClick={() => handleUnban(entry)}
-                        style={{ minBlockSize: 34, padding: "6px 11px", fontSize: 12 }}
+                        style={{ minBlockSize: 32, padding: "5px 10px", fontSize: 12 }}
                       >
-                        <Unlock size={13} aria-hidden="true" />
-                        <span>🔓 Gỡ Ban</span>
+                        <Unlock size={13} strokeWidth={1.5} aria-hidden="true" />
+                        <span>Gỡ ban</span>
                       </button>
                     </td>
                   </tr>

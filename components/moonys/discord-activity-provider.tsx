@@ -590,8 +590,8 @@ export function DiscordActivityProvider({
             ? window.location.origin
             : "";
         const text = origin
-          ? `🎮 Vào bàn ${gameTitle} Moonys cùng mình! Mã phòng: ${roomId} — ${origin}${roomPath}`
-          : `🎮 Vào bàn ${gameTitle} Moonys cùng mình! Mã phòng: ${roomId}`;
+          ? `Vào bàn ${gameTitle} trên Moonys! Mã phòng: ${roomId} — ${origin}${roomPath}`
+          : `Vào bàn ${gameTitle} trên Moonys! Mã phòng: ${roomId}`;
         if (typeof navigator !== "undefined" && navigator.clipboard) {
           await navigator.clipboard.writeText(text);
           return openedDialog ? "invited" : "copied";

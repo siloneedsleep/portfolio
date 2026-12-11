@@ -3,12 +3,20 @@
 import { motion, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
+  Ban,
+  Bot,
+  Calendar,
   Coins,
+  Database,
   Gift,
   Headphones,
+  LayoutDashboard,
+  type LucideIcon,
   MessageSquareText,
   Plus,
+  Settings2,
   Shield,
+  ShieldCheck,
   Trash2,
   UsersRound,
   WalletCards,
@@ -149,7 +157,7 @@ export function AdminHub({
         return;
       }
       setBalNotice({
-        text: `✅ Đã cập nhật ví ${targetUserId.trim()} → ${payload.result.formattedAfter}${payload.result.debt_cleared ? " (🎉 Đã xóa nợ!)" : ""}`,
+        text: `Đã cập nhật ví ${targetUserId.trim()} → ${payload.result.formattedAfter}${payload.result.debt_cleared ? " (Đã xóa nợ)" : ""}`,
       });
       void loadOverview();
     } catch {
@@ -222,7 +230,7 @@ export function AdminHub({
           ? "∞ Không giới hạn lượt"
           : `${data.code.maxUses.toLocaleString("vi-VN")} lượt`;
       setCodeNotice({
-        text: `🎟️ Đã tạo mã ${data.code.code} (${usesLabel}) — đồng bộ tức thì với /redeem!`,
+        text: `Đã tạo mã ${data.code.code} (${usesLabel}) — đồng bộ tức thì với /redeem.`,
       });
       setNewCode("");
       setNewNote("");
@@ -249,7 +257,7 @@ export function AdminHub({
         setCodeNotice({ text: data.error || "Không thể vô hiệu hóa mã.", error: true });
         return;
       }
-      setCodeNotice({ text: `🗑️ Đã vô hiệu hóa mã ${codeToDelete}.` });
+      setCodeNotice({ text: `Đã vô hiệu hóa mã ${codeToDelete}.` });
       await loadCodes();
       void loadOverview();
     } finally {
@@ -257,17 +265,17 @@ export function AdminHub({
     }
   }
 
-  const allTabs: Array<{ key: AdminTab; label: string; visible: boolean }> = [
-    { key: "overview", label: "📊 Tổng Quan", visible: canViewBotAdminTabs },
-    { key: "config", label: "⚙️ Cấu Hình Server", visible: isOwnerEquivalent },
-    { key: "setbal", label: "💰 Ví & Nợ", visible: canViewBotAdminTabs },
-    { key: "giftcodes", label: "🎁 Giftcode & Sự Kiện", visible: true },
-    { key: "tet-events", label: "🧧 Sự Kiện Tết", visible: true },
-    { key: "bans", label: "🚫 Cấm Bot (Bot Ban)", visible: canViewBotAdminTabs },
-    { key: "community", label: "🎫 Cộng Đồng", visible: canViewBotAdminTabs },
-    { key: "automation", label: "🤖 AutoResponder", visible: canViewBotAdminTabs },
-    { key: "rbac", label: "🔐 Phân Quyền (RBAC)", visible: isOwnerEquivalent },
-    { key: "settings", label: "🗄️ Tài Khoản & Sao Lưu", visible: isOwnerEquivalent },
+  const allTabs: Array<{ key: AdminTab; label: string; icon: LucideIcon; visible: boolean }> = [
+    { key: "overview", label: "Tổng quan", icon: LayoutDashboard, visible: canViewBotAdminTabs },
+    { key: "config", label: "Cấu hình", icon: Settings2, visible: isOwnerEquivalent },
+    { key: "setbal", label: "Ví & Nợ", icon: WalletCards, visible: canViewBotAdminTabs },
+    { key: "giftcodes", label: "Giftcode", icon: Gift, visible: true },
+    { key: "tet-events", label: "Sự kiện Tết", icon: Calendar, visible: true },
+    { key: "bans", label: "Cấm Bot", icon: Ban, visible: canViewBotAdminTabs },
+    { key: "community", label: "Cộng đồng", icon: UsersRound, visible: canViewBotAdminTabs },
+    { key: "automation", label: "AutoResponder", icon: Bot, visible: canViewBotAdminTabs },
+    { key: "rbac", label: "Phân quyền", icon: ShieldCheck, visible: isOwnerEquivalent },
+    { key: "settings", label: "Tài khoản & Sao lưu", icon: Database, visible: isOwnerEquivalent },
   ];
   const tabs = allTabs.filter((item) => item.visible);
 
@@ -299,10 +307,10 @@ export function AdminHub({
         <div>
           <span className="eyebrow">MOONYS CONTROL CONSOLE</span>
           <h1 style={{ fontSize: 28, margin: "6px 0 6px" }}>
-            🛡️ Trung Tâm <span className="mapp-text-gradient">Quản Trị</span>
+            Trung tâm Quản trị
           </h1>
           <p className="muted" style={{ margin: 0 }}>
-            Điều hành trực tiếp cấu hình máy chủ, kinh tế ví & nợ, kho giftcode và cộng đồng.
+            Điều hành cấu hình máy chủ, ví MoonCoin, kho giftcode và cộng đồng theo thời gian thực.
           </p>
         </div>
 
@@ -330,10 +338,11 @@ export function AdminHub({
         </div>
       </header>
 
-      {/* Segmented Glowing Admin Navigation */}
+      {/* Segmented Nocturne Admin Navigation */}
       <div className="mapp-segmented" role="tablist" aria-label="Phân hệ quản trị">
         {tabs.map((item) => {
           const selected = tab === item.key;
+          const TabIcon = item.icon;
           return (
             <button
               key={item.key}
@@ -350,6 +359,7 @@ export function AdminHub({
                   transition={{ type: "spring", stiffness: 360, damping: 30 }}
                 />
               ) : null}
+              <TabIcon size={14} strokeWidth={1.5} aria-hidden="true" />
               <span>{item.label}</span>
             </button>
           );
@@ -368,7 +378,7 @@ export function AdminHub({
                 <div className="metric-head">
                   <span>Thành viên & Lưu thông</span>
                   <span className="metric-icon">
-                    <WalletCards size={17} aria-hidden="true" />
+                    <WalletCards size={17} strokeWidth={1.5} aria-hidden="true" />
                   </span>
                 </div>
                 <p className="metric">
@@ -382,16 +392,16 @@ export function AdminHub({
 
               <SpotlightGlassCard
                 as="article"
-                variant={Number(overview?.indebtedUsers ?? 0) > 0 ? "crimson" : "aurora"}
+                variant={Number(overview?.indebtedUsers ?? 0) > 0 ? "crimson" : undefined}
                 className="metric-card"
               >
                 <div className="metric-head">
                   <span>Tài khoản đang nợ</span>
-                  <span className="metric-icon" style={{ color: "#FDA4AF" }}>
-                    <AlertCircle size={17} aria-hidden="true" />
+                  <span className="metric-icon" style={{ color: Number(overview?.indebtedUsers ?? 0) > 0 ? "#E58B94" : undefined }}>
+                    <AlertCircle size={17} strokeWidth={1.5} aria-hidden="true" />
                   </span>
                 </div>
-                <p className="metric" style={{ color: "#FDA4AF" }}>
+                <p className="metric" style={{ color: Number(overview?.indebtedUsers ?? 0) > 0 ? "#E58B94" : undefined }}>
                   <AnimatedNumber value={Number(overview?.indebtedUsers ?? 0)} />
                 </p>
                 <p className="metric-detail">
@@ -404,14 +414,14 @@ export function AdminHub({
                 <div className="metric-head">
                   <span>Cặp đôi & Ticket</span>
                   <span className="metric-icon">
-                    <UsersRound size={17} aria-hidden="true" />
+                    <UsersRound size={17} strokeWidth={1.5} aria-hidden="true" />
                   </span>
                 </div>
                 <p className="metric">
                   <AnimatedNumber value={Number(overview?.couples ?? 0)} />
                 </p>
                 <p className="metric-detail">
-                  <Headphones size={12} style={{ verticalAlign: -2 }} />{" "}
+                  <Headphones size={12} strokeWidth={1.5} style={{ verticalAlign: -2 }} />{" "}
                   {formatNumber(overview?.openTickets)} ticket đang mở /{" "}
                   {formatNumber(overview?.tickets)} tổng
                 </p>
@@ -421,7 +431,7 @@ export function AdminHub({
                 <div className="metric-head">
                   <span>Confession</span>
                   <span className="metric-icon">
-                    <MessageSquareText size={17} aria-hidden="true" />
+                    <MessageSquareText size={17} strokeWidth={1.5} aria-hidden="true" />
                   </span>
                 </div>
                 <p className="metric">
@@ -442,7 +452,7 @@ export function AdminHub({
                     <p className="eyebrow">LÁ CHẮN BẢO MẬT</p>
                     <h2>Trạng thái BotGuard</h2>
                   </div>
-                  <Shield size={18} aria-hidden="true" style={{ color: "#38BDF8" }} />
+                  <Shield size={18} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
                 </div>
                 <div className="status-grid">
                   {[
@@ -514,7 +524,7 @@ export function AdminHub({
 
       {tab === "setbal" ? (
         <div style={{ display: "grid", gap: 18 }}>
-          <SpotlightGlassCard beam beamDuration={11}>
+          <SpotlightGlassCard>
             <span className="eyebrow">CÔNG CỤ VÍ & NỢ (/SETBAL)</span>
             <h2 style={{ fontSize: 19, margin: "6px 0 6px" }}>
               Điều chỉnh Ví MoonCoin (Số dư hữu hạn, ∞ Vô Cực & Ghi nợ âm)
@@ -581,7 +591,7 @@ export function AdminHub({
 
               <div className="wide" style={{ display: "flex", justifyContent: "flex-end" }}>
                 <button type="submit" className="mapp-btn mapp-cta-btn" disabled={balBusy}>
-                  <Coins size={16} aria-hidden="true" />
+                  <Coins size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>{balBusy ? "Đang cập nhật..." : "Áp dụng thay đổi số dư"}</span>
                 </button>
               </div>
@@ -604,7 +614,7 @@ export function AdminHub({
 
       {tab === "giftcodes" ? (
         <div style={{ display: "grid", gap: 18 }}>
-          <SpotlightGlassCard beam beamDuration={11}>
+          <SpotlightGlassCard>
             <span className="eyebrow">PHÁT HÀNH GIFTCODE MỚI</span>
             <h2 style={{ fontSize: 19, margin: "6px 0 6px" }}>
               Trình Quản Lý Kho Giftcode (Đồng bộ <code>/admin addcode</code>)
@@ -667,7 +677,7 @@ export function AdminHub({
               </label>
 
               <label>
-                <span>Thưởng Bông Tuyết ❄️ (&ge; 0)</span>
+                <span>Thưởng Bông Tuyết (&ge; 0)</span>
                 <input
                   type="number"
                   className="mapp-mono"
@@ -704,7 +714,7 @@ export function AdminHub({
 
               <div className="wide" style={{ display: "flex", justifyContent: "flex-end" }}>
                 <button type="submit" className="mapp-btn mapp-cta-btn" disabled={codeBusy}>
-                  <Plus size={16} aria-hidden="true" />
+                  <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>{codeBusy ? "Đang phát hành..." : "Phát hành Giftcode"}</span>
                 </button>
               </div>
@@ -727,7 +737,7 @@ export function AdminHub({
                 <p className="eyebrow">DANH SÁCH ĐANG HOẠT ĐỘNG</p>
                 <h2>Giftcode trên máy chủ ({codes.length})</h2>
               </div>
-              <Gift size={18} aria-hidden="true" style={{ color: "#38BDF8" }} />
+              <Gift size={18} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
             </div>
 
             {codesLoading ? (
@@ -756,11 +766,11 @@ export function AdminHub({
                         <td>
                           {[
                             item.mooncoin > 0
-                              ? `🪙 ${item.mooncoin.toLocaleString("vi-VN")} MC`
+                              ? `${item.mooncoin.toLocaleString("vi-VN")} MC`
                               : null,
-                            item.xp > 0 ? `✨ ${item.xp.toLocaleString("vi-VN")} EXP` : null,
+                            item.xp > 0 ? `${item.xp.toLocaleString("vi-VN")} EXP` : null,
                             item.snowflakes > 0
-                              ? `❄️ ${item.snowflakes.toLocaleString("vi-VN")}`
+                              ? `${item.snowflakes.toLocaleString("vi-VN")} Tuyết`
                               : null,
                           ]
                             .filter(Boolean)
@@ -791,12 +801,12 @@ export function AdminHub({
                         <td>
                           <button
                             type="button"
-                            className="text-button danger-text"
+                            className="mapp-btn mapp-btn-crimson"
                             disabled={codeBusy}
                             onClick={() => handleDeactivateCode(item.code)}
-                            style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+                            style={{ minBlockSize: 32, padding: "5px 10px", fontSize: 12 }}
                           >
-                            <Trash2 size={13} aria-hidden="true" />
+                            <Trash2 size={13} strokeWidth={1.5} aria-hidden="true" />
                             <span>Vô hiệu hóa</span>
                           </button>
                         </td>

@@ -1,6 +1,27 @@
 "use client";
 
-import { Copy, Crown, DoorOpen, Flag, Play, Volume2, VolumeX, ZoomIn, ZoomOut } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRightLeft,
+  Circle,
+  Coins,
+  Copy,
+  Crown,
+  DoorOpen,
+  Flag,
+  Grid3x3,
+  Handshake,
+  Play,
+  Plus,
+  Repeat,
+  Shield,
+  Trophy,
+  Volume2,
+  VolumeX,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -39,7 +60,7 @@ export function CaroArenaHub({
     ? Math.max(1, (room.xSeat.occupied ? 1 : 0) + (room.oSeat.occupied ? 1 : 0))
     : 1;
   useDiscordPresence({
-    details: "❌⭕ Cờ Caro 15×15",
+    details: "Cờ Caro 15×15",
     state: room?.status === "playing" ? "Đang đấu trí" : "Đang ở sảnh Cờ Caro",
     partySize: [seatedPlayers, 2],
   });
@@ -159,8 +180,11 @@ export function CaroArenaHub({
   if (fatal) {
     return (
       <div className="uno-fatal">
-        <h1>❌⭕ {fatal}</h1>
-        <Link href="/moonys/games/caro" className="mapp-btn mapp-btn-lav">
+        <h1 style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <Grid3x3 size={22} strokeWidth={1.5} aria-hidden="true" />
+          <span>{fatal}</span>
+        </h1>
+        <Link href="/moonys/games/caro" className="mapp-btn mapp-btn-ghost">
           Về Sảnh Caro
         </Link>
       </div>
@@ -194,15 +218,17 @@ export function CaroArenaHub({
 
   const header = (
     <div className="uno-arena-head">
-      <Link href="/moonys/games/caro" className="uno-back-link">
-        ← Sảnh Caro
+      <Link href="/moonys/games/caro" className="uno-back-link inline-flex items-center gap-1.5">
+        <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />
+        <span>Sảnh Caro</span>
       </Link>
       <div className="uno-arena-head-meta">
         <button type="button" className="uno-code-chip mapp-mono" onClick={() => void copyCode()}>
-          <Copy size={12} aria-hidden="true" /> {copied ? "Đã chép!" : roomId}
+          <Copy size={12} strokeWidth={1.5} aria-hidden="true" /> {copied ? "Đã chép!" : roomId}
         </button>
-        <span className="badge badge-neutral">
-          {room.blockTwoEnds ? "🛡️ Chặn 2 Đầu" : "Tự Do"}
+        <span className="badge badge-neutral inline-flex items-center gap-1">
+          <Shield size={11} strokeWidth={1.5} aria-hidden="true" />
+          <span>{room.blockTwoEnds ? "Chặn 2 Đầu" : "Tự Do"}</span>
         </span>
         <span className={`badge ${room.wager > 0 ? "badge-aurora" : "badge-good"}`}>
           {room.wager > 0 ? `${room.wager.toLocaleString("vi-VN")} MC` : "Giao hữu 0đ"}
@@ -276,15 +302,35 @@ export function CaroArenaHub({
                 ) : (
                   <button
                     type="button"
-                    className="uno-empty-seat"
+                    className="uno-empty-seat inline-flex items-center gap-1.5"
                     disabled={busy}
                     onClick={() => void lobbyCall("join", { preferredMark: s.mark })}
                   >
-                    {seated ? "↔ Đổi sang bên này" : "➕ Ngồi ghế này"}
+                    {seated ? (
+                      <>
+                        <ArrowRightLeft size={13} strokeWidth={1.5} aria-hidden="true" />
+                        <span>Đổi bên</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus size={13} strokeWidth={1.5} aria-hidden="true" />
+                        <span>Ngồi ghế này</span>
+                      </>
+                    )}
                   </button>
                 )}
-                <span className="uno-seat-sub">
-                  {s.mark === 1 ? "❌ Quân X (Đi trước)" : "⭕ Quân O"}
+                <span className="uno-seat-sub inline-flex items-center gap-1">
+                  {s.mark === 1 ? (
+                    <>
+                      <X size={12} strokeWidth={2} className="text-sky-400" aria-hidden="true" />
+                      <span>Quân X (Đi trước)</span>
+                    </>
+                  ) : (
+                    <>
+                      <Circle size={11} strokeWidth={2} className="text-[#B8A9FF]" aria-hidden="true" />
+                      <span>Quân O</span>
+                    </>
+                  )}
                 </span>
               </li>
             ))}
@@ -449,18 +495,29 @@ export function CaroArenaHub({
       ) : null}
 
       <GameModal open={room.status === "finished"} titleId="caro-end-title">
-        <h1 id="caro-end-title" style={{ fontSize: 21, margin: 0 }}>
-          {g.isDraw
-            ? "🤝 Bàn Cờ Đầy — Hòa!"
-            : myMark && g.winnerMark === myMark
-              ? "🏆 Chiến Thắng!"
-              : `🏁 ${
-                  g.winnerMark === 1 ? room.xSeat.displayName : room.oSeat.displayName
-                } thắng!`}
+        <h1 id="caro-end-title" style={{ fontSize: 21, margin: 0, display: "inline-flex", alignItems: "center", gap: 8 }}>
+          {g.isDraw ? (
+            <>
+              <Handshake size={20} strokeWidth={1.5} aria-hidden="true" />
+              <span>Bàn cờ đầy — Hòa</span>
+            </>
+          ) : myMark && g.winnerMark === myMark ? (
+            <>
+              <Trophy size={20} strokeWidth={1.5} aria-hidden="true" style={{ color: "#E2C375" }} />
+              <span>Chiến thắng</span>
+            </>
+          ) : (
+            <>
+              <Flag size={18} strokeWidth={1.5} aria-hidden="true" />
+              <span>
+                {g.winnerMark === 1 ? room.xSeat.displayName : room.oSeat.displayName} thắng
+              </span>
+            </>
+          )}
         </h1>
         <p className="muted">
           {g.endReason === "five_in_row"
-            ? "Đủ 5 quân thẳng hàng hợp lệ!"
+            ? "Đủ 5 quân thẳng hàng hợp lệ."
             : g.endReason === "timeout"
               ? "Kết thúc do hết 20 giây suy nghĩ."
               : g.endReason === "resign"
@@ -469,12 +526,15 @@ export function CaroArenaHub({
         </p>
 
         {room.payoutSummary && room.payoutSummary.wager > 0 ? (
-          <p className="uno-payout">
-            {room.payoutSummary.refundedDraw
-              ? `💸 Hoàn trả ${room.payoutSummary.wager.toLocaleString("vi-VN")} MoonCoin`
-              : myPayout > 0
-                ? `💰 Bạn nhận +${myPayout.toLocaleString("vi-VN")} MoonCoin!`
-                : `Tổng pot ${room.payoutSummary.totalPot.toLocaleString("vi-VN")} MC`}
+          <p className="uno-payout inline-flex items-center gap-1.5">
+            <Coins size={15} strokeWidth={1.5} aria-hidden="true" />
+            <span>
+              {room.payoutSummary.refundedDraw
+                ? `Hoàn trả ${room.payoutSummary.wager.toLocaleString("vi-VN")} MoonCoin`
+                : myPayout > 0
+                  ? `Bạn nhận +${myPayout.toLocaleString("vi-VN")} MoonCoin`
+                  : `Tổng pot ${room.payoutSummary.totalPot.toLocaleString("vi-VN")} MC`}
+            </span>
           </p>
         ) : null}
 
@@ -486,7 +546,8 @@ export function CaroArenaHub({
               disabled={busy}
               onClick={() => void act({ type: "rematch" })}
             >
-              🔁 Chơi Lại (Đổi X/O)
+              <Repeat size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>Chơi lại (Đổi X/O)</span>
             </button>
           ) : null}
           <Link href="/moonys/games/caro" className="mapp-btn mapp-btn-ghost">

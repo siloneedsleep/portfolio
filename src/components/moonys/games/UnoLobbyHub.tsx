@@ -1,9 +1,23 @@
 "use client";
 
-import { Bot, KeyRound, Lock, Plus, RefreshCw, Sparkles, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  Bot,
+  Crown,
+  Eye,
+  KeyRound,
+  Layers,
+  Lock,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  Target,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { stripEmoji } from "@/components/nocturne";
 import { useDiscordActivity, useDiscordPresence } from "@/components/moonys/discord-activity-provider";
 import { VoiceChannelRoomsBanner } from "@/src/components/moonys/games/VoiceChannelRoomsBanner";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
@@ -82,7 +96,7 @@ export function UnoLobbyHub({
   const router = useRouter();
   const activity = useDiscordActivity();
   useDiscordPresence({
-    details: "🃏 UNO Cổ Điển 1:1",
+    details: "UNO Cổ Điển 1:1",
     state: "Đang tìm bàn đấu",
   });
   const [list, setList] = useState<ListResponse | null>(null);
@@ -191,16 +205,19 @@ export function UnoLobbyHub({
     <div className="uno-lobby">
       <header className="uno-lobby-hero">
         <div>
-          <Link href="/moonys/games" className="uno-back-link">
-            ← Sảnh Game Hub
+          <Link href="/moonys/games" className="uno-back-link inline-flex items-center gap-1.5">
+            <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />
+            <span>Kho Trò Chơi</span>
           </Link>
-          <span className="eyebrow">MOONYS UNO • CHUẨN GỐC 1:1</span>
-          <h1>
-            🃏 <span className="mapp-text-gradient">UNO Cổ Điển</span>
+          <span className="eyebrow" style={{ display: "block", marginTop: 4 }}>
+            MOONYS UNO · CHUẨN GỐC 1:1
+          </span>
+          <h1 style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <Layers size={24} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
+            <span>UNO Cổ Điển</span>
           </h1>
           <p className="muted">
-            108 lá chuẩn Mattel • Thách thức +4 • Hô / Bắt lỗi UNO • 2v2 đồng đội. Không cộng dồn
-            +2/+4, không 7-0, không chặn bài — đúng luật gốc 100%.
+            Bộ 108 lá chuẩn Mattel · Thách +4 minh bạch · Hô / Bắt lỗi UNO · Chế độ 2v2 đồng đội.
           </p>
         </div>
         <div className="uno-hero-fan" aria-hidden="true">
@@ -229,7 +246,7 @@ export function UnoLobbyHub({
             seatedCount: r.seatedCount,
             maxPlayers: r.maxPlayers,
             gameLabel: "UNO Cổ Điển",
-            gameIcon: "🃏",
+            gameIcon: "uno",
             joinHref: `/moonys/games/uno/${r.roomId}`,
             joinApi: `/moonys/api/games/uno/${r.roomId}/join`,
           }))}
@@ -238,16 +255,18 @@ export function UnoLobbyHub({
       {list?.myActiveRoomId ? (
         <SpotlightGlassCard style={{ marginBottom: 16, padding: "14px 18px" }}>
           <div className="uno-row-between">
-            <span>
-              🎯 Bạn đang có phòng{" "}
-              <strong className="mapp-mono">{list.myActiveRoomId}</strong> chưa kết thúc.
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <Target size={15} strokeWidth={1.5} aria-hidden="true" style={{ color: "#B8A9FF" }} />
+              <span>
+                Bạn đang có bàn <strong className="mapp-mono">{list.myActiveRoomId}</strong> chưa kết thúc.
+              </span>
             </span>
             <button
               type="button"
-              className="mapp-btn mapp-btn-lav"
+              className="mapp-btn mapp-btn-ghost"
               onClick={() => goRoom(list.myActiveRoomId as string)}
             >
-              Quay lại phòng
+              Quay lại bàn
             </button>
           </div>
         </SpotlightGlassCard>
@@ -282,7 +301,8 @@ export function UnoLobbyHub({
           />
           {inDebt ? (
             <p className="uno-debt-note">
-              <Lock size={13} aria-hidden="true" /> Đang nợ ({formattedWallet}) — chỉ chơi Giao hữu 0đ.
+              <Lock size={13} strokeWidth={1.5} aria-hidden="true" />
+              <span>Đang âm ví ({stripEmoji(formattedWallet)}) — chỉ mở Giao hữu 0đ.</span>
             </p>
           ) : null}
           <button
@@ -291,7 +311,8 @@ export function UnoLobbyHub({
             disabled={busy !== null}
             onClick={() => void quickSolo()}
           >
-            {busy === "solo" ? "Đang chia bài…" : "🤖 Chơi Ngay Với Bot AI"}
+            <Bot size={16} strokeWidth={1.5} aria-hidden="true" />
+            <span>{busy === "solo" ? "Đang chia bài…" : "Đấu với Bot AI"}</span>
           </button>
         </SpotlightGlassCard>
 
@@ -313,7 +334,7 @@ export function UnoLobbyHub({
               placeholder="VD: K7M2QX"
               onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
             />
-            <button type="submit" className="mapp-btn mapp-btn-lav" disabled={busy !== null}>
+            <button type="submit" className="mapp-btn mapp-btn-ghost" disabled={busy !== null}>
               {busy === "code" ? "Đang vào…" : "Vào phòng"}
             </button>
           </form>
@@ -399,8 +420,9 @@ export function UnoLobbyHub({
                   { value: "private", label: "Phòng kín" },
                 ]}
               />
-              <button type="submit" className="mapp-btn mapp-cta-btn uno-cta" disabled={busy !== null}>
-                {busy === "create" ? "Đang tạo…" : "➕ Tạo Phòng"}
+              <button type="submit" className="mapp-btn mapp-btn-ghost uno-cta" disabled={busy !== null}>
+                <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span>{busy === "create" ? "Đang tạo…" : "Tạo phòng mới"}</span>
               </button>
             </form>
           ) : null}
@@ -435,9 +457,11 @@ export function UnoLobbyHub({
                     </span>
                   </div>
                   <div className="uno-room-meta">
-                    <span>👑 {r.hostName}</span>
                     <span>
-                      <Users size={12} aria-hidden="true" /> {r.seatedCount}/{r.maxPlayers}
+                      <Crown size={12} strokeWidth={1.5} aria-hidden="true" /> {r.hostName}
+                    </span>
+                    <span>
+                      <Users size={12} strokeWidth={1.5} aria-hidden="true" /> {r.seatedCount}/{r.maxPlayers}
                     </span>
                     <span>{r.mode === "2v2" ? "2v2" : "Cổ Điển"}</span>
                     <span>{r.format === "points500" ? "500 Điểm" : "1 Ván"}</span>
@@ -447,12 +471,19 @@ export function UnoLobbyHub({
                     {r.status === "waiting" && !full ? (
                       <button
                         type="button"
-                        className="mapp-btn mapp-btn-lav"
+                        className="mapp-btn mapp-btn-ghost"
                         disabled={busy !== null || locked}
-                        title={locked ? "Đang nợ — không thể vào phòng có cược" : undefined}
+                        title={locked ? "Đang âm ví — không thể vào phòng có cược" : undefined}
                         onClick={() => void joinRoom(r.roomId)}
                       >
-                        {locked ? "🔒 Khóa nợ" : "Vào chơi"}
+                        {locked ? (
+                          <>
+                            <Lock size={13} strokeWidth={1.5} aria-hidden="true" />
+                            <span>Khóa nợ</span>
+                          </>
+                        ) : (
+                          "Vào chơi"
+                        )}
                       </button>
                     ) : null}
                     <button
@@ -461,7 +492,8 @@ export function UnoLobbyHub({
                       disabled={busy !== null}
                       onClick={() => void joinRoom(r.roomId, true)}
                     >
-                      👀 Xem
+                      <Eye size={14} strokeWidth={1.5} aria-hidden="true" />
+                      <span>Xem</span>
                     </button>
                   </div>
                 </li>

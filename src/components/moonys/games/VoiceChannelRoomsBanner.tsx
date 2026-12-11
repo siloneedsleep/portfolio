@@ -1,8 +1,9 @@
 "use client";
 
-import { Mic, Zap } from "lucide-react";
+import { ArrowRight, Eye, Gamepad2, Mic } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { stripEmoji } from "@/components/nocturne";
 import type { VoiceChannelRoomEntry } from "@/app/moonys/api/games/voice-rooms/route";
 import { useDiscordActivity } from "@/components/moonys/discord-activity-provider";
 
@@ -88,32 +89,35 @@ export function VoiceChannelRoomsBanner({
           gap: 10,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <span
             aria-hidden="true"
             style={{
               width: 34,
               height: 34,
-              borderRadius: 11,
+              borderRadius: 10,
               display: "grid",
               placeItems: "center",
-              background: "rgba(56, 189, 248, 0.18)",
-              border: "1px solid rgba(56, 189, 248, 0.45)",
-              color: "#7DD3FC",
+              background: "rgba(184, 169, 255, 0.1)",
+              border: "1px solid rgba(184, 169, 255, 0.25)",
+              color: "#B8A9FF",
             }}
           >
-            <Mic size={17} />
+            <Mic size={16} strokeWidth={1.5} />
           </span>
           <div>
-            <strong style={{ display: "block", fontSize: 15, color: "#F0F9FF" }}>
-              🎙️ Phòng Đang Mở Trong Kênh Voice Này
+            <strong style={{ display: "block", fontSize: 14.5, color: "#EDEDEF" }}>
+              Bàn đang mở trong kênh thoại hiện tại
             </strong>
             <span className="muted" style={{ fontSize: 12 }}>
-              Bạn bè cùng kênh thoại đang mở {rooms.length} bàn — bấm vào chơi chung ngay!
+              Có {rooms.length} bàn đang hoạt động cùng kênh thoại Discord của bạn.
             </span>
           </div>
         </div>
-        <span className="badge badge-good">Voice Sync</span>
+        <span className="mapp-sync-pill">
+          <span className="mapp-sync-dot" aria-hidden="true" />
+          <span>Voice Sync</span>
+        </span>
       </div>
 
       <div className="mapp-voice-room-list">
@@ -123,34 +127,39 @@ export function VoiceChannelRoomsBanner({
             <div key={`${r.gameLabel}-${r.roomId}`} className="mapp-voice-room-item">
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                  <strong>
-                    {r.gameIcon} {r.gameLabel}
+                  <strong style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <Gamepad2 size={14} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
+                    <span>{stripEmoji(r.gameLabel)}</span>
                   </strong>
                   <code style={{ fontSize: 12 }}>{r.roomId}</code>
-                  <span className={`badge ${r.wager > 0 ? "badge-aurora" : "badge-good"}`}>
+                  <span className={`badge ${r.wager > 0 ? "badge-aurora" : "badge-neutral"}`}>
                     {r.wager > 0 ? `${r.wager.toLocaleString("vi-VN")} MC` : "Giao hữu 0đ"}
                   </span>
                 </div>
                 <span className="muted" style={{ fontSize: 12, display: "block", marginTop: 3 }}>
                   Chủ bàn: <strong>{r.hostName}</strong> · {r.seatedCount}/{r.maxPlayers} chỗ ·{" "}
-                  {r.status === "waiting" ? "Đang chờ bạn vào" : "Đang thi đấu"}
+                  {r.status === "waiting" ? "Đang chờ người chơi" : "Đang diễn ra"}
                 </span>
               </div>
 
               <button
                 type="button"
-                className="mapp-btn mapp-cta-btn"
+                className="mapp-btn mapp-btn-ghost"
                 disabled={joiningId !== null}
                 onClick={() => void quickJoin(r)}
-                style={{ minBlockSize: 38, paddingInline: 14 }}
+                style={{ minBlockSize: 36, paddingInline: 13 }}
               >
-                <Zap size={15} aria-hidden="true" />
+                {isFullOrPlaying ? (
+                  <Eye size={14} strokeWidth={1.5} aria-hidden="true" />
+                ) : (
+                  <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
+                )}
                 <span>
                   {joiningId === r.roomId
                     ? "Đang vào…"
                     : isFullOrPlaying
-                      ? "👀 Vào Xem Cùng Bạn"
-                      : "⚡ Vào Bàn Cùng Bạn"}
+                      ? "Vào xem"
+                      : "Vào bàn"}
                 </span>
               </button>
             </div>

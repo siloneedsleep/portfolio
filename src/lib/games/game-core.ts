@@ -49,17 +49,17 @@ export const BOT_OPPONENTS: Record<
 > = {
   easy: {
     id: "bot_moon_rabbit",
-    displayName: "🤖 Thỏ Ngọc AI (Dễ)",
+    displayName: "Thỏ Ngọc AI (Dễ)",
     avatarUrl: "https://cdn.discordapp.com/embed/avatars/1.png",
   },
   normal: {
     id: "bot_star_fox",
-    displayName: "🤖 Cáo Sao Băng AI (Thường)",
+    displayName: "Cáo Sao Băng AI (Thường)",
     avatarUrl: "https://cdn.discordapp.com/embed/avatars/2.png",
   },
   hard: {
     id: "bot_lunar_owl",
-    displayName: "🤖 Cú Ánh Trăng AI (Khó)",
+    displayName: "Cú Ánh Trăng AI (Khó)",
     avatarUrl: "https://cdn.discordapp.com/embed/avatars/4.png",
   },
 };

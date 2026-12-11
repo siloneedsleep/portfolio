@@ -91,11 +91,11 @@ export function SignIn() {
         >
           <span className="mapp-sync-pill">
             <span className="mapp-sync-dot" aria-hidden="true" />
-            <span>Kết nối trực tiếp Moonys BOT</span>
+            <span>Đồng bộ trực tiếp Moonys BOT</span>
           </span>
-          <span className="badge badge-aurora">
-            <Sparkles size={12} aria-hidden="true" />
-            Discord Activity & Web
+          <span className="badge badge-neutral">
+            <Sparkles size={12} strokeWidth={1.5} aria-hidden="true" />
+            Web &amp; Discord Activity
           </span>
         </div>
 
@@ -105,18 +105,16 @@ export function SignIn() {
             <img src="/moonys/moonys-avatar.jpg" alt="Moonys" width={56} height={56} />
           </span>
           <div>
-            <span className="eyebrow">MOONYS ECOSYSTEM</span>
-            <h1 style={{ fontSize: 26, margin: "4px 0 0", lineHeight: 1.2 }}>
-              Chào Mừng Đến Với{" "}
-              <span className="mapp-text-gradient">Moonys Hub</span>
+            <span className="eyebrow">MOONYS WEB &amp; ACTIVITY</span>
+            <h1 style={{ fontSize: 24, margin: "4px 0 0", lineHeight: 1.25 }}>
+              Đăng nhập vào Moonys
             </h1>
           </div>
         </div>
 
-        <p className="muted" style={{ marginTop: 0, marginBottom: 22, fontSize: 13.5 }}>
-          Đồng bộ thời gian thực ví <strong>MoonCoin</strong>, <strong>Thẻ Kết Hôn</strong>,{" "}
-          <strong>Kho Giftcode</strong>, <strong>Bảng Xếp Hạng</strong> và{" "}
-          <strong>Sảnh Game</strong> cùng máy chủ Discord Moonys.
+        <p className="muted" style={{ marginTop: 0, marginBottom: 24, fontSize: 13.5 }}>
+          Dùng tài khoản Discord để mở ví <strong>MoonCoin</strong>, vào phòng chơi{" "}
+          <strong>UNO, Cờ Vua, Caro, Nối 4, 2048</strong>, đổi Giftcode và xem hồ sơ trên máy chủ Moonys.
         </p>
 
         {oauthError ? (
@@ -135,34 +133,33 @@ export function SignIn() {
           className="mapp-discord-btn"
           onClick={() => window.location.assign("/moonys/api/auth/discord/login")}
         >
-          <Gamepad2 size={20} aria-hidden="true" />
-          <span>🎮 Đăng nhập bằng Discord</span>
+          <Gamepad2 size={18} strokeWidth={1.5} aria-hidden="true" />
+          <span>Đăng nhập bằng Discord</span>
         </button>
 
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 9,
-            marginTop: 15,
-            padding: "10px 13px",
-            borderRadius: 12,
-            background: "rgba(99, 102, 241, 0.09)",
-            border: "1px solid rgba(165, 180, 252, 0.16)",
+            gap: 10,
+            marginTop: 16,
+            padding: "11px 13px",
+            borderRadius: 10,
+            background: "#0C0E14",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
             fontSize: 12,
-            color: "#B9C3E8",
+            color: "#8A8F98",
           }}
         >
-          <ShieldCheck size={16} aria-hidden="true" style={{ color: "#38BDF8", flexShrink: 0 }} />
+          <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" style={{ color: "#B8A9FF", flexShrink: 0 }} />
           <span>
-            Tự động phân quyền <strong>Thành Viên</strong>, <strong>Quản Lý Sự Kiện</strong>,{" "}
-            <strong>Admin</strong>, <strong>Owner Server</strong> &amp; <strong>Owner BOT</strong>.
+            Nhận diện tự động vai trò Thành viên, Quản lý Sự kiện, Admin và Owner trên server.
           </span>
         </div>
 
         <details className="mapp-disclosure">
           <summary>
-            <KeyRound size={14} aria-hidden="true" style={{ color: "#C8B6FF" }} />
+            <KeyRound size={14} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
             <span>Đăng nhập quản trị dự phòng</span>
           </summary>
 
@@ -214,7 +211,7 @@ export function SignIn() {
               </p>
             ) : null}
 
-            <button className="primary" type="submit" disabled={loading}>
+            <button className="mapp-btn mapp-btn-ghost" type="submit" disabled={loading}>
               {loading ? "Đang xác thực..." : "Đăng nhập quản trị"}
             </button>
           </form>

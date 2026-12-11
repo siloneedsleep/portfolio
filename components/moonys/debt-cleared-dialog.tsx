@@ -1,6 +1,6 @@
 "use client";
 
-import { PartyPopper, Sparkles } from "lucide-react";
+import { CheckCircle2, Coins } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 
 export function DebtClearedDialog({
@@ -68,53 +68,54 @@ export function DebtClearedDialog({
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <span
           style={{
-            width: 46,
-            height: 46,
-            borderRadius: 14,
+            width: 44,
+            height: 44,
+            borderRadius: 12,
             display: "grid",
             placeItems: "center",
-            background: "rgba(46, 204, 113, 0.18)",
-            color: "#2ECC71",
+            background: "rgba(52, 211, 153, 0.12)",
+            border: "1px solid rgba(52, 211, 153, 0.25)",
+            color: "#34D399",
             flexShrink: 0,
           }}
           aria-hidden="true"
         >
-          <PartyPopper size={24} />
+          <CheckCircle2 size={22} strokeWidth={1.5} />
         </span>
         <div>
-          <span className="eyebrow" style={{ color: "#2ECC71" }}>
-            KHÔI PHỤC TÀI KHOẢN THÀNH CÔNG
+          <span className="eyebrow" style={{ color: "#34D399" }}>
+            MỞ KHÓA TÀI KHOẢN
           </span>
-          <h1 id={titleId}>🎉 Chúc Mừng! Bạn Đã Được Xóa Nợ</h1>
+          <h1 id={titleId} style={{ color: "#EDEDEF" }}>Đã tất toán xong khoản nợ</h1>
         </div>
       </div>
 
-      <p className="muted" style={{ margin: 0, color: "#dcd9ee" }}>
-        Ví MoonCoin của bạn đã trở lại mức an toàn. Toàn bộ kèo cược MoonCoin, giao dịch và tính năng trên{" "}
-        <strong>Moonys BOT</strong> & <strong>Moonys Mini App</strong> đã được mở khóa hoàn toàn!
+      <p className="muted" style={{ margin: 0 }}>
+        Số dư MoonCoin của bạn đã về mức dương. Toàn bộ phòng cược, chuyển khoản và lệnh trên{" "}
+        <strong>Moonys BOT</strong> cùng ứng dụng web đã mở lại bình thường.
       </p>
 
       <div
         style={{
-          padding: "13px 16px",
-          borderRadius: 13,
-          background: "rgba(46, 204, 113, 0.11)",
-          border: "1px solid rgba(46, 204, 113, 0.3)",
+          padding: "12px 15px",
+          borderRadius: 12,
+          background: "#0C0E14",
+          border: "1px solid rgba(52, 211, 153, 0.22)",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
         }}
       >
-        <span style={{ fontSize: 12, color: "#b6e8c8" }}>Số dư hiện tại</span>
-        <strong style={{ color: "#9ff2c1", fontSize: 15, display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <Sparkles size={15} aria-hidden="true" />
+        <span style={{ fontSize: 12.5, color: "#8A8F98" }}>Số dư hiện tại</span>
+        <strong className="mapp-mono" style={{ color: "#A7F3D0", fontSize: 14.5, display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <Coins size={14} strokeWidth={1.5} aria-hidden="true" />
           {formattedBalance}
         </strong>
       </div>
 
       <form method="dialog" style={{ display: "flex", justifyContent: "flex-end", margin: 0 }}>
-        <button type="submit" value="ok" autoFocus className="mapp-btn mapp-btn-emerald">
-          Tuyệt vời, tiếp tục thôi!
+        <button type="submit" value="ok" autoFocus className="mapp-btn mapp-cta-btn">
+          Tiếp tục
         </button>
       </form>
     </dialog>

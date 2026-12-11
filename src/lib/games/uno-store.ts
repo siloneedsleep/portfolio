@@ -68,13 +68,20 @@ export const UNO_ALLOWED_WAGERS = [
   50_000,
 ] as const;
 
-export const UNO_ALLOWED_EMOTES = ["😂", "😱", "🔥", "💀", "👏", "😎"] as const;
+export const UNO_ALLOWED_EMOTES = [
+  "\uD83D\uDE02",
+  "\uD83D\uDE31",
+  "\uD83D\uDD25",
+  "\uD83D\uDC80",
+  "\uD83D\uDC4F",
+  "\uD83D\uDE0E",
+] as const;
 
 const BOT_PROFILES: ReadonlyArray<{ name: string; id: string }> = [
-  { id: "bot_moon_rabbit", name: "🤖 Thỏ Ngọc AI" },
-  { id: "bot_star_fox", name: "🤖 Cáo Sao Băng AI" },
-  { id: "bot_lunar_owl", name: "🤖 Cú Ánh Trăng AI" },
-  { id: "bot_nebula_cat", name: "🤖 Mèo Tinh Vân AI" },
+  { id: "bot_moon_rabbit", name: "Thỏ Ngọc AI" },
+  { id: "bot_star_fox", name: "Cáo Sao Băng AI" },
+  { id: "bot_lunar_owl", name: "Cú Ánh Trăng AI" },
+  { id: "bot_nebula_cat", name: "Mèo Tinh Vân AI" },
 ];
 
 const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -1494,7 +1501,7 @@ export async function leaveUnoRoom(params: {
     if (seatObj) {
       seatObj.type = "bot";
       seatObj.botDifficulty = room.botDifficulty;
-      seatObj.displayName = `🤖 AI (${seatObj.displayName.slice(0, 12)})`;
+      seatObj.displayName = `AI (${seatObj.displayName.slice(0, 12)})`;
       seatObj.userId = `bot_forfeit_${seatObj.seat}`;
       seatObj.connected = false;
     }

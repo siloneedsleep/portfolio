@@ -1,9 +1,33 @@
 "use client";
 
-import { Copy, Crown, DoorOpen, Play, Volume2, VolumeX } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRightLeft,
+  CheckCircle2,
+  Coins,
+  Copy,
+  Crown,
+  DoorOpen,
+  Eye,
+  Flag,
+  Layers,
+  Palette,
+  Play,
+  Plus,
+  Repeat,
+  Scale,
+  SkipForward,
+  Swords,
+  Trophy,
+  Users,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { stripEmoji, UnoEmoteIcon } from "@/components/nocturne";
 import { useDiscordPresence } from "@/components/moonys/discord-activity-provider";
 import { ShareRoomInviteButton } from "@/src/components/moonys/games/ShareRoomInviteButton";
 import { UNO_HEX, UnoCardBack, UnoCardFace } from "@/src/components/moonys/games/UnoCard";
@@ -12,7 +36,22 @@ import type { SanitizedSeatView, SanitizedUnoRoomView } from "@/src/lib/games/un
 import { isSfxMuted, setSfxMuted, unoSfx } from "@/src/lib/games/uno-sfx";
 
 const TURN_MS = 20_000;
-const EMOTES = ["😂", "😱", "🔥", "💀", "👏", "😎"] as const;
+const EMOTES = [
+  "\uD83D\uDE02",
+  "\uD83D\uDE31",
+  "\uD83D\uDD25",
+  "\uD83D\uDC80",
+  "\uD83D\uDC4F",
+  "\uD83D\uDE0E",
+] as const;
+const EMOTE_ARIA_VI: Record<string, string> = {
+  "\uD83D\uDE02": "Cười",
+  "\uD83D\uDE31": "Bất ngờ",
+  "\uD83D\uDD25": "Cháy",
+  "\uD83D\uDC80": "Toang",
+  "\uD83D\uDC4F": "Vỗ tay",
+  "\uD83D\uDE0E": "Ngầu",
+};
 const COLOR_VI: Record<CardColor, string> = {
   red: "Đỏ",
   yellow: "Vàng",
@@ -130,8 +169,11 @@ function SeatBadge({
   return (
     <div className="uno-seat" data-pos={position} data-turn={isTurn ? "true" : undefined}>
       {seat.emote ? (
-        <span className="uno-emote-bubble" aria-live="polite">
-          {seat.emote.emote}
+        <span
+          className="uno-emote-bubble inline-flex items-center justify-center rounded-full border border-white/15 bg-[#11131A] p-1.5 text-[#EDEDEF] shadow-lg"
+          aria-live="polite"
+        >
+          <UnoEmoteIcon emoteId={seat.emote.emote} size={18} />
         </span>
       ) : null}
       <div className="uno-seat-avatar">
@@ -154,10 +196,16 @@ function SeatBadge({
           ? seat.cards.map((c) => <UnoCardFace key={c.id} card={c} size="xs" />)
           : Array.from({ length: showMini }, (_, i) => <UnoCardBack key={i} size="xs" />)}
       </div>
-      {seat.isTeammateHand ? <span className="uno-team-tag">🤝 Bài Đồng Đội</span> : null}
+      {seat.isTeammateHand ? (
+        <span className="uno-team-tag inline-flex items-center gap-1">
+          <Users size={11} strokeWidth={1.5} aria-hidden="true" />
+          <span>Bài đồng đội</span>
+        </span>
+      ) : null}
       {vulnerable && canCatch ? (
-        <button type="button" className="uno-catch-btn" onClick={onCatch}>
-          🚨 Bắt Lỗi UNO!
+        <button type="button" className="uno-catch-btn inline-flex items-center gap-1" onClick={onCatch}>
+          <AlertTriangle size={12} strokeWidth={1.5} aria-hidden="true" />
+          <span>Bắt lỗi UNO!</span>
         </button>
       ) : null}
     </div>
@@ -168,7 +216,10 @@ function ColorPicker({ onPick, onCancel }: { onPick: (c: CardColor) => void; onC
   return (
     <div className="uno-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="uno-color-title">
       <div className="uno-modal">
-        <h2 id="uno-color-title">🎨 Chọn màu tiếp theo</h2>
+        <h2 id="uno-color-title" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <Palette size={18} strokeWidth={1.5} aria-hidden="true" style={{ color: "#B8A9FF" }} />
+          <span>Chọn màu tiếp theo</span>
+        </h2>
         <div className="uno-color-wheel">
           {(["red", "yellow", "green", "blue"] as const).map((c) => (
             <button
@@ -199,7 +250,7 @@ export function UnoArenaHub({ roomId, viewerUserId }: { roomId: string; viewerUs
     ? Math.max(1, room.lobbySeats.filter((s) => s.occupied).length)
     : 1;
   useDiscordPresence({
-    details: "🃏 UNO Cổ Điển 1:1",
+    details: "UNO Cổ Điển 1:1",
     state: room?.status === "playing" ? "Đang đấu bài trực tiếp" : "Đang chờ trong phòng",
     partySize: [seatedPlayers, room?.maxPlayers ?? 4],
   });
@@ -377,8 +428,11 @@ export function UnoArenaHub({ roomId, viewerUserId }: { roomId: string; viewerUs
   if (fatal) {
     return (
       <div className="uno-fatal">
-        <h1>🃏 {fatal}</h1>
-        <Link href="/moonys/games/uno" className="mapp-btn mapp-btn-lav">
+        <h1 style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <Layers size={22} strokeWidth={1.5} aria-hidden="true" />
+          <span>{fatal}</span>
+        </h1>
+        <Link href="/moonys/games/uno" className="mapp-btn mapp-btn-ghost">
           Về Sảnh UNO
         </Link>
       </div>
@@ -396,19 +450,25 @@ export function UnoArenaHub({ roomId, viewerUserId }: { roomId: string; viewerUs
 
   const header = (
     <div className="uno-arena-head">
-      <Link href="/moonys/games/uno" className="uno-back-link">
-        ← Sảnh UNO
+      <Link href="/moonys/games/uno" className="uno-back-link inline-flex items-center gap-1.5">
+        <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />
+        <span>Sảnh UNO</span>
       </Link>
       <div className="uno-arena-head-meta">
         <button type="button" className="uno-code-chip mapp-mono" onClick={() => void copyCode()}>
-          <Copy size={12} aria-hidden="true" /> {copied ? "Đã chép!" : roomId}
+          <Copy size={12} strokeWidth={1.5} aria-hidden="true" /> {copied ? "Đã chép!" : roomId}
         </button>
         <span className="badge badge-neutral">{room.mode === "2v2" ? "2v2" : "Cổ Điển"}</span>
         <span className="badge badge-neutral">{room.format === "points500" ? "Đua 500 Điểm" : "1 Ván"}</span>
         <span className={`badge ${room.wager > 0 ? "badge-aurora" : "badge-good"}`}>
           {room.wager > 0 ? `${room.wager.toLocaleString("vi-VN")} MC` : "Giao hữu 0đ"}
         </span>
-        {room.spectatorCount > 0 ? <span className="badge badge-neutral">👀 {room.spectatorCount}</span> : null}
+        {room.spectatorCount > 0 ? (
+          <span className="badge badge-neutral">
+            <Eye size={12} strokeWidth={1.5} aria-hidden="true" />
+            <span>{room.spectatorCount}</span>
+          </span>
+        ) : null}
         <button
           type="button"
           className="uno-icon-btn"
@@ -459,18 +519,28 @@ export function UnoArenaHub({ roomId, viewerUserId }: { roomId: string; viewerUs
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={s.avatarUrl} alt="" width={52} height={52} />
                     <strong className={s.isRoyalGold ? "uno-royal" : undefined}>
-                      {s.userId === room.hostUserId ? <Crown size={13} aria-label="Chủ phòng" /> : null} {s.displayName}
+                      {s.userId === room.hostUserId ? <Crown size={13} strokeWidth={1.5} aria-label="Chủ phòng" /> : null} {s.displayName}
                     </strong>
-                    {s.roleLabel ? <span className="uno-seat-sub">{s.roleLabel}</span> : null}
+                    {s.roleLabel ? <span className="uno-seat-sub">{stripEmoji(s.roleLabel)}</span> : null}
                   </>
                 ) : (
                   <button
                     type="button"
-                    className="uno-empty-seat"
+                    className="uno-empty-seat inline-flex items-center gap-1.5"
                     disabled={busy}
                     onClick={() => void lobbyCall("join", { preferredSeat: s.seat })}
                   >
-                    {seated ? "↔ Đổi sang ghế này" : "➕ Ngồi vào"}
+                    {seated ? (
+                      <>
+                        <ArrowRightLeft size={13} strokeWidth={1.5} aria-hidden="true" />
+                        <span>Đổi ghế</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus size={13} strokeWidth={1.5} aria-hidden="true" />
+                        <span>Ngồi vào</span>
+                      </>
+                    )}
                   </button>
                 )}
                 <span className="uno-seat-sub">
@@ -616,7 +686,7 @@ export function UnoArenaHub({ roomId, viewerUserId }: { roomId: string; viewerUs
 
         <ol className="uno-ticker" aria-label="Diễn biến bàn chơi">
           {game.events.slice(-4).reverse().map((e) => (
-            <li key={e.id}>{e.text}</li>
+            <li key={e.id}>{stripEmoji(e.text)}</li>
           ))}
         </ol>
       </section>
@@ -645,18 +715,24 @@ export function UnoArenaHub({ roomId, viewerUserId }: { roomId: string; viewerUs
                     void act({ type: "call_uno" });
                   }}
                 >
-                  🔴 HÔ UNO!
+                  HÔ UNO!
                 </button>
               ) : null}
               {canLateCall ? (
                 <button type="button" className="uno-uno-btn" onClick={() => void act({ type: "call_uno" })}>
-                  🔴 HÔ UNO NGAY!
+                  HÔ UNO NGAY!
                 </button>
               ) : null}
               <div className="uno-emote-bar" role="group" aria-label="Biểu cảm">
                 {EMOTES.map((em) => (
-                  <button key={em} type="button" onClick={() => void act({ type: "emote", emoteId: em })} aria-label={`Gửi ${em}`}>
-                    {em}
+                  <button
+                    key={em}
+                    type="button"
+                    onClick={() => void act({ type: "emote", emoteId: em })}
+                    aria-label={EMOTE_ARIA_VI[em] ?? "Biểu cảm"}
+                    title={EMOTE_ARIA_VI[em] ?? "Biểu cảm"}
+                  >
+                    <UnoEmoteIcon emoteId={em} size={15} />
                   </button>
                 ))}
               </div>
@@ -665,12 +741,14 @@ export function UnoArenaHub({ roomId, viewerUserId }: { roomId: string; viewerUs
 
           {drawnPrompt ? (
             <div className="uno-drawn-bar" role="group" aria-label="Lá vừa rút có thể đánh">
-              <span>Lá vừa rút đánh được!</span>
-              <button type="button" className="mapp-btn mapp-btn-lav" disabled={busy} onClick={playDrawn}>
-                🃏 Đánh Lá Vừa Rút
+              <span>Lá vừa rút đánh được</span>
+              <button type="button" className="mapp-btn mapp-cta-btn" disabled={busy} onClick={playDrawn}>
+                <Layers size={14} strokeWidth={1.5} aria-hidden="true" />
+                <span>Đánh lá vừa rút</span>
               </button>
               <button type="button" className="mapp-btn mapp-btn-ghost" disabled={busy} onClick={() => void act({ type: "pass_drawn" })}>
-                ⏭️ Bỏ Lượt
+                <SkipForward size={14} strokeWidth={1.5} aria-hidden="true" />
+                <span>Bỏ lượt</span>
               </button>
             </div>
           ) : null}
@@ -695,7 +773,10 @@ export function UnoArenaHub({ roomId, viewerUserId }: { roomId: string; viewerUs
           </div>
         </section>
       ) : (
-        <p className="uno-spectator-note muted">👀 Bạn đang xem trực tiếp với tư cách Khán giả.</p>
+        <p className="uno-spectator-note muted inline-flex items-center justify-center gap-1.5">
+          <Eye size={14} strokeWidth={1.5} aria-hidden="true" />
+          <span>Bạn đang xem trực tiếp với tư cách Khán giả.</span>
+        </p>
       )}
 
       {needInitialColor && !pendingWild ? <ColorPicker onPick={pickColorInitial} /> : null}
@@ -704,7 +785,10 @@ export function UnoArenaHub({ roomId, viewerUserId }: { roomId: string; viewerUs
       {needChallenge && game.pendingWild4 ? (
         <div className="uno-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="uno-challenge-title">
           <div className="uno-modal">
-            <h2 id="uno-challenge-title">⚖️ Bạn bị đánh +4!</h2>
+            <h2 id="uno-challenge-title" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <Scale size={18} strokeWidth={1.5} aria-hidden="true" style={{ color: "#B8A9FF" }} />
+              <span>Bạn bị đánh +4</span>
+            </h2>
             <p className="muted">
               {game.seats[game.pendingWild4.playedBySeat]?.displayName} đổi sang màu{" "}
               <strong style={{ color: UNO_HEX[game.pendingWild4.chosenColor] }}>{COLOR_VI[game.pendingWild4.chosenColor]}</strong>.
@@ -712,11 +796,12 @@ export function UnoArenaHub({ roomId, viewerUserId }: { roomId: string; viewerUs
               <strong style={{ color: UNO_HEX[game.pendingWild4.previousColor] }}>{COLOR_VI[game.pendingWild4.previousColor]}</strong>.
             </p>
             <p className="uno-small muted">
-              Thách thức: nếu họ còn lá cùng màu trước đó → họ rút 4 và bạn được đánh tiếp. Nếu không → bạn rút 6 và mất lượt.
+              Thách +4: nếu họ còn lá cùng màu trước đó → họ rút 4 và bạn được đánh tiếp. Nếu không → bạn rút 6 và mất lượt.
             </p>
             <div className="uno-modal-actions">
               <button type="button" className="mapp-btn mapp-btn-crimson" disabled={busy} onClick={() => void act({ type: "challenge_w4", challenge: true })}>
-                ⚔️ Thách Thức
+                <Swords size={14} strokeWidth={1.5} aria-hidden="true" />
+                <span>Thách +4</span>
               </button>
               <button type="button" className="mapp-btn mapp-btn-ghost" disabled={busy} onClick={() => void act({ type: "challenge_w4", challenge: false })}>
                 Chấp nhận rút 4
@@ -729,12 +814,25 @@ export function UnoArenaHub({ roomId, viewerUserId }: { roomId: string; viewerUs
       {ended && summary ? (
         <div className="uno-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="uno-end-title">
           <div className="uno-modal uno-end-modal">
-            <h2 id="uno-end-title">
-              {room.status === "finished"
-                ? iWon
-                  ? "🏆 Chiến Thắng!"
-                  : `🏁 ${game.seats[summary.winnerSeat]?.displayName} thắng trận!`
-                : `🎉 ${game.seats[summary.winnerSeat]?.displayName} thắng ván ${summary.roundNumber}!`}
+            <h2 id="uno-end-title" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              {room.status === "finished" ? (
+                iWon ? (
+                  <>
+                    <Trophy size={20} strokeWidth={1.5} aria-hidden="true" style={{ color: "#E2C375" }} />
+                    <span>Chiến thắng</span>
+                  </>
+                ) : (
+                  <>
+                    <Flag size={18} strokeWidth={1.5} aria-hidden="true" />
+                    <span>{game.seats[summary.winnerSeat]?.displayName} thắng trận</span>
+                  </>
+                )
+              ) : (
+                <>
+                  <CheckCircle2 size={18} strokeWidth={1.5} aria-hidden="true" style={{ color: "#34D399" }} />
+                  <span>{game.seats[summary.winnerSeat]?.displayName} thắng ván {summary.roundNumber}</span>
+                </>
+              )}
             </h2>
             <p className="mapp-mono">
               +{summary.pointsEarned} điểm • Tổng {summary.totalScoreAfter}
@@ -753,10 +851,13 @@ export function UnoArenaHub({ roomId, viewerUserId }: { roomId: string; viewerUs
               ))}
             </ul>
             {room.status === "finished" && room.payoutSummary && room.payoutSummary.wager > 0 ? (
-              <p className="uno-payout">
-                {myPayout > 0
-                  ? `💰 Bạn nhận ${myPayout.toLocaleString("vi-VN")} MoonCoin!`
-                  : `Tổng pot ${room.payoutSummary.totalPot.toLocaleString("vi-VN")} MC`}
+              <p className="uno-payout inline-flex items-center gap-1.5">
+                <Coins size={15} strokeWidth={1.5} aria-hidden="true" />
+                <span>
+                  {myPayout > 0
+                    ? `Bạn nhận ${myPayout.toLocaleString("vi-VN")} MoonCoin`
+                    : `Tổng pot ${room.payoutSummary.totalPot.toLocaleString("vi-VN")} MC`}
+                </span>
               </p>
             ) : null}
             <div className="uno-modal-actions">
@@ -766,11 +867,12 @@ export function UnoArenaHub({ roomId, viewerUserId }: { roomId: string; viewerUs
                 </button>
               ) : mySeat >= 0 ? (
                 <button type="button" className="mapp-btn mapp-cta-btn" disabled={busy} onClick={() => void act({ type: "rematch" })}>
-                  🔁 Chơi Lại
+                  <Repeat size={15} strokeWidth={1.5} aria-hidden="true" />
+                  <span>Chơi lại</span>
                 </button>
               ) : null}
               <Link href="/moonys/games/uno" className="mapp-btn mapp-btn-ghost">
-                Về Sảnh
+                Về sảnh
               </Link>
             </div>
           </div>

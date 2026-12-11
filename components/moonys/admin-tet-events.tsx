@@ -1,5 +1,6 @@
 "use client";
 
+import { BarChart3, Bell, Clock, FlaskConical, Gift, Save, Sparkles, Trophy } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import type { AdminTetEventData } from "@/src/lib/tet-events";
@@ -114,7 +115,7 @@ export function AdminTetEventsTab({ guild }: { guild: string }) {
         return;
       }
       setData(json);
-      setNotice({ text: "✅ Đã cập nhật cấu hình Sự Kiện Tết 2027 thành công!" });
+      setNotice({ text: "Đã cập nhật cấu hình Sự kiện Tết 2027." });
     } finally {
       setSaving(false);
     }
@@ -151,8 +152,8 @@ export function AdminTetEventsTab({ guild }: { guild: string }) {
       syncScheduleDrafts(json.schedules);
       setSchedNotice({
         text: testPlusMinutes
-          ? `🧪 Đã đặt giờ test +${testPlusMinutes} phút cho "${eventKey}" (đã reset cờ nhắc DM 5 phút)!`
-          : `✅ Đã lưu lịch trình "${eventKey}" theo giờ Việt Nam (UTC+7)!`,
+          ? `Đã đặt giờ test +${testPlusMinutes} phút cho "${eventKey}" (đã reset cờ nhắc DM 5 phút).`
+          : `Đã lưu lịch trình "${eventKey}" theo giờ Việt Nam (UTC+7).`,
       });
     } finally {
       setSchedBusyKey(null);
@@ -170,13 +171,16 @@ export function AdminTetEventsTab({ guild }: { guild: string }) {
   return (
     <div style={{ display: "grid", gap: 18 }}>
       {canEditSchedule && schedules.length > 0 ? (
-        <SpotlightGlassCard beam variant="gold">
-          <span className="eyebrow">🕒 LỊCH TRÌNH &amp; NHẮC HẸN DM TẾT 2027 (UTC+7)</span>
+        <SpotlightGlassCard>
+          <span className="eyebrow" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <Clock size={12} strokeWidth={1.5} aria-hidden="true" />
+            <span>LỊCH TRÌNH &amp; NHẮC HẸN DM TẾT 2027 (UTC+7)</span>
+          </span>
           <h2 style={{ fontSize: 19, margin: "6px 0 6px" }}>
-            Bộ Hẹn Giờ Tự Động &amp; Test Watchdog 5 Phút
+            Bộ hẹn giờ tự động &amp; Test Watchdog 5 phút
           </h2>
           <p className="muted" style={{ margin: "0 0 14px", fontSize: 13 }}>
-            Khi dời giờ về tương lai hoặc bấm <b>🧪 Đặt Test +6 Phút</b>, hệ thống tự động reset trạng thái nhắc hẹn để Moonys BOT bắn DM nhắc toàn bộ người đăng ký đúng 5 phút trước giờ bắt đầu.
+            Khi dời giờ về tương lai hoặc bấm Test +6 phút, hệ thống tự động đặt lại trạng thái nhắc hẹn để bot gửi DM cho toàn bộ người đăng ký đúng 5 phút trước giờ bắt đầu.
           </p>
           <div style={{ display: "grid", gap: 12 }}>
             {schedules.map((row) => {
@@ -190,19 +194,30 @@ export function AdminTetEventsTab({ guild }: { guild: string }) {
                 <div
                   key={row.eventKey}
                   style={{
-                    padding: 12,
+                    padding: 14,
                     borderRadius: 12,
-                    background: "rgba(255,255,255,0.04)",
+                    background: "rgba(255,255,255,0.025)",
                     border: "1px solid rgba(255,255,255,0.08)",
+                    borderTop: "1px solid rgba(255,255,255,0.16)",
                     display: "grid",
                     gap: 10,
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
                     <div>
-                      <div style={{ fontWeight: 700, fontSize: 14 }}>{row.title}</div>
-                      <div className="muted" style={{ fontSize: 12 }}>
-                        Mã: <code>{row.eventKey}</code> • {row.lunarLabel} • 🔔 {row.subscriberCount} người đăng ký DM
+                      <div style={{ fontWeight: 600, fontSize: 14, color: "#EDEDEF" }}>{row.title}</div>
+                      <div
+                        className="muted"
+                        style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}
+                      >
+                        <span>
+                          Mã: <code>{row.eventKey}</code>
+                        </span>
+                        <span>· {row.lunarLabel} ·</span>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <Bell size={12} strokeWidth={1.5} aria-hidden="true" />
+                          <span>{row.subscriberCount} người đăng ký DM</span>
+                        </span>
                       </div>
                     </div>
                     <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}>
@@ -254,19 +269,21 @@ export function AdminTetEventsTab({ guild }: { guild: string }) {
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     <button
                       type="button"
-                      className="btn primary"
+                      className="mapp-btn mapp-btn-ghost"
                       disabled={isBusy}
                       onClick={() => void saveScheduleRow(row.eventKey)}
                     >
-                      {isBusy ? "Đang lưu..." : "💾 Lưu Giờ Sự Kiện"}
+                      <Save size={14} strokeWidth={1.5} aria-hidden="true" />
+                      <span>{isBusy ? "Đang lưu..." : "Lưu giờ sự kiện"}</span>
                     </button>
                     <button
                       type="button"
-                      className="btn"
+                      className="mapp-btn mapp-btn-ghost"
                       disabled={isBusy}
                       onClick={() => void saveScheduleRow(row.eventKey, 6)}
                     >
-                      🧪 Đặt Test +6 Phút
+                      <FlaskConical size={14} strokeWidth={1.5} aria-hidden="true" />
+                      <span>Đặt Test +6 phút</span>
                     </button>
                   </div>
                 </div>
@@ -281,20 +298,20 @@ export function AdminTetEventsTab({ guild }: { guild: string }) {
         </SpotlightGlassCard>
       ) : null}
 
-      <SpotlightGlassCard beam>
-        <span className="eyebrow">🧧 ĐIỀU PHỐI SỰ KIỆN TẾT 2027</span>
+      <SpotlightGlassCard>
+        <span className="eyebrow">ĐIỀU PHỐI SỰ KIỆN TẾT 2027</span>
         <h2 style={{ fontSize: 19, margin: "6px 0 12px" }}>
           ARG Web Clue, NPC AI &amp; Se Duyên Đầu Xuân
         </h2>
         <form onSubmit={handleSave} className="form-grid">
           <label>
-            <span>Trạng thái ARG (Điệp Vụ Giải Cứu)</span>
+            <span>Trạng thái ARG (Điệp vụ Giải cứu)</span>
             <select
               value={argActive ? "on" : "off"}
               onChange={(e) => setArgActive(e.target.value === "on")}
             >
-              <option value="off">⚪ Tắt (Ẩn mảnh mật mã trên Web)</option>
-              <option value="on">🔴 Kích hoạt (Hiển thị mảnh mật mã trên /moonys/tet)</option>
+              <option value="off">Tắt — Ẩn mảnh mật mã trên Web</option>
+              <option value="on">Kích hoạt — Hiển thị mảnh mật mã trên /moonys/tet</option>
             </select>
           </label>
           <label>
@@ -303,8 +320,8 @@ export function AdminTetEventsTab({ guild }: { guild: string }) {
               value={seduyenFreeRing ? "on" : "off"}
               onChange={(e) => setSeduyenFreeRing(e.target.value === "on")}
             >
-              <option value="off">⚪ Tắt</option>
-              <option value="on">💍 Đang Bật (/marry miễn phí cho người chưa có nhẫn)</option>
+              <option value="off">Tắt</option>
+              <option value="on">Đang bật — /marry miễn phí cho người chưa có nhẫn</option>
             </select>
           </label>
           <label className="full">
@@ -334,9 +351,10 @@ export function AdminTetEventsTab({ guild }: { guild: string }) {
               placeholder="VD: GIAOTHUA"
             />
           </label>
-          <div className="full">
-            <button className="btn primary" type="submit" disabled={saving}>
-              {saving ? "Đang lưu..." : "💾 Lưu Cấu Hình Sự Kiện Tết"}
+          <div className="full" style={{ display: "flex", justifyContent: "flex-end" }}>
+            <button className="mapp-btn mapp-cta-btn" type="submit" disabled={saving}>
+              <Save size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>{saving ? "Đang lưu..." : "Lưu cấu hình Sự kiện Tết"}</span>
             </button>
           </div>
         </form>
@@ -348,13 +366,37 @@ export function AdminTetEventsTab({ guild }: { guild: string }) {
       </SpotlightGlassCard>
 
       <SpotlightGlassCard>
-        <h3 style={{ fontSize: 16, margin: "0 0 10px" }}>
-          📊 Thống Kê Trực Tiếp (Túi Mù: {data?.blindBoxes.length ?? 0} • Đội UNO 2v2: {data?.uno2v2Teams.length ?? 0})
+        <h3
+          style={{
+            fontSize: 16,
+            margin: "0 0 12px",
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+          }}
+        >
+          <BarChart3 size={16} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
+          <span>
+            Thống kê trực tiếp (Túi mù: {data?.blindBoxes.length ?? 0} · Đội UNO 2v2:{" "}
+            {data?.uno2v2Teams.length ?? 0})
+          </span>
         </h3>
-        <div className="muted" style={{ fontSize: 13, display: "grid", gap: 6 }}>
-          <div>🏆 ARG Winners: {data?.argWinners.length ?? 0}/10</div>
-          <div>✨ Thần Tài Xông Đất: {data?.xongdatWinners.length ?? 0}/3</div>
-          <div>🎁 Túi Mù đã khui: {data?.blindBoxes.filter((b) => b.opened).length ?? 0}/{data?.blindBoxes.length ?? 0}</div>
+        <div className="muted" style={{ fontSize: 13, display: "grid", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Trophy size={14} strokeWidth={1.5} aria-hidden="true" />
+            <span>ARG Winners: {data?.argWinners.length ?? 0}/10</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Sparkles size={14} strokeWidth={1.5} aria-hidden="true" />
+            <span>Thần Tài Xông Đất: {data?.xongdatWinners.length ?? 0}/3</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Gift size={14} strokeWidth={1.5} aria-hidden="true" />
+            <span>
+              Túi mù đã khui: {data?.blindBoxes.filter((b) => b.opened).length ?? 0}/
+              {data?.blindBoxes.length ?? 0}
+            </span>
+          </div>
         </div>
       </SpotlightGlassCard>
     </div>

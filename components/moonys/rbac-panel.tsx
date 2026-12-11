@@ -2,6 +2,7 @@
 
 import { Crown, Gift, Plus, Search, Shield, Trash2, UserCheck } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { RoleTierIcon } from "@/components/nocturne";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 
 type RbacUserItem = {
@@ -124,8 +125,8 @@ export function RbacPanel({ guild }: { guild: string }) {
       setNotice({
         text:
           action === "add"
-            ? "✅ Đã cấp quyền thành công — đồng bộ tức thì với Moonys BOT & Web Hub!"
-            : "🗑️ Đã thu hồi quyền thành công.",
+            ? "Đã cấp quyền thành công — đồng bộ tức thì với Moonys BOT và Web Hub."
+            : "Đã thu hồi quyền thành công.",
       });
       setTargetInput("");
       await loadRbac();
@@ -172,18 +173,18 @@ export function RbacPanel({ guild }: { guild: string }) {
   return (
     <div style={{ display: "grid", gap: 18 }}>
       {/* Tier 1: Supreme Owners */}
-      <SpotlightGlassCard variant="gold" beam beamDuration={12}>
+      <SpotlightGlassCard>
         <div className="section-head">
           <div>
             <span className="eyebrow">TẦNG 1 · QUYỀN TỐI CAO (SUPREME OWNERS)</span>
             <h2 style={{ fontSize: 19, margin: "6px 0 4px" }}>
-              👑 Owner BOT &amp; Owner Server
+              Owner BOT &amp; Owner Server
             </h2>
             <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-              Sở hữu toàn quyền cấu hình máy chủ, cấp số dư Vô Cực (∞) và bổ nhiệm Admin / Quản Lý Sự Kiện.
+              Sở hữu toàn quyền cấu hình máy chủ, cấp số dư Vô Cực (∞) và bổ nhiệm Admin hoặc Quản lý Sự kiện.
             </p>
           </div>
-          <Crown size={20} aria-hidden="true" style={{ color: "#F1C40F" }} />
+          <Crown size={20} strokeWidth={1.5} aria-hidden="true" style={{ color: "#D4AF37" }} />
         </div>
 
         <div className="mapp-grid-2" style={{ marginTop: 14 }}>
@@ -194,9 +195,10 @@ export function RbacPanel({ guild }: { guild: string }) {
                 alignItems: "center",
                 gap: 12,
                 padding: "12px 14px",
-                borderRadius: 14,
-                background: "rgba(241, 196, 15, 0.09)",
-                border: "1px solid rgba(241, 196, 15, 0.35)",
+                borderRadius: 12,
+                background: "#0E1017",
+                border: "1px solid rgba(255, 255, 255, 0.08)",
+                borderTop: "1px solid rgba(212, 175, 55, 0.35)",
               }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -205,10 +207,10 @@ export function RbacPanel({ guild }: { guild: string }) {
                 alt=""
                 width={42}
                 height={42}
-                style={{ borderRadius: "50%", border: "1.5px solid #F1C40F" }}
+                style={{ borderRadius: "50%", border: "1.5px solid rgba(212, 175, 55, 0.65)" }}
               />
               <div style={{ minWidth: 0, flex: 1 }}>
-                <strong style={{ display: "block", color: "#FEF08A" }}>
+                <strong style={{ display: "block", color: "#EDEDEF" }}>
                   {data.ownerBot.displayName}
                 </strong>
                 <span className="muted mapp-mono" style={{ fontSize: 11.5 }}>
@@ -216,7 +218,8 @@ export function RbacPanel({ guild }: { guild: string }) {
                 </span>
               </div>
               <span className="mapp-role-pill" data-tone="gold">
-                👑 Owner BOT
+                <RoleTierIcon tier="OWNER_BOT" size={13} />
+                <span>Owner BOT</span>
               </span>
             </div>
           ) : null}
@@ -228,9 +231,10 @@ export function RbacPanel({ guild }: { guild: string }) {
                 alignItems: "center",
                 gap: 12,
                 padding: "12px 14px",
-                borderRadius: 14,
-                background: "rgba(241, 196, 15, 0.07)",
-                border: "1px solid rgba(241, 196, 15, 0.28)",
+                borderRadius: 12,
+                background: "#0E1017",
+                border: "1px solid rgba(255, 255, 255, 0.08)",
+                borderTop: "1px solid rgba(212, 175, 55, 0.3)",
               }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -239,10 +243,10 @@ export function RbacPanel({ guild }: { guild: string }) {
                 alt=""
                 width={42}
                 height={42}
-                style={{ borderRadius: "50%", border: "1.5px solid #F1C40F" }}
+                style={{ borderRadius: "50%", border: "1.5px solid rgba(212, 175, 55, 0.5)" }}
               />
               <div style={{ minWidth: 0, flex: 1 }}>
-                <strong style={{ display: "block", color: "#FEF08A" }}>
+                <strong style={{ display: "block", color: "#EDEDEF" }}>
                   {data.ownerServer.displayName}
                 </strong>
                 <span className="muted mapp-mono" style={{ fontSize: 11.5 }}>
@@ -250,7 +254,8 @@ export function RbacPanel({ guild }: { guild: string }) {
                 </span>
               </div>
               <span className="mapp-role-pill" data-tone="gold">
-                👑 Owner Server
+                <RoleTierIcon tier="OWNER_SERVER" size={13} />
+                <span>Owner Server</span>
               </span>
             </div>
           ) : null}
@@ -258,13 +263,13 @@ export function RbacPanel({ guild }: { guild: string }) {
       </SpotlightGlassCard>
 
       {/* Grant Permission Form + Fast Member Search */}
-      <SpotlightGlassCard beam beamDuration={11}>
+      <SpotlightGlassCard>
         <span className="eyebrow">CẤP QUYỀN TRỰC TIẾP (LIVE MONGODB SYNC)</span>
         <h2 style={{ fontSize: 19, margin: "6px 0 6px" }}>
-          🔐 Bổ Nhiệm Admin BOT hoặc Quản Lý Sự Kiện
+          Bổ nhiệm Admin BOT hoặc Quản lý Sự kiện
         </h2>
         <p className="muted" style={{ margin: "0 0 16px", fontSize: 13 }}>
-          Thay đổi có hiệu lực tức thì trên cả Web Hub lẫn các lệnh Discord trong{" "}
+          Thay đổi có hiệu lực tức thì trên Web Hub và các lệnh Discord trong{" "}
           <code>moonys-bot</code>.
         </p>
 
@@ -282,12 +287,12 @@ export function RbacPanel({ guild }: { guild: string }) {
                 )
               }
             >
-              <option value="bot_admin">🛡️ Admin BOT (Ví hữu hạn, Nợ, Giftcode, Cộng đồng)</option>
+              <option value="bot_admin">Admin BOT (Ví hữu hạn, Nợ, Giftcode, Cộng đồng)</option>
               <option value="event_manager_user">
-                🎁 Quản Lý Sự Kiện — Theo Thành Viên (Chỉ quản lý Giftcode)
+                Quản lý Sự kiện — Theo Thành viên (Chỉ quản lý Giftcode)
               </option>
               <option value="event_manager_role">
-                🏷️ Quản Lý Sự Kiện — Theo Vai Trò Discord (Role)
+                Quản lý Sự kiện — Theo Vai trò Discord (Role)
               </option>
             </select>
           </label>
@@ -336,7 +341,7 @@ export function RbacPanel({ guild }: { guild: string }) {
 
           <div className="wide" style={{ display: "flex", justifyContent: "flex-end" }}>
             <button type="submit" className="mapp-btn mapp-cta-btn" disabled={busy}>
-              <Plus size={16} aria-hidden="true" />
+              <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
               <span>{busy ? "Đang lưu..." : "Cấp quyền ngay"}</span>
             </button>
           </div>
@@ -357,7 +362,7 @@ export function RbacPanel({ guild }: { guild: string }) {
             style={{
               marginTop: 18,
               paddingTop: 16,
-              borderTop: "1px solid rgba(165, 180, 252, 0.14)",
+              borderTop: "1px solid rgba(255, 255, 255, 0.08)",
             }}
           >
             <form
@@ -373,7 +378,7 @@ export function RbacPanel({ guild }: { guild: string }) {
                 style={{ flex: "1 1 260px" }}
               />
               <button type="submit" className="mapp-btn mapp-btn-ghost" disabled={searching}>
-                <Search size={15} aria-hidden="true" />
+                <Search size={15} strokeWidth={1.5} aria-hidden="true" />
                 <span>{searching ? "Đang tìm..." : "Tìm thành viên"}</span>
               </button>
             </form>
@@ -399,13 +404,13 @@ export function RbacPanel({ guild }: { guild: string }) {
                       borderRadius: 12,
                       background:
                         targetInput === m.userId
-                          ? "rgba(99, 102, 241, 0.22)"
-                          : "rgba(8, 12, 28, 0.58)",
+                          ? "rgba(184, 169, 255, 0.14)"
+                          : "#0E1017",
                       border:
                         targetInput === m.userId
-                          ? "1px solid rgba(200, 182, 255, 0.55)"
-                          : "1px solid rgba(165, 180, 252, 0.14)",
-                      color: "#EEF2FF",
+                          ? "1px solid rgba(184, 169, 255, 0.55)"
+                          : "1px solid rgba(255, 255, 255, 0.08)",
+                      color: "#EDEDEF",
                       textAlign: "left",
                       cursor: "pointer",
                     }}
@@ -434,7 +439,7 @@ export function RbacPanel({ guild }: { guild: string }) {
                         @{m.username}
                       </small>
                     </span>
-                    <UserCheck size={14} style={{ color: "#38BDF8", flexShrink: 0 }} />
+                    <UserCheck size={14} strokeWidth={1.5} style={{ color: "#B8A9FF", flexShrink: 0 }} />
                   </button>
                 ))}
               </div>
@@ -449,12 +454,12 @@ export function RbacPanel({ guild }: { guild: string }) {
           <div className="section-head">
             <div>
               <p className="eyebrow">TẦNG 2 · ADMIN BOT ({data?.botAdmins.length ?? 0})</p>
-              <h2>🛡️ Danh sách Admin BOT</h2>
+              <h2>Danh sách Admin BOT</h2>
             </div>
-            <Shield size={18} aria-hidden="true" style={{ color: "#C8B6FF" }} />
+            <Shield size={18} strokeWidth={1.5} aria-hidden="true" style={{ color: "#B8A9FF" }} />
           </div>
           <p className="muted" style={{ fontSize: 12.5, marginTop: 0 }}>
-            Được phép xem Tổng quan, điều chỉnh số dư hữu hạn &amp; nợ âm, quản lý Giftcode, Ticket, Confession &amp; AutoResponder. Không được đặt <code>∞</code> hoặc can thiệp Owner.
+            Được phép xem Tổng quan, điều chỉnh số dư hữu hạn và nợ âm, quản lý Giftcode, Ticket, Confession và AutoResponder. Không được đặt <code>∞</code> hoặc can thiệp Owner.
           </p>
 
           {(data?.botAdmins.length ?? 0) === 0 ? (
@@ -472,8 +477,9 @@ export function RbacPanel({ guild }: { guild: string }) {
                     gap: 10,
                     padding: "10px 12px",
                     borderRadius: 12,
-                    background: "rgba(8, 12, 28, 0.58)",
-                    border: "1px solid rgba(165, 180, 252, 0.16)",
+                    background: "#0E1017",
+                    border: "1px solid rgba(255, 255, 255, 0.08)",
+                    borderTop: "1px solid rgba(255, 255, 255, 0.14)",
                   }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -492,12 +498,12 @@ export function RbacPanel({ guild }: { guild: string }) {
                   </div>
                   <button
                     type="button"
-                    className="text-button danger-text"
+                    className="mapp-btn mapp-btn-crimson"
                     disabled={busy}
                     onClick={() => void mutate("remove", "bot_admin", u.userId)}
-                    style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+                    style={{ minBlockSize: 30, padding: "4px 10px", fontSize: 12 }}
                   >
-                    <Trash2 size={13} aria-hidden="true" />
+                    <Trash2 size={13} strokeWidth={1.5} aria-hidden="true" />
                     <span>Gỡ</span>
                   </button>
                 </div>
@@ -515,12 +521,12 @@ export function RbacPanel({ guild }: { guild: string }) {
                   (data?.eventManagerRoles.length ?? 0)}
                 )
               </p>
-              <h2>🎁 Quản Lý Sự Kiện &amp; Giftcode</h2>
+              <h2>Quản lý Sự kiện &amp; Giftcode</h2>
             </div>
-            <Gift size={18} aria-hidden="true" style={{ color: "#34D399" }} />
+            <Gift size={18} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
           </div>
           <p className="muted" style={{ fontSize: 12.5, marginTop: 0 }}>
-            Chỉ được phép truy cập duy nhất phân hệ <strong>🎁 Giftcode &amp; Sự Kiện</strong>. Mọi API chỉnh ví, cấu hình hoặc kiểm duyệt khác đều bị khóa <code>403</code>.
+            Chỉ được phép truy cập phân hệ <strong>Giftcode &amp; Sự kiện</strong>. Mọi API chỉnh ví, cấu hình hoặc kiểm duyệt khác đều bị khóa <code>403</code>.
           </p>
 
           <div style={{ display: "grid", gap: 8 }}>
@@ -533,8 +539,9 @@ export function RbacPanel({ guild }: { guild: string }) {
                   gap: 10,
                   padding: "10px 12px",
                   borderRadius: 12,
-                  background: "rgba(16, 185, 129, 0.08)",
-                  border: "1px solid rgba(52, 211, 153, 0.25)",
+                  background: "#0E1017",
+                  border: "1px solid rgba(255, 255, 255, 0.08)",
+                  borderTop: "1px solid rgba(255, 255, 255, 0.14)",
                 }}
               >
                 <span
@@ -557,12 +564,12 @@ export function RbacPanel({ guild }: { guild: string }) {
                 </div>
                 <button
                   type="button"
-                  className="text-button danger-text"
+                  className="mapp-btn mapp-btn-crimson"
                   disabled={busy}
                   onClick={() => void mutate("remove", "event_manager_role", r.roleId)}
-                  style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+                  style={{ minBlockSize: 30, padding: "4px 10px", fontSize: 12 }}
                 >
-                  <Trash2 size={13} aria-hidden="true" />
+                  <Trash2 size={13} strokeWidth={1.5} aria-hidden="true" />
                   <span>Gỡ</span>
                 </button>
               </div>
@@ -577,8 +584,9 @@ export function RbacPanel({ guild }: { guild: string }) {
                   gap: 10,
                   padding: "10px 12px",
                   borderRadius: 12,
-                  background: "rgba(8, 12, 28, 0.58)",
-                  border: "1px solid rgba(165, 180, 252, 0.16)",
+                  background: "#0E1017",
+                  border: "1px solid rgba(255, 255, 255, 0.08)",
+                  borderTop: "1px solid rgba(255, 255, 255, 0.14)",
                 }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -597,12 +605,12 @@ export function RbacPanel({ guild }: { guild: string }) {
                 </div>
                 <button
                   type="button"
-                  className="text-button danger-text"
+                  className="mapp-btn mapp-btn-crimson"
                   disabled={busy}
                   onClick={() => void mutate("remove", "event_manager_user", u.userId)}
-                  style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+                  style={{ minBlockSize: 30, padding: "4px 10px", fontSize: 12 }}
                 >
-                  <Trash2 size={13} aria-hidden="true" />
+                  <Trash2 size={13} strokeWidth={1.5} aria-hidden="true" />
                   <span>Gỡ</span>
                 </button>
               </div>

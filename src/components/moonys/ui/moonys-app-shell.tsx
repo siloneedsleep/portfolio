@@ -8,6 +8,7 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  RefreshCw,
   Shield,
   Sparkles,
   Trophy,
@@ -17,6 +18,7 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { RoleTierIcon, stripEmoji } from "@/components/nocturne";
 import {
   EconomyBotBanBanner,
   FullBotBanLockCard,
@@ -69,7 +71,7 @@ export function FloatingDockNav({
                       transition={{ type: "spring", stiffness: 360, damping: 30 }}
                     />
                   ) : null}
-                  <item.icon size={18} aria-hidden="true" />
+                  <item.icon size={18} strokeWidth={1.5} aria-hidden="true" />
                   <span>{item.short}</span>
                 </Link>
               </li>
@@ -140,10 +142,10 @@ export function MoonysAppShell({
     effectiveBan?.scope === "economy" && !isOnAdminRoute;
 
   const items: NavItem[] = [
-    { key: "home", label: "Trang Chủ", short: "Trang Chủ", href: "/moonys", icon: Home },
-    { key: "games", label: "Sảnh Game Hub", short: "Game Hub", href: "/moonys/games", icon: Gamepad2 },
-    { key: "tet", label: "Sự Kiện Tết", short: "Tết 2027", href: "/moonys/tet", icon: Sparkles },
-    { key: "redeem", label: "Kho Giftcode", short: "Giftcode", href: "/moonys/redeem", icon: Gift },
+    { key: "home", label: "Sảnh Chính", short: "Sảnh", href: "/moonys", icon: Home },
+    { key: "games", label: "Kho Trò Chơi", short: "Game", href: "/moonys/games", icon: Gamepad2 },
+    { key: "tet", label: "Sự Kiện Tết", short: "Tết", href: "/moonys/tet", icon: Sparkles },
+    { key: "redeem", label: "Đổi Giftcode", short: "Code", href: "/moonys/redeem", icon: Gift },
     { key: "leaderboard", label: "Bảng Xếp Hạng", short: "BXH", href: "/moonys/leaderboard", icon: Trophy },
     ...(isAdmin
       ? [{ key: "admin" as const, label: "Quản Trị", short: "Quản Trị", href: "/moonys/admin", icon: Shield }]
@@ -188,13 +190,14 @@ export function MoonysAppShell({
               <img src="/moonys/moonys-avatar.jpg" alt="" width={36} height={36} />
             </span>
             <div className="mapp-hide-collapsed" style={{ minWidth: 0 }}>
-              <strong style={{ fontSize: 16.5, display: "block", letterSpacing: "-0.02em" }}>
-                Moonys <span className="mapp-text-gradient">Hub</span>
+              <strong style={{ fontSize: 16, display: "block", letterSpacing: "-0.02em", color: "#EDEDEF" }}>
+                Moonys
               </strong>
               <span
+                className="mapp-mono"
                 style={{
                   fontSize: 10,
-                  color: "#8E9AC4",
+                  color: "#8A8F98",
                   letterSpacing: "0.08em",
                   display: "inline-flex",
                   alignItems: "center",
@@ -202,7 +205,7 @@ export function MoonysAppShell({
                 }}
               >
                 <span className="mapp-sync-dot" />
-                LIVE BOT SYNC
+                MONGODB LIVE
               </span>
             </div>
           </Link>
@@ -212,7 +215,11 @@ export function MoonysAppShell({
             onClick={() => setCollapsed((prev) => !prev)}
             aria-label={collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"}
           >
-            {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+            {collapsed ? (
+              <PanelLeftOpen size={16} strokeWidth={1.5} />
+            ) : (
+              <PanelLeftClose size={16} strokeWidth={1.5} />
+            )}
           </button>
         </div>
 
@@ -238,11 +245,12 @@ export function MoonysAppShell({
                       />
                     ) : null}
                     <item.icon
-                      size={18}
+                      size={17}
+                      strokeWidth={1.5}
                       aria-hidden="true"
                       style={{
                         flexShrink: 0,
-                        color: isCurrent ? "#7DD3FC" : undefined,
+                        color: isCurrent ? "#B8A9FF" : undefined,
                       }}
                     />
                     <span className="mapp-hide-collapsed">{item.label}</span>
@@ -255,7 +263,7 @@ export function MoonysAppShell({
 
         <div
           style={{
-            borderTop: "1px solid rgba(165, 180, 252, 0.16)",
+            borderTop: "1px solid rgba(255, 255, 255, 0.08)",
             paddingTop: 14,
             display: "grid",
             gap: 10,
@@ -266,8 +274,8 @@ export function MoonysAppShell({
             className="mapp-nav-link"
             title="Hồ Sơ Công Khai"
           >
-            <UserRound size={17} aria-hidden="true" style={{ flexShrink: 0 }} />
-            <span className="mapp-hide-collapsed">Hồ Sơ Công Khai</span>
+            <UserRound size={17} strokeWidth={1.5} aria-hidden="true" style={{ flexShrink: 0 }} />
+            <span className="mapp-hide-collapsed">Hồ Sơ Cá Nhân</span>
           </Link>
 
           <div
@@ -275,10 +283,11 @@ export function MoonysAppShell({
               display: "flex",
               alignItems: "center",
               gap: 10,
-              padding: "8px 10px",
-              borderRadius: 14,
-              background: "rgba(9, 13, 30, 0.68)",
-              border: "1px solid rgba(165, 180, 252, 0.16)",
+              padding: "9px 10px",
+              borderRadius: 12,
+              background: "#11131A",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
+              borderTopColor: "rgba(255, 255, 255, 0.16)",
             }}
           >
             <span className="mapp-avatar-ring" data-gold={isGold ? "true" : "false"}>
@@ -288,8 +297,9 @@ export function MoonysAppShell({
             <div className="mapp-hide-collapsed" style={{ minWidth: 0, flex: 1 }}>
               <div
                 style={{
-                  fontWeight: 700,
+                  fontWeight: 600,
                   fontSize: 12.5,
+                  color: "#EDEDEF",
                   whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
@@ -298,13 +308,19 @@ export function MoonysAppShell({
                 {displayName}
               </div>
               <div
+                className="mapp-mono"
                 style={{
                   fontSize: 10.5,
-                  color: isGold ? "#FDE68A" : "#A5B4FC",
-                  fontWeight: 600,
+                  color: isGold ? "#E2C375" : "#8A8F98",
+                  fontWeight: 500,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  marginTop: 1,
                 }}
               >
-                {roleBadge.label}
+                <RoleTierIcon tier={roleBadge.tier} size={11} />
+                <span>{stripEmoji(roleBadge.label)}</span>
               </div>
             </div>
             {!activity.isEmbedded ? (
@@ -316,7 +332,7 @@ export function MoonysAppShell({
                 aria-label="Đăng xuất"
                 title="Đăng xuất"
               >
-                <LogOut size={15} />
+                <LogOut size={15} strokeWidth={1.5} />
               </button>
             ) : null}
           </div>
@@ -333,8 +349,8 @@ export function MoonysAppShell({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/moonys/moonys-avatar.jpg" alt="" width={30} height={30} />
             </span>
-            <strong style={{ fontSize: 15, letterSpacing: "-0.02em" }}>
-              Moonys <span className="mapp-text-gradient">Hub</span>
+            <strong style={{ fontSize: 15, letterSpacing: "-0.02em", color: "#EDEDEF" }}>
+              Moonys
             </strong>
           </Link>
 
@@ -344,7 +360,8 @@ export function MoonysAppShell({
             title="Hồ sơ của bạn"
           >
             <span className="mapp-role-pill" data-tone={roleBadge.tone}>
-              {roleBadge.label}
+              <RoleTierIcon tier={roleBadge.tier} size={12} />
+              <span>{stripEmoji(roleBadge.label)}</span>
             </span>
             <span className="mapp-avatar-ring" data-gold={isGold ? "true" : "false"}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -381,40 +398,33 @@ export function ActivityBootScreen({
   return (
     <div
       className="login-wrap"
-      style={{ minHeight: "100vh", backgroundColor: "#060814", padding: 20 }}
+      style={{ minHeight: "100vh", backgroundColor: "#08090D", padding: 20 }}
     >
       <SpotlightGlassCard
-        beam
-        variant={error ? "crimson" : "flagship"}
+        variant={error ? "crimson" : undefined}
         style={{ maxWidth: 448, width: "100%", textAlign: "center", padding: 32 }}
       >
         <span
           className="mapp-brand-avatar lg"
-          style={{ marginInline: "auto", marginBottom: 16 }}
+          style={{ display: "flex", marginInline: "auto", marginBottom: 16 }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/moonys/moonys-avatar.jpg" alt="Moonys" width={56} height={56} />
         </span>
-        <span className="eyebrow">DISCORD ACTIVITY</span>
+        <span className="eyebrow" style={{ display: "block" }}>DISCORD ACTIVITY</span>
         <h1 style={{ fontSize: 22, marginTop: 8 }}>
-          {error ? (
-            "Chưa thể kết nối Discord Activity"
-          ) : (
-            <>
-              Đang đồng bộ <span className="mapp-text-gradient">Moonys Hub</span>...
-            </>
-          )}
+          {error ? "Chưa kết nối được Discord Activity" : "Đang đồng bộ phiên Moonys..."}
         </h1>
         <p className="muted" style={{ marginTop: 10, marginBottom: 0, lineHeight: 1.6 }}>
           {error ||
             stepLabel ||
-            "Đang tự động xác thực tài khoản Discord và đồng bộ ví MoonCoin trực tiếp từ Moonys BOT."}
+            "Đang xác thực tài khoản Discord và tải số dư MoonCoin từ cơ sở dữ liệu."}
         </p>
         {error ? (
           <div style={{ marginTop: 20, display: "grid", gap: 10 }}>
             <button
               type="button"
-              className="btn primary"
+              className="mapp-btn mapp-cta-btn"
               style={{ width: "100%", justifyContent: "center" }}
               onClick={() => {
                 if (onRetry) {
@@ -424,7 +434,8 @@ export function ActivityBootScreen({
                 }
               }}
             >
-              🔄 Thử Kết Nối Lại
+              <RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>Thử kết nối lại</span>
             </button>
           </div>
         ) : (

@@ -1,7 +1,22 @@
 "use client";
 
-import { Coins, Lock, ShieldCheck, Sparkles, Swords, Trophy, Users } from "lucide-react";
+import {
+  ArrowRight,
+  CircleDot,
+  Coins,
+  Crown,
+  Gamepad2,
+  Grid3x3,
+  Hash,
+  Layers,
+  Lock,
+  ShieldCheck,
+  Swords,
+  Trophy,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
+import { stripEmoji } from "@/components/nocturne";
 import { useDiscordPresence } from "@/components/moonys/discord-activity-provider";
 import { VoiceChannelRoomsBanner } from "@/src/components/moonys/games/VoiceChannelRoomsBanner";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
@@ -11,7 +26,6 @@ type GameSpec = {
   id: "uno" | "chess" | "gomoku" | "connect4" | "2048";
   href: string;
   ctaLabel: string;
-  icon: string;
   title: string;
   subtitle: string;
   badge: string;
@@ -26,135 +40,100 @@ const LIVE_GAMES: readonly GameSpec[] = [
   {
     id: "uno",
     href: "/moonys/games/uno",
-    ctaLabel: "🃏 Chơi UNO Ngay",
-    icon: "🃏",
-    title: "UNO Cổ Điển 1:1",
-    subtitle: "108 lá chuẩn gốc • Thách thức +4 • 2v2 & AI",
-    badge: "🟢 Đang Hoạt Động — Chơi Ngay!",
+    ctaLabel: "Vào phòng UNO",
+    title: "UNO Cổ Điển",
+    subtitle: "Bộ 108 lá chuẩn · Thách +4 · Đấu đôi 2v2 & Bot",
+    badge: "Đang mở",
     flagship: true,
-    players: "2 – 4 người chơi • 2v2 & Bot AI",
+    players: "2 – 4 người chơi · 2v2 & Bot",
     description:
-      "Bộ bài 108 lá chuẩn gốc, cơ chế Thách thức +4 minh bạch, nút Hô / Bắt lỗi UNO thời gian thực ngay trong Discord Voice Activity và trình duyệt.",
-    highlights: ["108 lá chuẩn gốc", "Thách thức +4", "Hô / Bắt lỗi UNO", "Chế độ 2v2 & Bot AI"],
+      "Đầy đủ 108 lá bài chuẩn, cơ chế xét bài Thách +4 rõ ràng, nút Hô và Bắt lỗi UNO theo thời gian thực ngay trong kênh thoại Discord hoặc trình duyệt.",
+    highlights: ["Bộ 108 lá chuẩn", "Thách +4 minh bạch", "Hô & Bắt lỗi UNO", "Đấu 2v2 & Máy"],
   },
   {
     id: "chess",
     href: "/moonys/games/chess",
-    ctaLabel: "♟️ Vào Sảnh Cờ Vua",
-    icon: "♟️",
-    title: "Cờ Vua (Chess)",
-    subtitle: "Chuẩn FIDE • Blitz / Rapid & Elo",
-    badge: "🟢 Đang Hoạt Động — Chơi Ngay!",
+    ctaLabel: "Vào bàn Cờ Vua",
+    title: "Cờ Vua",
+    subtitle: "Luật FIDE · Đồng hồ Blitz / Rapid & Elo",
+    badge: "Đang mở",
     flagship: false,
-    players: "PvP tính Elo • Đấu Bot AI 3 cấp",
+    players: "Đấu người tính Elo · Đấu máy 3 cấp",
     description:
-      "Chuẩn luật FIDE quốc tế (nhập thành, bắt tốt qua đường, phong cấp, đồng hồ 3/5/10 phút) kèm hệ thống xếp hạng Elo toàn server.",
-    highlights: ["Chuẩn luật FIDE", "Đồng hồ 3/5/10 phút", "PvP & AI 3 cấp", "Bảng xếp hạng Elo"],
+      "Đầy đủ luật FIDE (nhập thành, bắt tốt qua đường, phong cấp, đồng hồ 3 / 5 / 10 phút) kèm bảng điểm Elo chung toàn máy chủ.",
+    highlights: ["Đủ luật FIDE", "Đồng hồ 3/5/10 phút", "Máy 3 mức khó", "Tính điểm Elo"],
   },
   {
     id: "gomoku",
     href: "/moonys/games/caro",
-    ctaLabel: "❌⭕ Vào Sảnh Caro",
-    icon: "❌⭕",
+    ctaLabel: "Vào bàn Caro",
     title: "Cờ Caro 15×15",
-    subtitle: "Bàn 15×15 sắc nét • Luật Chặn 2 Đầu",
-    badge: "🟢 Đang Hoạt Động — Chơi Ngay!",
+    subtitle: "Bàn 15×15 · Tùy chọn luật chặn 2 đầu",
+    badge: "Đang mở",
     flagship: false,
-    players: "2 người chơi • Đấu Bot AI & PvP",
+    players: "2 người chơi · Đấu máy & Đấu người",
     description:
-      "Bàn cờ 15×15 sắc nét hỗ trợ phóng to mượt trên di động, tùy chọn Luật Chặn 2 Đầu chuẩn Caro Việt Nam và thách đấu trực tiếp.",
-    highlights: ["Bàn chuẩn 15×15", "Luật Chặn 2 Đầu", "Đồng hồ 20 giây", "Khán giả xem trực tiếp"],
+      "Bàn cờ 15×15 có chế độ thu phóng dễ nhìn trên điện thoại, hỗ trợ bật/tắt luật chặn 2 đầu quen thuộc và cho phép bạn bè vào xem trực tiếp.",
+    highlights: ["Bàn 15×15", "Luật chặn 2 đầu", "20 giây mỗi nước", "Cho phép xem trực tiếp"],
   },
   {
     id: "connect4",
     href: "/moonys/games/connect4",
-    ctaLabel: "🔴🟡 Vào Sảnh Nối 4",
-    icon: "🔴🟡",
+    ctaLabel: "Vào bàn Nối 4",
     title: "Nối 4 (Connect 4)",
-    subtitle: "7 cột × 6 hàng • Vật lý rơi mượt mà",
-    badge: "🟢 Đang Hoạt Động — Chơi Ngay!",
+    subtitle: "Khung 7 cột × 6 hàng · Ván nhanh 2 phút",
+    badge: "Đang mở",
     flagship: false,
-    players: "2 người chơi • Đấu Bot AI & PvP",
+    players: "2 người chơi · Đấu máy & Đấu người",
     description:
-      "Thả quân chiến thuật 7 cột × 6 hàng với hiệu ứng vật lý rơi mượt mà, kết nối 4 quân thẳng hàng để ăn trọn kèo MoonCoin.",
-    highlights: ["Khung 7×6 chuẩn", "Vật lý rơi lò xo", "Bot AI 5-ply", "Kèo MoonCoin"],
+      "Thả quân theo cột trên bàn 7×6, nối 4 quân liên tiếp theo hàng ngang, dọc hoặc chéo để giành chiến thắng.",
+    highlights: ["Khung 7×6", "Đấu máy 5-ply", "Kèo MoonCoin", "Giao hữu 0đ"],
   },
   {
     id: "2048",
     href: "/moonys/games/2048",
-    ctaLabel: "🔢 Chơi 2048 Ngay",
-    icon: "🔢",
+    ctaLabel: "Chơi 2048",
     title: "2048 Moonys",
-    subtitle: "Ghép ngọc Ánh Trăng • Thưởng mốc mỗi ngày",
-    badge: "🟢 Đang Hoạt Động — Chơi Ngay!",
+    subtitle: "Ghép ô số · Nhận thưởng mốc 512 / 1024 / 2048",
+    badge: "Đang mở",
     flagship: false,
-    players: "1 người chơi • Đua kỷ lục & Mốc thưởng",
+    players: "1 người chơi · Tích điểm nhận MoonCoin",
     description:
-      "Ghép ngọc Ánh Trăng chạm mốc 512 / 1024 / 2048 nhận MoonCoin + EXP mỗi ngày, hỗ trợ vuốt mượt không cuộn trang và cày trả nợ miễn phí.",
-    highlights: ["Miễn phí 100%", "Thưởng MoonCoin + EXP", "Hỗ trợ phím & vuốt", "Mở ngay cả khi đang nợ"],
+      "Ghép các ô số chạm mốc 512, 1024 và 2048 để nhận MoonCoin cùng EXP mỗi ngày. Hỗ trợ phím mũi tên và thao tác vuốt trên màn hình cảm ứng.",
+    highlights: ["Miễn phí hoàn toàn", "Thưởng MoonCoin & EXP", "Hỗ trợ phím & vuốt", "Mở khi đang âm ví"],
     freeOnly: true,
   },
 ];
 
-function GameVectorEmblem({ id }: { id: GameSpec["id"] }) {
+function GameEmblem({ id }: { id: GameSpec["id"] }) {
+  const Icon =
+    id === "uno"
+      ? Layers
+      : id === "chess"
+        ? Crown
+        : id === "gomoku"
+          ? Grid3x3
+          : id === "connect4"
+            ? CircleDot
+            : Hash;
+
   return (
     <div
       aria-hidden="true"
       style={{
-        width: 56,
-        height: 56,
-        borderRadius: 17,
+        width: 48,
+        height: 48,
+        borderRadius: 12,
         display: "grid",
         placeItems: "center",
-        background:
-          "linear-gradient(135deg, rgba(139, 92, 246, 0.26) 0%, rgba(99, 102, 241, 0.2) 50%, rgba(56, 189, 248, 0.24) 100%)",
-        border: "1px solid rgba(165, 180, 252, 0.36)",
-        boxShadow: "0 0 22px rgba(99, 102, 241, 0.26)",
+        background: "#0C0E14",
+        border: "1px solid rgba(255, 255, 255, 0.08)",
+        borderTopColor: "rgba(255, 255, 255, 0.18)",
+        color: "#EDEDEF",
         flexShrink: 0,
       }}
     >
-      {id === "uno" ? (
-        <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
-          <rect x="4" y="4" width="17" height="24" rx="4" fill="#6366F1" fillOpacity="0.45" stroke="#C8B6FF" strokeWidth="1.5" />
-          <rect x="11" y="4" width="17" height="24" rx="4" fill="#0B1026" stroke="#38BDF8" strokeWidth="1.6" />
-          <ellipse cx="19.5" cy="16" rx="5.5" ry="8" transform="rotate(22 19.5 16)" stroke="#C8B6FF" strokeWidth="1.6" />
-          <text x="19.5" y="19" textAnchor="middle" fill="#7DD3FC" fontSize="8" fontWeight="800">
-            +4
-          </text>
-        </svg>
-      ) : id === "chess" ? (
-        <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-          <path
-            d="M10 26H22M11 22H21L19.5 13.5L22 10.5L18.5 9.5L16 6L13.5 9.5L10 10.5L12.5 13.5L11 22Z"
-            stroke="#C8B6FF"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="16" cy="5" r="1.5" fill="#38BDF8" />
-        </svg>
-      ) : id === "gomoku" ? (
-        <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-          <path d="M7 11H25M7 21H25M11 7V25M21 7V25" stroke="#6366F1" strokeOpacity="0.7" strokeWidth="1.4" />
-          <circle cx="16" cy="16" r="3.4" stroke="#38BDF8" strokeWidth="1.8" />
-          <path d="M8.5 8.5L13.5 13.5M13.5 8.5L8.5 13.5" stroke="#C8B6FF" strokeWidth="1.8" strokeLinecap="round" />
-        </svg>
-      ) : id === "connect4" ? (
-        <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-          <rect x="5" y="6" width="22" height="20" rx="4" stroke="#818CF8" strokeWidth="1.6" />
-          <circle cx="11.5" cy="12.5" r="2.4" fill="#F43F5E" />
-          <circle cx="20.5" cy="12.5" r="2.4" fill="#FACC15" />
-          <circle cx="11.5" cy="19.5" r="2.4" fill="#FACC15" />
-          <circle cx="20.5" cy="19.5" r="2.4" fill="#F43F5E" />
-        </svg>
-      ) : (
-        <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-          <rect x="5" y="5" width="22" height="22" rx="5" stroke="#38BDF8" strokeWidth="1.6" />
-          <text x="16" y="19.5" textAnchor="middle" fill="#C8B6FF" fontSize="9.5" fontWeight="800">
-            2048
-          </text>
-        </svg>
-      )}
+      <Icon size={22} strokeWidth={1.5} />
     </div>
   );
 }
@@ -181,11 +160,12 @@ export function GamesHub({
   chessElo?: number;
 }) {
   useDiscordPresence({
-    details: "Đang dạo Sảnh Moonys Hub",
-    state: "Chọn trò chơi & nhiệm vụ",
+    details: "Đang ở Kho Trò Chơi Moonys",
+    state: "Chọn phòng chơi",
   });
   const flagship = LIVE_GAMES[0];
   const arcadeGrid = LIVE_GAMES.slice(1);
+  const cleanWallet = stripEmoji(formattedWallet);
 
   const roomCountFor = (id: GameSpec["id"]): number => {
     if (id === "uno") return unoActiveRooms;
@@ -197,22 +177,21 @@ export function GamesHub({
 
   return (
     <div>
-      <header style={{ marginBottom: 22 }}>
-        <span className="eyebrow">MOONYS ARCADE LOBBY • 5 TRÒ CHƠI ĐANG MỞ CỬA</span>
-        <h1 style={{ fontSize: 28, margin: "6px 0 8px" }}>
-          🎮 Sảnh <span className="mapp-text-gradient">Game Hub</span>
+      <header style={{ marginBottom: 24 }}>
+        <span className="eyebrow">KHO TRÒ CHƠI MOONYS · 5 PHÒNG ĐANG MỞ</span>
+        <h1 style={{ fontSize: 26, margin: "6px 0 8px", display: "flex", alignItems: "center", gap: 10 }}>
+          <Gamepad2 size={24} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
+          <span>Kho Trò Chơi</span>
         </h1>
-        <p className="muted" style={{ margin: 0, maxWidth: 740 }}>
-          Toàn bộ 5 trò chơi đã mở cửa 100%! Hỗ trợ song song chế độ{" "}
-          <strong style={{ color: "#A7F3D0" }}>Giao hữu 0đ</strong> mở tự do cho mọi thành viên và{" "}
-          <strong style={{ color: "#C8B6FF" }}>Kèo MoonCoin</strong> đồng bộ trực tiếp với ví
-          Moonys BOT.
+        <p className="muted" style={{ margin: 0, maxWidth: 720 }}>
+          Mọi trò chơi đều hỗ trợ bàn <strong>Giao hữu 0đ</strong> miễn phí và bàn{" "}
+          <strong>Kèo MoonCoin</strong> trừ/cộng trực tiếp trên ví Moonys BOT.
         </p>
       </header>
 
       <VoiceChannelRoomsBanner autoPollAllGames />
 
-      <SpotlightGlassCard style={{ marginBottom: 20, padding: "16px 20px" }}>
+      <SpotlightGlassCard style={{ marginBottom: 20, padding: "15px 20px" }}>
         <div
           style={{
             display: "flex",
@@ -222,41 +201,44 @@ export function GamesHub({
             gap: 12,
           }}
         >
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-            <span className="badge badge-good" style={{ fontSize: 12, padding: "7px 13px" }}>
-              <ShieldCheck size={14} aria-hidden="true" />
-              Giao hữu 0đ: Mở tự do cho mọi tài khoản
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <span className="badge badge-good" style={{ fontSize: 11.5, padding: "5px 11px" }}>
+              <ShieldCheck size={13} strokeWidth={1.5} aria-hidden="true" />
+              <span>Giao hữu 0đ: Mở cho mọi thành viên</span>
             </span>
 
             {economyBanned ? (
-              <span className="badge badge-bad" style={{ fontSize: 12, padding: "7px 13px" }}>
-                <Lock size={14} aria-hidden="true" />
-                Kèo MoonCoin: Đang khóa do Ban Economy (Chỉ mở Giao hữu 0đ)
+              <span className="badge badge-bad" style={{ fontSize: 11.5, padding: "5px 11px" }}>
+                <Lock size={13} strokeWidth={1.5} aria-hidden="true" />
+                <span>Kèo MoonCoin: Tạm khóa (Ban Economy)</span>
               </span>
             ) : inDebt ? (
-              <span className="badge badge-bad" style={{ fontSize: 12, padding: "7px 13px" }}>
-                <Lock size={14} aria-hidden="true" />
-                Kèo MoonCoin: Đang khóa do nợ (<span className="mapp-mono">{formattedWallet}</span>)
+              <span className="badge badge-bad" style={{ fontSize: 11.5, padding: "5px 11px" }}>
+                <Lock size={13} strokeWidth={1.5} aria-hidden="true" />
+                <span>
+                  Kèo MoonCoin: Tạm khóa do âm ví (<span className="mapp-mono">{cleanWallet}</span>)
+                </span>
               </span>
             ) : (
-              <span className="badge badge-aurora" style={{ fontSize: 12, padding: "7px 13px" }}>
-                <Coins size={14} aria-hidden="true" />
-                Kèo MoonCoin: Sẵn sàng (<span className="mapp-mono">{formattedWallet}</span>)
+              <span className="badge badge-aurora" style={{ fontSize: 11.5, padding: "5px 11px" }}>
+                <Coins size={13} strokeWidth={1.5} aria-hidden="true" />
+                <span>
+                  Ví khả dụng: <span className="mapp-mono">{cleanWallet}</span>
+                </span>
               </span>
             )}
           </div>
 
           {inDebt && !economyBanned ? (
-            <Link href="/moonys" className="mapp-btn mapp-btn-emerald" style={{ minBlockSize: 38 }}>
-              Về Trang Chủ cày trả nợ
+            <Link href="/moonys" className="mapp-btn mapp-btn-ghost" style={{ minBlockSize: 36 }}>
+              Về sảnh chính nhận thưởng trả nợ
             </Link>
           ) : null}
         </div>
       </SpotlightGlassCard>
 
-      {/* Featured Full-Width Flagship UNO Card */}
-      <Tilt3DCard maxTilt={3.5} style={{ marginBottom: 16 }}>
-        <SpotlightGlassCard beam beamDuration={9} variant="flagship" as="article">
+      <Tilt3DCard maxTilt={2} style={{ marginBottom: 20 }}>
+        <SpotlightGlassCard beam variant="flagship" as="article">
           <div
             style={{
               display: "flex",
@@ -267,52 +249,54 @@ export function GamesHub({
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 15 }}>
-              <GameVectorEmblem id={flagship.id} />
+              <GameEmblem id={flagship.id} />
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                  <h2 style={{ fontSize: 22, margin: 0 }}>
-                    {flagship.icon} {flagship.title}
-                  </h2>
-                  <span className="badge badge-good">
-                    <Sparkles size={12} aria-hidden="true" />
-                    {flagship.badge}
+                  <h2 style={{ fontSize: 21, margin: 0 }}>{flagship.title}</h2>
+                  <span className="mapp-sync-pill">
+                    <span className="mapp-sync-dot" aria-hidden="true" />
+                    <span>{flagship.badge}</span>
                   </span>
                 </div>
-                <div style={{ fontSize: 13, color: "#A5B4FC", fontWeight: 600, marginTop: 4 }}>
+                <div style={{ fontSize: 13, color: "#C4C7CE", fontWeight: 500, marginTop: 4 }}>
                   {flagship.subtitle}
                 </div>
                 <span
                   style={{
                     fontSize: 12,
-                    color: "#93A0CB",
+                    color: "#8A8F98",
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 5,
                     marginTop: 4,
                   }}
                 >
-                  <Users size={13} aria-hidden="true" />
-                  {flagship.players}
+                  <Users size={13} strokeWidth={1.5} aria-hidden="true" />
+                  <span>{flagship.players}</span>
                 </span>
               </div>
             </div>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <span className="badge badge-good">Giao hữu 0đ</span>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              <span className="badge badge-neutral">Giao hữu 0đ</span>
               <span className={`badge ${inDebt ? "badge-bad" : "badge-aurora"}`}>
-                <Swords size={12} aria-hidden="true" />
-                {inDebt ? "Kèo MoonCoin (Khóa Nợ)" : "Kèo MoonCoin"}
+                <Swords size={12} strokeWidth={1.5} aria-hidden="true" />
+                <span>{inDebt ? "Kèo MoonCoin (Tạm khóa)" : "Kèo MoonCoin"}</span>
               </span>
             </div>
           </div>
 
-          <p className="muted" style={{ margin: "16px 0 0", fontSize: 13.5, maxWidth: 820 }}>
+          <p className="muted" style={{ margin: "16px 0 0", fontSize: 13.5, maxWidth: 800 }}>
             {flagship.description}
           </p>
 
           <div className="chip-list">
             {flagship.highlights.map((chip) => (
-              <span key={chip} className="chip">
+              <span
+                key={chip}
+                className="badge badge-neutral"
+                style={{ padding: "5px 10px", fontSize: 11.5 }}
+              >
                 {chip}
               </span>
             ))}
@@ -320,22 +304,22 @@ export function GamesHub({
 
           <div className="uno-hub-cta">
             <Link href={flagship.href} className="mapp-btn mapp-cta-btn">
-              {flagship.ctaLabel}
+              <span>{flagship.ctaLabel}</span>
+              <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
             </Link>
-            <span className="badge badge-good">
-              <Users size={12} aria-hidden="true" />
-              {unoActiveRooms.toLocaleString("vi-VN")} phòng đang hoạt động
+            <span className="badge badge-neutral">
+              <Users size={12} strokeWidth={1.5} aria-hidden="true" />
+              <span>{unoActiveRooms.toLocaleString("vi-VN")} bàn đang mở</span>
             </span>
           </div>
         </SpotlightGlassCard>
       </Tilt3DCard>
 
-      {/* 2x2 Bento Grid for Chess, Caro 15x15, Connect 4, and 2048 */}
       <section className="mapp-games-bento">
         {arcadeGrid.map((game) => {
           const activeRooms = roomCountFor(game.id);
           return (
-            <Tilt3DCard key={game.id} maxTilt={5}>
+            <Tilt3DCard key={game.id} maxTilt={2}>
               <SpotlightGlassCard
                 as="article"
                 className="h-full"
@@ -357,28 +341,27 @@ export function GamesHub({
                     }}
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: 13 }}>
-                      <GameVectorEmblem id={game.id} />
+                      <GameEmblem id={game.id} />
                       <div>
-                        <h2 style={{ fontSize: 18.5, margin: 0 }}>
-                          {game.icon} {game.title}
-                        </h2>
+                        <h2 style={{ fontSize: 18, margin: 0 }}>{game.title}</h2>
                         <span
                           style={{
                             fontSize: 12,
-                            color: "#9AA5CE",
+                            color: "#8A8F98",
                             display: "inline-flex",
                             alignItems: "center",
                             gap: 5,
                             marginTop: 3,
                           }}
                         >
-                          <Users size={13} aria-hidden="true" />
-                          {game.players}
+                          <Users size={13} strokeWidth={1.5} aria-hidden="true" />
+                          <span>{game.players}</span>
                         </span>
                       </div>
                     </div>
-                    <span className="badge badge-good" style={{ fontSize: 11.5 }}>
-                      {game.badge}
+                    <span className="mapp-sync-pill">
+                      <span className="mapp-sync-dot" aria-hidden="true" />
+                      <span>{game.badge}</span>
                     </span>
                   </div>
 
@@ -388,7 +371,11 @@ export function GamesHub({
 
                   <div className="chip-list">
                     {game.highlights.map((chip) => (
-                      <span key={chip} className="chip">
+                      <span
+                        key={chip}
+                        className="badge badge-neutral"
+                        style={{ padding: "5px 10px", fontSize: 11 }}
+                      >
                         {chip}
                       </span>
                     ))}
@@ -397,9 +384,9 @@ export function GamesHub({
 
                 <div
                   style={{
-                    marginTop: 18,
-                    paddingTop: 14,
-                    borderTop: "1px solid rgba(165, 180, 252, 0.14)",
+                    marginTop: 20,
+                    paddingTop: 15,
+                    borderTop: "1px solid rgba(255, 255, 255, 0.08)",
                     display: "flex",
                     flexWrap: "wrap",
                     justifyContent: "space-between",
@@ -407,15 +394,16 @@ export function GamesHub({
                     gap: 10,
                   }}
                 >
-                  <Link href={game.href} className="mapp-btn mapp-btn-lav">
-                    {game.ctaLabel}
+                  <Link href={game.href} className="mapp-btn mapp-btn-ghost">
+                    <span>{game.ctaLabel}</span>
+                    <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
                   </Link>
 
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
                     {game.id === "2048" ? (
-                      <span className="badge badge-aurora mapp-mono">
-                        <Trophy size={12} aria-hidden="true" />
-                        Kỷ lục: {best2048.toLocaleString("vi-VN")}
+                      <span className="badge badge-neutral mapp-mono">
+                        <Trophy size={12} strokeWidth={1.5} aria-hidden="true" />
+                        <span>Cao nhất: {best2048.toLocaleString("vi-VN")}</span>
                       </span>
                     ) : (
                       <>
@@ -423,8 +411,8 @@ export function GamesHub({
                           <span className="badge badge-aurora mapp-mono">Elo {chessElo}</span>
                         ) : null}
                         <span className="badge badge-neutral">
-                          <Users size={12} aria-hidden="true" />
-                          {activeRooms} phòng mở
+                          <Users size={12} strokeWidth={1.5} aria-hidden="true" />
+                          <span>{activeRooms} bàn mở</span>
                         </span>
                       </>
                     )}

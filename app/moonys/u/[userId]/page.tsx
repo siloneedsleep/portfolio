@@ -19,7 +19,7 @@ export default async function PublicProfilePage({
   if (!isValidSnowflake(userId)) {
     return (
       <main className="login-wrap">
-        <SpotlightGlassCard beam style={{ maxWidth: 460, textAlign: "center" }}>
+        <SpotlightGlassCard style={{ maxWidth: 460, textAlign: "center" }}>
           <span className="eyebrow">HỒ SƠ MOONYS</span>
           <h1 style={{ fontSize: 23, marginTop: 8 }}>Không tìm thấy hồ sơ thành viên</h1>
           <p className="muted" style={{ marginTop: 10 }}>
@@ -43,7 +43,7 @@ export default async function PublicProfilePage({
   if (!profile) {
     return (
       <main className="login-wrap">
-        <SpotlightGlassCard beam style={{ maxWidth: 460, textAlign: "center" }}>
+        <SpotlightGlassCard style={{ maxWidth: 460, textAlign: "center" }}>
           <span className="eyebrow">HỒ SƠ MOONYS</span>
           <h1 style={{ fontSize: 23, marginTop: 8 }}>Tạm thời chưa thể tải hồ sơ</h1>
           <p className="muted" style={{ marginTop: 10 }}>

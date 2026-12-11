@@ -451,7 +451,7 @@ export function startUnoRound(params: {
     pushEvent(
       state,
       "start",
-      `🌈 Ván #${roundNumber} mở màn bằng lá Đổi Màu! ${firstPlayer.displayName} được chọn màu bắt đầu.`,
+      `Ván #${roundNumber} mở màn bằng lá Đổi Màu! ${firstPlayer.displayName} được chọn màu bắt đầu.`,
       firstSeat,
       now,
     );
@@ -496,7 +496,7 @@ export function startUnoRound(params: {
       pushEvent(
         state,
         "draw2",
-        `💥 Lá mở màn là ${cardLabelVi(firstDiscard)} — ${firstPlayer.displayName} rút 2 lá và nhường lượt đầu!`,
+        `Lá mở màn là ${cardLabelVi(firstDiscard)} — ${firstPlayer.displayName} rút 2 lá và nhường lượt đầu!`,
         firstSeat,
         now,
       );
@@ -505,7 +505,7 @@ export function startUnoRound(params: {
       pushEvent(
         state,
         "start",
-        `🃏 Ván #${roundNumber} bắt đầu! Lá mở màn: ${cardLabelVi(firstDiscard)}. Lượt của ${firstPlayer.displayName}.`,
+        `Ván #${roundNumber} bắt đầu! Lá mở màn: ${cardLabelVi(firstDiscard)}. Lượt của ${firstPlayer.displayName}.`,
         firstSeat,
         now,
       );
@@ -594,7 +594,7 @@ function finalizeRoundWin(
     pushEvent(
       state,
       "match_win",
-      `🏆 ${winnerTitle} giành chiến thắng chung cuộc (+${pointsEarned} điểm)!`,
+      `${winnerTitle} giành chiến thắng chung cuộc (+${pointsEarned} điểm)!`,
       winnerSeat,
       now,
     );
@@ -603,7 +603,7 @@ function finalizeRoundWin(
     pushEvent(
       state,
       "round_win",
-      `🎉 ${state.seats[winnerSeat].displayName} hết bài thắng Ván #${state.roundNumber} (+${pointsEarned} điểm • Tổng ${totalScoreAfter}/500)!`,
+      `${state.seats[winnerSeat].displayName} hết bài thắng Ván #${state.roundNumber} (+${pointsEarned} điểm • Tổng ${totalScoreAfter}/500)!`,
       winnerSeat,
       now,
     );
@@ -679,7 +679,7 @@ function executeCardPlay(
       pushEvent(
         state,
         "uno_call",
-        `🔴 ${actor.displayName} hô UNO! (còn 1 lá)`,
+        `${actor.displayName} hô UNO! (còn 1 lá)`,
         actorSeat,
         now,
       );
@@ -700,7 +700,7 @@ function executeCardPlay(
     pushEvent(
       state,
       "wild",
-      `🌈 ${actor.displayName} đánh Đổi Màu → chọn màu ${UNO_COLOR_NAMES_VI[nextColor]}!`,
+      `${actor.displayName} đánh Đổi Màu → chọn màu ${UNO_COLOR_NAMES_VI[nextColor]}!`,
       actorSeat,
       now,
     );
@@ -724,7 +724,7 @@ function executeCardPlay(
     pushEvent(
       state,
       "wild4",
-      `⚡ ${actor.displayName} tung Đổi Màu +4 (${UNO_COLOR_NAMES_VI[nextColor]}) vào ${state.seats[victimSeat].displayName}!`,
+      `${actor.displayName} tung Đổi Màu +4 (${UNO_COLOR_NAMES_VI[nextColor]}) vào ${state.seats[victimSeat].displayName}!`,
       actorSeat,
       now,
     );
@@ -787,7 +787,7 @@ function executeCardPlay(
     pushEvent(
       state,
       "draw2",
-      `🔥 ${actor.displayName} đánh +2 khiến ${victim.displayName} rút ${penalty.length} lá và mất lượt!`,
+      `${actor.displayName} đánh +2 khiến ${victim.displayName} rút ${penalty.length} lá và mất lượt!`,
       actorSeat,
       now,
     );
@@ -799,7 +799,7 @@ function executeCardPlay(
   pushEvent(
     state,
     "play",
-    `🃏 ${actor.displayName} đánh ${cardLabelVi(card)}.`,
+    `${actor.displayName} đánh ${cardLabelVi(card)}.`,
     actorSeat,
     now,
   );
@@ -833,7 +833,7 @@ export function applyUnoAction(
       pushEvent(
         state,
         "uno_call",
-        `🔴 ${actor.displayName} kịp hô UNO!`,
+        `${actor.displayName} kịp hô UNO!`,
         actorSeat,
         now,
       );
@@ -848,7 +848,7 @@ export function applyUnoAction(
       pushEvent(
         state,
         "uno_call",
-        `🔴 ${actor.displayName} chuẩn bị hô UNO!`,
+        `${actor.displayName} chuẩn bị hô UNO!`,
         actorSeat,
         now,
       );
@@ -879,7 +879,7 @@ export function applyUnoAction(
     pushEvent(
       state,
       "uno_catch",
-      `🚨 ${actor.displayName} đã bắt lỗi quên hô UNO của ${victim.displayName} (+${penalty.length} lá)!`,
+      `${actor.displayName} đã bắt lỗi quên hô UNO của ${victim.displayName} (+${penalty.length} lá)!`,
       actorSeat,
       now,
     );
@@ -899,7 +899,7 @@ export function applyUnoAction(
     pushEvent(
       state,
       "wild",
-      `🎨 ${actor.displayName} chọn màu ${UNO_COLOR_NAMES_VI[action.chosenColor]} và bắt đầu lượt đánh!`,
+      `${actor.displayName} chọn màu ${UNO_COLOR_NAMES_VI[action.chosenColor]} và bắt đầu lượt đánh!`,
       actorSeat,
       now,
     );
@@ -945,7 +945,7 @@ export function applyUnoAction(
       pushEvent(
         state,
         "accept_w4",
-        `🃏 ${victim.displayName} chấp nhận rút ${drawn.length} lá và nhường lượt.`,
+        `${victim.displayName} chấp nhận rút ${drawn.length} lá và nhường lượt.`,
         actorSeat,
         now,
       );
@@ -976,7 +976,7 @@ export function applyUnoAction(
       pushEvent(
         state,
         "challenge_win",
-        `⚡ BẮT TRÚNG ĐÁNH LÁO! ${bluffer.displayName} vẫn còn bài màu ${UNO_COLOR_NAMES_VI[pending.previousColor]} → phạt rút ${drawn.length} lá! Đến lượt ${victim.displayName}!`,
+        `BẮT TRÚNG ĐÁNH LÁO! ${bluffer.displayName} vẫn còn bài màu ${UNO_COLOR_NAMES_VI[pending.previousColor]} → phạt rút ${drawn.length} lá! Đến lượt ${victim.displayName}!`,
         actorSeat,
         now,
       );
@@ -1004,7 +1004,7 @@ export function applyUnoAction(
     pushEvent(
       state,
       "challenge_fail",
-      `💥 THÁCH THỨC THẤT BẠI! ${bluffer.displayName} đánh +4 hợp lệ (không có màu ${UNO_COLOR_NAMES_VI[pending.previousColor]}) → ${victim.displayName} rút ${drawn.length} lá và mất lượt!`,
+      `THÁCH THỨC THẤT BẠI! ${bluffer.displayName} đánh +4 hợp lệ (không có màu ${UNO_COLOR_NAMES_VI[pending.previousColor]}) → ${victim.displayName} rút ${drawn.length} lá và mất lượt!`,
       actorSeat,
       now,
     );
@@ -1051,7 +1051,7 @@ export function applyUnoAction(
       pushEvent(
         state,
         "pass",
-        `⏭️ Nọc bài đã cạn — ${actor.displayName} qua lượt.`,
+        `Nọc bài đã cạn — ${actor.displayName} qua lượt.`,
         actorSeat,
         now,
       );
@@ -1068,7 +1068,7 @@ export function applyUnoAction(
       pushEvent(
         state,
         "draw",
-        `📥 ${actor.displayName} rút 1 lá có thể đánh ngay...`,
+        `${actor.displayName} rút 1 lá có thể đánh ngay...`,
         actorSeat,
         now,
       );
@@ -1081,7 +1081,7 @@ export function applyUnoAction(
     pushEvent(
       state,
       "draw",
-      `📥 ${actor.displayName} rút 1 lá và chuyển lượt.`,
+      `${actor.displayName} rút 1 lá và chuyển lượt.`,
       actorSeat,
       now,
     );
@@ -1115,7 +1115,7 @@ export function applyUnoAction(
     pushEvent(
       state,
       "pass",
-      `⏭️ ${actor.displayName} giữ lá vừa rút và bỏ lượt.`,
+      `${actor.displayName} giữ lá vừa rút và bỏ lượt.`,
       actorSeat,
       now,
     );

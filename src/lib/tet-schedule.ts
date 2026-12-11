@@ -30,36 +30,36 @@ type DefaultSpec = {
 const DEFAULT_TET_2027: DefaultSpec[] = [
   {
     eventKey: "daugia",
-    title: "🎭 Phiên Chợ Túi Mù & Đấu Giá Ngược",
+    title: "Phiên Chợ Túi Mù & Đấu Giá Ngược",
     description:
-      "Tối 28 Tết • Đấu giá ngược Thẻ Xóa Nợ, Cosplay Staff, Role Riêng & khui Túi Mù Thần Tài Live.",
+      "Tối 28 Tết · Đấu giá ngược Thẻ Xóa Nợ, Cosplay Staff, Role Riêng & khui Túi Mù Thần Tài Live.",
     lunarLabel: "Tối 28 Tết",
     startIso: "2027-02-04T20:30:00+07:00",
     endIso: "2027-02-04T22:00:00+07:00",
   },
   {
     eventKey: "arg",
-    title: "🕵️ Điệp Vụ Giải Cứu Giao Thừa (ARG)",
+    title: "Điệp Vụ Giải Cứu Giao Thừa (ARG)",
     description:
-      "Đêm 29 Tết • Săn mật mã giải cứu Đồng Hồ Giao Thừa qua tin ghim, Moonys AI (/ask) và Web Tết Hub.",
+      "Đêm 29 Tết · Săn mật mã giải cứu Đồng Hồ Giao Thừa qua tin ghim, Moonys AI (/ask) và Web Tết Hub.",
     lunarLabel: "Đêm Giao Thừa (29 Tết)",
     startIso: "2027-02-05T23:00:00+07:00",
     endIso: "2027-02-06T00:00:00+07:00",
   },
   {
     eventKey: "xongdat",
-    title: "✨ Ai Là Thần Tài Xông Đất? (Đua 10 Phút)",
+    title: "Ai Là Thần Tài Xông Đất? (Đua 10 Phút)",
     description:
-      "00:00 Mùng 1 Tết • Đua tốc độ 10 phút hoàn thành 3 thử thách solo nhận danh hiệu Top 3 Thần Tài 2027.",
+      "00:00 Mùng 1 Tết · Đua tốc độ 10 phút hoàn thành 3 thử thách solo nhận danh hiệu Top 3 Thần Tài 2027.",
     lunarLabel: "00:00 Mùng 1 Tết",
     startIso: "2027-02-06T00:00:00+07:00",
     endIso: "2027-02-06T00:10:00+07:00",
   },
   {
     eventKey: "seduyen",
-    title: "💘 Se Duyên Đầu Xuân & Giải Đấu UNO 2v2",
+    title: "Se Duyên Đầu Xuân & Giải Đấu UNO 2v2",
     description:
-      "Tối Mùng 2 Tết • Tài trợ nhẫn cưới miễn phí & giải đấu cặp đôi UNO 2v2 trên Voice.",
+      "Tối Mùng 2 Tết · Tài trợ nhẫn cưới miễn phí & giải đấu cặp đôi UNO 2v2 trên Voice.",
     lunarLabel: "Tối Mùng 2 Tết",
     startIso: "2027-02-07T20:00:00+07:00",
     endIso: "2027-02-07T22:30:00+07:00",

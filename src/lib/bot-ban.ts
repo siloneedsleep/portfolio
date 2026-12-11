@@ -140,12 +140,12 @@ export function formatBotBanMessage(
       ? `Mở khóa lúc ${new Date(ban.expiresAt * 1000).toLocaleString("vi-VN")}`
       : "Thời hạn: Vĩnh viễn";
   if (context === "full" || ban.scope === "full") {
-    return `🚫 Tài khoản đã bị cấm sử dụng toàn bộ Moonys BOT & Mini App. Lý do: ${ban.reason} (${expiryLabel}).`;
+    return `Tài khoản đã bị cấm sử dụng toàn bộ Moonys BOT & Mini App. Lý do: ${ban.reason} (${expiryLabel}).`;
   }
   if (context === "wager") {
-    return `🚫 Tài khoản đang bị Ban Economy — chỉ được chơi chế độ Giao hữu miễn phí (0 MoonCoin). Lý do: ${ban.reason} (${expiryLabel}).`;
+    return `Tài khoản đang bị Ban Economy — chỉ được chơi chế độ Giao hữu miễn phí (0 MoonCoin). Lý do: ${ban.reason} (${expiryLabel}).`;
   }
-  return `🚫 Tài khoản đang bị cấm sử dụng các chức năng Economy (Daily, Work, Giftcode & Cược MoonCoin). Lý do: ${ban.reason} (${expiryLabel}).`;
+  return `Tài khoản đang bị cấm sử dụng các chức năng Economy (Daily, Work, Giftcode & Cược MoonCoin). Lý do: ${ban.reason} (${expiryLabel}).`;
 }
 
 function decodeBanDoc(doc: UserBotBanDoc): BotBanInfo {

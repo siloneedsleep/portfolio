@@ -2,13 +2,23 @@
 
 import type { PieceSymbol } from "chess.js";
 import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRightLeft,
   ArrowUpDown,
+  Circle,
+  Clock,
+  Coins,
   Copy,
   Crown,
   DoorOpen,
+  Eye,
   Flag,
   Handshake,
   Play,
+  Plus,
+  Repeat,
+  Trophy,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -146,7 +156,7 @@ export function ChessArenaHub({
     ? Math.max(1, (room.whiteSeat.occupied ? 1 : 0) + (room.blackSeat.occupied ? 1 : 0))
     : 1;
   useDiscordPresence({
-    details: "♟️ Cờ Vua Đấu Trí",
+    details: "Cờ Vua FIDE",
     state: room?.status === "playing" ? "Đang thi đấu" : "Đang ở sảnh Cờ Vua",
     partySize: [seatedPlayers, 2],
   });
@@ -313,8 +323,11 @@ export function ChessArenaHub({
   if (fatal) {
     return (
       <div className="uno-fatal">
-        <h1>♟️ {fatal}</h1>
-        <Link href="/moonys/games/chess" className="mapp-btn mapp-btn-lav">
+        <h1 style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <Crown size={22} strokeWidth={1.5} aria-hidden="true" />
+          <span>{fatal}</span>
+        </h1>
+        <Link href="/moonys/games/chess" className="mapp-btn mapp-btn-ghost">
           Về Sảnh Cờ Vua
         </Link>
       </div>
@@ -349,19 +362,23 @@ export function ChessArenaHub({
 
   const header = (
     <div className="uno-arena-head">
-      <Link href="/moonys/games/chess" className="uno-back-link">
-        ← Sảnh Cờ Vua
+      <Link href="/moonys/games/chess" className="uno-back-link inline-flex items-center gap-1.5">
+        <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />
+        <span>Sảnh Cờ Vua</span>
       </Link>
       <div className="uno-arena-head-meta">
         <button type="button" className="uno-code-chip mapp-mono" onClick={() => void copyCode()}>
-          <Copy size={12} aria-hidden="true" /> {copied ? "Đã chép!" : roomId}
+          <Copy size={12} strokeWidth={1.5} aria-hidden="true" /> {copied ? "Đã chép!" : roomId}
         </button>
         <span className="badge badge-neutral">{room.timeControlSec / 60} phút</span>
         <span className={`badge ${room.wager > 0 ? "badge-aurora" : "badge-good"}`}>
           {room.wager > 0 ? `${room.wager.toLocaleString("vi-VN")} MC` : "Giao hữu 0đ"}
         </span>
         {room.spectatorCount > 0 ? (
-          <span className="badge badge-neutral">👀 {room.spectatorCount}</span>
+          <span className="badge badge-neutral">
+            <Eye size={12} strokeWidth={1.5} aria-hidden="true" />
+            <span>{room.spectatorCount}</span>
+          </span>
         ) : null}
         <button
           type="button"
@@ -431,15 +448,25 @@ export function ChessArenaHub({
                 ) : (
                   <button
                     type="button"
-                    className="uno-empty-seat"
+                    className="uno-empty-seat inline-flex items-center gap-1.5"
                     disabled={busy}
                     onClick={() => void lobbyCall("join", { preferredColor: s.color })}
                   >
-                    {seated ? "↔ Đổi sang màu này" : "➕ Chọn quân này"}
+                    {seated ? (
+                      <>
+                        <ArrowRightLeft size={13} strokeWidth={1.5} aria-hidden="true" />
+                        <span>Đổi màu quân</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus size={13} strokeWidth={1.5} aria-hidden="true" />
+                        <span>Chọn quân này</span>
+                      </>
+                    )}
                   </button>
                 )}
                 <span className="uno-seat-sub">
-                  {s.color === "w" ? "♔ Quân Trắng (Đi trước)" : "♚ Quân Đen"}
+                  {s.color === "w" ? "Quân Trắng (Đi trước)" : "Quân Đen"}
                 </span>
               </li>
             ))}
@@ -554,7 +581,10 @@ export function ChessArenaHub({
 
       {incomingDrawOffer ? (
         <div className="uno-drawn-bar" role="alert">
-          <span>🤝 Đối thủ vừa gửi lời đề nghị Hòa cờ!</span>
+          <span className="inline-flex items-center gap-1.5">
+            <Handshake size={14} strokeWidth={1.5} aria-hidden="true" />
+            <span>Đối thủ vừa gửi lời đề nghị Hòa cờ.</span>
+          </span>
           <button
             type="button"
             className="mapp-btn mapp-btn-emerald"
@@ -640,15 +670,26 @@ export function ChessArenaHub({
 
         <aside className="mchess-side">
           <div className="uno-row-between">
-            <strong style={{ fontSize: 14 }}>
-              {game.status === "finished"
-                ? game.endReasonVi
-                : isMyTurn
-                  ? "🟢 Lượt đi của bạn"
-                  : `⏳ Lượt Quân ${game.turn === "w" ? "Trắng" : "Đen"}`}
+            <strong style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}>
+              {game.status === "finished" ? (
+                game.endReasonVi
+              ) : isMyTurn ? (
+                <>
+                  <Circle size={10} fill="#34D399" stroke="none" aria-hidden="true" />
+                  <span>Lượt đi của bạn</span>
+                </>
+              ) : (
+                <>
+                  <Clock size={14} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
+                  <span>Lượt Quân {game.turn === "w" ? "Trắng" : "Đen"}</span>
+                </>
+              )}
             </strong>
             {game.inCheck && game.status === "playing" ? (
-              <span className="badge badge-bad">⚡ CHIẾU TƯỚNG!</span>
+              <span className="badge badge-bad">
+                <AlertTriangle size={12} strokeWidth={1.5} aria-hidden="true" />
+                <span>CHIẾU TƯỚNG</span>
+              </span>
             ) : null}
           </div>
 
@@ -724,8 +765,9 @@ export function ChessArenaHub({
         dismissible
         onCancel={() => setPendingPromo(null)}
       >
-        <h1 id="chess-promo-title" style={{ fontSize: 19, margin: 0 }}>
-          👑 Phong cấp Tốt
+        <h1 id="chess-promo-title" style={{ fontSize: 19, margin: 0, display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <Crown size={18} strokeWidth={1.5} aria-hidden="true" style={{ color: "#E2C375" }} />
+          <span>Phong cấp Tốt</span>
         </h1>
         <p className="muted uno-small">Chọn quân cờ muốn phong cấp tại ô {pendingPromo?.to}:</p>
         <div className="mchess-promo-grid">
@@ -751,16 +793,28 @@ export function ChessArenaHub({
 
       {/* Post-Match Summary Native Dialog */}
       <GameModal open={room.status === "finished"} titleId="chess-end-title">
-        <h1 id="chess-end-title" style={{ fontSize: 21, margin: 0 }}>
-          {game.isDraw
-            ? "🤝 Ván Cờ Hòa!"
-            : myColor && game.winnerColor === myColor
-              ? "🏆 Chiến Thắng!"
-              : `🏁 ${
-                  game.winnerColor === "w"
-                    ? room.whiteSeat.displayName
-                    : room.blackSeat.displayName
-                } thắng!`}
+        <h1 id="chess-end-title" style={{ fontSize: 21, margin: 0, display: "inline-flex", alignItems: "center", gap: 8 }}>
+          {game.isDraw ? (
+            <>
+              <Handshake size={20} strokeWidth={1.5} aria-hidden="true" />
+              <span>Ván Cờ Hòa</span>
+            </>
+          ) : myColor && game.winnerColor === myColor ? (
+            <>
+              <Trophy size={20} strokeWidth={1.5} aria-hidden="true" style={{ color: "#E2C375" }} />
+              <span>Chiến thắng</span>
+            </>
+          ) : (
+            <>
+              <Flag size={18} strokeWidth={1.5} aria-hidden="true" />
+              <span>
+                {game.winnerColor === "w"
+                  ? room.whiteSeat.displayName
+                  : room.blackSeat.displayName}{" "}
+                thắng
+              </span>
+            </>
+          )}
         </h1>
         <p className="muted">{game.endReasonVi}</p>
 
@@ -795,12 +849,15 @@ export function ChessArenaHub({
         ) : null}
 
         {room.payoutSummary && room.payoutSummary.wager > 0 ? (
-          <p className="uno-payout">
-            {room.payoutSummary.refundedDraw
-              ? `💸 Hoàn trả ${room.payoutSummary.wager.toLocaleString("vi-VN")} MoonCoin tiền cược`
-              : myPayout > 0
-                ? `💰 Bạn nhận +${myPayout.toLocaleString("vi-VN")} MoonCoin!`
-                : `Tổng pot ${room.payoutSummary.totalPot.toLocaleString("vi-VN")} MC`}
+          <p className="uno-payout inline-flex items-center gap-1.5">
+            <Coins size={15} strokeWidth={1.5} aria-hidden="true" />
+            <span>
+              {room.payoutSummary.refundedDraw
+                ? `Hoàn trả ${room.payoutSummary.wager.toLocaleString("vi-VN")} MoonCoin`
+                : myPayout > 0
+                  ? `Bạn nhận +${myPayout.toLocaleString("vi-VN")} MoonCoin`
+                  : `Tổng pot ${room.payoutSummary.totalPot.toLocaleString("vi-VN")} MC`}
+            </span>
           </p>
         ) : null}
 
@@ -812,7 +869,8 @@ export function ChessArenaHub({
               disabled={busy}
               onClick={() => void act({ type: "rematch" })}
             >
-              🔁 Tái Đấu (Đổi màu quân)
+              <Repeat size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>Tái đấu (Đổi màu)</span>
             </button>
           ) : null}
           <Link href="/moonys/games/chess" className="mapp-btn mapp-btn-ghost">

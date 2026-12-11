@@ -39,8 +39,12 @@ export function ShareRoomInviteButton({
       onClick={() => void handleShare()}
       style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
     >
-      {feedback ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
-      <span>{feedback || "🔗 Chia Sẻ Lời Mời"}</span>
+      {feedback ? (
+        <Check size={14} strokeWidth={1.5} aria-hidden="true" />
+      ) : (
+        <Link2 size={14} strokeWidth={1.5} aria-hidden="true" />
+      )}
+      <span>{feedback || "Mời bạn bè"}</span>
     </button>
   );
 }

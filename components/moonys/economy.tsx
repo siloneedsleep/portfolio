@@ -1,5 +1,6 @@
 "use client";
 
+import { Heart } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import {
   api,
@@ -316,7 +317,19 @@ export function Economy({ guild }: { guild: string }) {
                     return (
                       <tr key={label(row.id)}>
                         <td>
-                          <strong>{p1Name}</strong> 💖 <strong>{p2Name}</strong>
+                          <strong>{p1Name}</strong>
+                          <Heart
+                            size={13}
+                            strokeWidth={1.5}
+                            aria-hidden="true"
+                            style={{
+                              display: "inline",
+                              verticalAlign: -2,
+                              margin: "0 6px",
+                              color: "#B8A9FF",
+                            }}
+                          />
+                          <strong>{p2Name}</strong>
                         </td>
                         <td>{formatNumber(row.bank)}</td>
                         <td>{formatNumber(row.love_points)}</td>

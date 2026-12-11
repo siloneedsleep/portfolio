@@ -1,7 +1,23 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { Copy, Crown, DoorOpen, Flag, Play, Volume2, VolumeX } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRightLeft,
+  CircleDot,
+  Coins,
+  Copy,
+  Crown,
+  DoorOpen,
+  Flag,
+  Handshake,
+  Play,
+  Plus,
+  Repeat,
+  Trophy,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -41,7 +57,7 @@ export function Connect4ArenaHub({
     ? Math.max(1, (room.redSeat.occupied ? 1 : 0) + (room.goldSeat.occupied ? 1 : 0))
     : 1;
   useDiscordPresence({
-    details: "🔴🟡 Nối 4 (Connect 4)",
+    details: "Nối 4 (Connect 4)",
     state: room?.status === "playing" ? "Đang so tài" : "Đang ở sảnh Nối 4",
     partySize: [seatedPlayers, 2],
   });
@@ -161,8 +177,11 @@ export function Connect4ArenaHub({
   if (fatal) {
     return (
       <div className="uno-fatal">
-        <h1>🔴🟡 {fatal}</h1>
-        <Link href="/moonys/games/connect4" className="mapp-btn mapp-btn-lav">
+        <h1 style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <CircleDot size={22} strokeWidth={1.5} aria-hidden="true" />
+          <span>{fatal}</span>
+        </h1>
+        <Link href="/moonys/games/connect4" className="mapp-btn mapp-btn-ghost">
           Về Sảnh Nối 4
         </Link>
       </div>
@@ -196,8 +215,9 @@ export function Connect4ArenaHub({
 
   const header = (
     <div className="uno-arena-head">
-      <Link href="/moonys/games/connect4" className="uno-back-link">
-        ← Sảnh Nối 4
+      <Link href="/moonys/games/connect4" className="uno-back-link inline-flex items-center gap-1.5">
+        <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />
+        <span>Sảnh Nối 4</span>
       </Link>
       <div className="uno-arena-head-meta">
         <button type="button" className="uno-code-chip mapp-mono" onClick={() => void copyCode()}>
@@ -262,15 +282,35 @@ export function Connect4ArenaHub({
                 ) : (
                   <button
                     type="button"
-                    className="uno-empty-seat"
+                    className="uno-empty-seat inline-flex items-center gap-1.5"
                     disabled={busy}
                     onClick={() => void lobbyCall("join", { preferredDisc: s.disc })}
                   >
-                    {seated ? "↔ Đổi sang màu này" : "➕ Chọn màu này"}
+                    {seated ? (
+                      <>
+                        <ArrowRightLeft size={13} strokeWidth={1.5} aria-hidden="true" />
+                        <span>Đổi màu quân</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus size={13} strokeWidth={1.5} aria-hidden="true" />
+                        <span>Chọn màu này</span>
+                      </>
+                    )}
                   </button>
                 )}
-                <span className="uno-seat-sub">
-                  {s.disc === 1 ? "🔴 Quân Đỏ Coral (Thả trước)" : "🟡 Quân Vàng Solar"}
+                <span className="uno-seat-sub inline-flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: 9,
+                      height: 9,
+                      borderRadius: "50%",
+                      background: s.disc === 1 ? "#E11D48" : "#E2B857",
+                      display: "inline-block",
+                    }}
+                  />
+                  <span>{s.disc === 1 ? "Quân Đỏ Coral (Thả trước)" : "Quân Vàng Solar"}</span>
                 </span>
               </li>
             ))}
@@ -325,8 +365,18 @@ export function Connect4ArenaHub({
               <img src={s.avatarUrl} alt="" width={38} height={38} />
               <div style={{ minWidth: 0, flex: 1 }}>
                 <strong className={s.isRoyalGold ? "uno-royal" : undefined}>{s.displayName}</strong>
-                <span className="uno-seat-sub" style={{ display: "block" }}>
-                  {s.disc === 1 ? "🔴 Đỏ Coral" : "🟡 Vàng Solar"}
+                <span className="uno-seat-sub inline-flex items-center gap-1.5" style={{ display: "inline-flex" }}>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: "50%",
+                      background: s.disc === 1 ? "#E11D48" : "#E2B857",
+                      display: "inline-block",
+                    }}
+                  />
+                  <span>{s.disc === 1 ? "Đỏ Coral" : "Vàng Solar"}</span>
                 </span>
               </div>
               {active ? (
@@ -429,18 +479,29 @@ export function Connect4ArenaHub({
       ) : null}
 
       <GameModal open={room.status === "finished"} titleId="c4-end-title">
-        <h1 id="c4-end-title" style={{ fontSize: 21, margin: 0 }}>
-          {g.isDraw
-            ? "🤝 Khung Đầy — Hòa!"
-            : myDisc && g.winnerDisc === myDisc
-              ? "🏆 Chiến Thắng!"
-              : `🏁 ${
-                  g.winnerDisc === 1 ? room.redSeat.displayName : room.goldSeat.displayName
-                } thắng!`}
+        <h1 id="c4-end-title" style={{ fontSize: 21, margin: 0, display: "inline-flex", alignItems: "center", gap: 8 }}>
+          {g.isDraw ? (
+            <>
+              <Handshake size={20} strokeWidth={1.5} aria-hidden="true" />
+              <span>Khung đầy — Hòa</span>
+            </>
+          ) : myDisc && g.winnerDisc === myDisc ? (
+            <>
+              <Trophy size={20} strokeWidth={1.5} aria-hidden="true" style={{ color: "#E2C375" }} />
+              <span>Chiến thắng</span>
+            </>
+          ) : (
+            <>
+              <Flag size={18} strokeWidth={1.5} aria-hidden="true" />
+              <span>
+                {g.winnerDisc === 1 ? room.redSeat.displayName : room.goldSeat.displayName} thắng
+              </span>
+            </>
+          )}
         </h1>
         <p className="muted">
           {g.endReason === "four_in_row"
-            ? "Kết nối thành công 4 quân thẳng hàng!"
+            ? "Kết nối thành công 4 quân thẳng hàng."
             : g.endReason === "timeout"
               ? "Kết thúc do hết 20 giây suy nghĩ."
               : g.endReason === "resign"
@@ -449,12 +510,15 @@ export function Connect4ArenaHub({
         </p>
 
         {room.payoutSummary && room.payoutSummary.wager > 0 ? (
-          <p className="uno-payout">
-            {room.payoutSummary.refundedDraw
-              ? `💸 Hoàn trả ${room.payoutSummary.wager.toLocaleString("vi-VN")} MoonCoin`
-              : myPayout > 0
-                ? `💰 Bạn nhận +${myPayout.toLocaleString("vi-VN")} MoonCoin!`
-                : `Tổng pot ${room.payoutSummary.totalPot.toLocaleString("vi-VN")} MC`}
+          <p className="uno-payout inline-flex items-center gap-1.5">
+            <Coins size={15} strokeWidth={1.5} aria-hidden="true" />
+            <span>
+              {room.payoutSummary.refundedDraw
+                ? `Hoàn trả ${room.payoutSummary.wager.toLocaleString("vi-VN")} MoonCoin`
+                : myPayout > 0
+                  ? `Bạn nhận +${myPayout.toLocaleString("vi-VN")} MoonCoin`
+                  : `Tổng pot ${room.payoutSummary.totalPot.toLocaleString("vi-VN")} MC`}
+            </span>
           </p>
         ) : null}
 
@@ -466,7 +530,8 @@ export function Connect4ArenaHub({
               disabled={busy}
               onClick={() => void act({ type: "rematch" })}
             >
-              🔁 Chơi Lại (Đổi màu quân)
+              <Repeat size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>Chơi lại (Đổi màu)</span>
             </button>
           ) : null}
           <Link href="/moonys/games/connect4" className="mapp-btn mapp-btn-ghost">

@@ -27,13 +27,12 @@ export default function MoonysErrorBoundary({
           <img src="/moonys/moonys-avatar.jpg" alt="" width={56} height={56} />
         </span>
 
-        <span className="eyebrow">MOONYS HUB • KẾT NỐI TẠM GIÁN ĐOẠN</span>
-        <h1 style={{ fontSize: 23, margin: "8px 0 10px" }}>
-          Tạm Thời <span className="mapp-text-gradient">Chưa Thể Tải Trang</span>
+        <span className="eyebrow">MOONYS · KẾT NỐI GIÁN ĐOẠN</span>
+        <h1 style={{ fontSize: 22, margin: "8px 0 10px" }}>
+          Chưa tải được dữ liệu trang
         </h1>
         <p className="muted" style={{ margin: "0 0 22px", fontSize: 13.5 }}>
-          Máy chủ dữ liệu hoặc đường truyền Discord Activity vừa có nhịp trễ ngắn. Dữ liệu ví
-          MoonCoin và bàn chơi của bạn vẫn an toàn 100%.
+          Đường truyền tới máy chủ vừa gặp độ trễ ngắn. Số dư MoonCoin và bàn chơi đang dở của bạn vẫn được giữ nguyên.
         </p>
 
         <div
@@ -49,12 +48,12 @@ export default function MoonysErrorBoundary({
             className="mapp-btn mapp-cta-btn"
             onClick={() => reset()}
           >
-            <RefreshCw size={16} aria-hidden="true" />
-            <span>🔄 Thử Lại</span>
+            <RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
+            <span>Tải lại trang</span>
           </button>
           <Link href="/moonys" className="mapp-btn mapp-btn-ghost">
-            <Home size={15} aria-hidden="true" />
-            <span>Về Moonys Hub</span>
+            <Home size={15} strokeWidth={1.5} aria-hidden="true" />
+            <span>Về sảnh chính</span>
           </Link>
         </div>
       </SpotlightGlassCard>
