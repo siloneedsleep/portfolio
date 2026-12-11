@@ -143,14 +143,29 @@ export function PublicProfileShowcase({ profile }: { profile: LiveUserProfile })
                     gap: 6,
                   }}
                 >
-                  <Sparkles size={15} aria-hidden="true" style={{ color: "#38BDF8" }} />
+                  <Sparkles
+                    size={15}
+                    aria-hidden="true"
+                    style={{ color: profile.infiniteExp ? "#FDE68A" : "#38BDF8" }}
+                  />
                   <span>
-                    Level <AnimatedNumber value={profile.level} />
+                    Level{" "}
+                    {profile.infiniteExp ? (
+                      <span className="mapp-mono mapp-text-gold">∞</span>
+                    ) : (
+                      <AnimatedNumber value={profile.level} />
+                    )}
                   </span>
                 </strong>
                 <span className="mapp-mono" style={{ color: "#A5B4FC", fontSize: 12 }}>
-                  <AnimatedNumber value={profile.xp} /> /{" "}
-                  {profile.xpRequired.toLocaleString("vi-VN")} EXP ({profile.xpProgressPercent}%)
+                  {profile.infiniteExp ? (
+                    <span className="mapp-text-gold">∞ / ∞ EXP (100%)</span>
+                  ) : (
+                    <>
+                      <AnimatedNumber value={profile.xp} /> /{" "}
+                      {profile.xpRequired.toLocaleString("vi-VN")} EXP ({profile.xpProgressPercent}%)
+                    </>
+                  )}
                 </span>
               </div>
               <div className="mapp-xp-track">

@@ -20,6 +20,7 @@ type LeaderboardPayload = {
     infiniteBalance: boolean;
     formattedWallet: string;
     level: number;
+    infiniteExp?: boolean;
   }>;
   level: Array<{
     rank: number;
@@ -28,6 +29,7 @@ type LeaderboardPayload = {
     avatarUrl: string;
     level: number;
     xp: number;
+    infiniteExp?: boolean;
     totalMessages: number;
     voiceMinutes: number;
   }>;
@@ -167,7 +169,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
           title: e.displayName,
           href: `/moonys/u/${e.userId}`,
           avatarUrl: e.avatarUrl,
-          subtitle: `Level ${e.level} · Bank ${e.bank.toLocaleString("vi-VN")} MC`,
+          subtitle: `Level ${e.infiniteExp ? "∞" : e.level} · Bank ${e.bank.toLocaleString("vi-VN")} MC`,
           isRoyalGold: e.infiniteBalance,
           metricNode: e.infiniteBalance ? (
             <span className="mapp-mono mapp-text-gold">∞ MoonCoin</span>
@@ -183,7 +185,10 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
             href: `/moonys/u/${e.userId}`,
             avatarUrl: e.avatarUrl,
             subtitle: `${e.totalMessages.toLocaleString("vi-VN")} tin nhắn · ${e.voiceMinutes.toLocaleString("vi-VN")}p voice`,
-            metricNode: (
+            isRoyalGold: Boolean(e.infiniteExp),
+            metricNode: e.infiniteExp ? (
+              <span className="mapp-mono mapp-text-gold">Lv. ∞ • ∞ EXP</span>
+            ) : (
               <span>
                 Lv.<AnimatedNumber value={e.level} /> ·{" "}
                 <span style={{ fontSize: 12, color: "#9AA5CE" }}>

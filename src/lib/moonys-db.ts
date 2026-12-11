@@ -342,7 +342,7 @@ export function ringPresentation(
   isRoyalGold: boolean;
 } {
   const cleaned = String(rawRing || "ring").trim();
-  if (isOwnerCouple || cleaned === "owner_bot" || cleaned === "👑 Nhẫn Owner BOT") {
+  if (cleaned === "owner_bot" || cleaned === "👑 Nhẫn Owner BOT") {
     return {
       key: "owner_bot",
       name: "Nhẫn Owner BOT",
@@ -352,12 +352,20 @@ export function ringPresentation(
   }
   switch (cleaned) {
     case "diamond_ring":
-      return { key: "diamond_ring", name: "Nhẫn Kim Cương", icon: "💎", isRoyalGold: false };
+      return { key: "diamond_ring", name: "Nhẫn Kim Cương", icon: "💎", isRoyalGold: isOwnerCouple };
     case "gold_ring":
-      return { key: "gold_ring", name: "Nhẫn Vàng", icon: "🥇", isRoyalGold: false };
+      return { key: "gold_ring", name: "Nhẫn Vàng", icon: "🥇", isRoyalGold: isOwnerCouple };
     case "silver_ring":
-      return { key: "silver_ring", name: "Nhẫn Bạc", icon: "🥈", isRoyalGold: false };
+      return { key: "silver_ring", name: "Nhẫn Bạc", icon: "🥈", isRoyalGold: isOwnerCouple };
     default:
+      if (isOwnerCouple) {
+        return {
+          key: "owner_bot",
+          name: "Nhẫn Owner BOT",
+          icon: "👑",
+          isRoyalGold: true,
+        };
+      }
       return { key: "ring", name: "Nhẫn Cưới Ánh Trăng", icon: "💍", isRoyalGold: false };
   }
 }
@@ -616,6 +624,7 @@ export type LiveUserProfile = {
   bank: number;
   level: number;
   xp: number;
+  infiniteExp: boolean;
   xpRequired: number;
   xpProgressPercent: number;
   totalMessages: number;
@@ -741,6 +750,7 @@ function decodeWalletState(doc: StoredRecordDoc | null) {
   const bank = asNonNegInt(body.bank, 0);
   const level = Math.max(1, asNonNegInt(body.level, 1));
   const xp = asNonNegInt(body.xp, 0);
+  const infiniteExp = Boolean(body.infinite_exp);
   const dailyStreak = Math.max(
     asNonNegInt(body.daily_streak, 0),
     asNonNegInt(body.streak, 0),
@@ -762,6 +772,7 @@ function decodeWalletState(doc: StoredRecordDoc | null) {
     bank,
     level,
     xp,
+    infiniteExp,
     dailyStreak,
     dailyDayVn,
     timers,
@@ -804,7 +815,14 @@ export async function getLiveUserProfile(params: {
       records.findOne({ _id: recordDocId("wallet", guildId, userId) }),
       records.findOne(
         { _id: recordDocId("user_level_data", guildId, userId) },
-        { projection: { "body.xp": 1, "body.total_messages": 1, "body.voice_minutes": 1 } },
+        {
+          projection: {
+            "body.xp": 1,
+            "body.infinite_exp": 1,
+            "body.total_messages": 1,
+            "body.voice_minutes": 1,
+          },
+        },
       ),
       records.findOne(
         { _id: recordDocId("user_winter_data", guildId, userId) },
@@ -903,6 +921,7 @@ export async function getLiveUserProfile(params: {
 
   let level = w.level;
   let xp = w.xp;
+  const infiniteExp = Boolean(w.infiniteExp || levelDoc?.body?.infinite_exp);
   const totalMessages = asNonNegInt(levelDoc?.body?.total_messages, 0);
   const voiceMinutes = asNonNegInt(levelDoc?.body?.voice_minutes, 0);
   if (levelDoc?.body) {
@@ -918,10 +937,12 @@ export async function getLiveUserProfile(params: {
     }
   }
   const xpRequired = xpNeededForLevel(level);
-  const xpProgressPercent = Math.min(
-    100,
-    Math.max(0, Math.round((xp / Math.max(1, xpRequired)) * 100)),
-  );
+  const xpProgressPercent = infiniteExp
+    ? 100
+    : Math.min(
+        100,
+        Math.max(0, Math.round((xp / Math.max(1, xpRequired)) * 100)),
+      );
 
   const todayVn = vnDateStr(nowSec);
   const lastDailyTimer = asNonNegInt(w.timers.daily, 0);
@@ -958,7 +979,7 @@ export async function getLiveUserProfile(params: {
         coupleDoc.body.ring === "👑 Nhẫn Owner BOT";
       const ringMeta = ringPresentation(
         typeof coupleDoc.body.ring === "string" ? coupleDoc.body.ring : "ring",
-        isOwnerCouple,
+        isOwnerCouple && !Boolean(coupleDoc.body.ring_customized),
       );
       const marriedAt = asNonNegInt(coupleDoc.body.married_at, 0);
       const daysTogether =
@@ -1035,6 +1056,7 @@ export async function getLiveUserProfile(params: {
     bank: w.bank,
     level,
     xp,
+    infiniteExp,
     xpRequired,
     xpProgressPercent,
     totalMessages,
@@ -1080,6 +1102,7 @@ function buildDefaultWalletBody(guildLong: Long, userLong: Long): Document {
     weapon_shards: 0,
     xp: 0,
     level: 1,
+    infinite_exp: false,
     xp_day_vn: "",
     xp_today: 0,
     chat_first_day_vn: "",
@@ -1132,6 +1155,15 @@ function applyXpToWalletBody(
   cratesRewarded: number;
 } {
   const todayVn = vnDateStr(nowSec);
+  if (Boolean(body.infinite_exp)) {
+    return {
+      xpAdded: 0,
+      levelsGained: [],
+      coinsRewarded: 0,
+      boxesRewarded: 0,
+      cratesRewarded: 0,
+    };
+  }
   if (body.xp_day_vn !== todayVn) {
     body.xp_day_vn = todayVn;
     body.xp_today = 0;
@@ -1798,33 +1830,39 @@ export async function redeemGiftcodeAtomic(params: {
 
       const lvlId = recordDocId("user_level_data", guildId, params.userId);
       const existingLvl = await records.findOne({ _id: lvlId }, { session });
-      const prevTotalXp = asNonNegInt(existingLvl?.body?.xp, 0);
-      const nextTotalXp = prevTotalXp + rewardXp;
-      const nextLvl = levelForCumulativeXp(nextTotalXp);
-      const lvlBody: Document = {
-        guild_id: guildLong,
-        id: userLong,
-        xp: nextTotalXp,
-        level: nextLvl,
-        total_messages: asNonNegInt(existingLvl?.body?.total_messages, 0),
-        voice_minutes: asNonNegInt(existingLvl?.body?.voice_minutes, 0),
-        card_accent_hex: existingLvl?.body?.card_accent_hex || "#C8B6FF",
-        card_bg_url: existingLvl?.body?.card_bg_url ?? null,
-        last_message_at: existingLvl?.body?.last_message_at ?? 0,
-        last_voice_bucket: existingLvl?.body?.last_voice_bucket ?? -1,
-      };
-      await upsertRecord(
-        records,
-        {
-          _id: lvlId,
-          guild: guildLong,
-          bucket: "user_level_data",
-          key: userLong,
-          score: nextTotalXp,
-          body: lvlBody,
-        },
-        session,
+      const prevInfExp = Boolean(
+        existingLvl?.body?.infinite_exp || walletBody.infinite_exp,
       );
+      if (!prevInfExp) {
+        const prevTotalXp = asNonNegInt(existingLvl?.body?.xp, 0);
+        const nextTotalXp = prevTotalXp + rewardXp;
+        const nextLvl = levelForCumulativeXp(nextTotalXp);
+        const lvlBody: Document = {
+          guild_id: guildLong,
+          id: userLong,
+          xp: nextTotalXp,
+          level: nextLvl,
+          infinite_exp: false,
+          total_messages: asNonNegInt(existingLvl?.body?.total_messages, 0),
+          voice_minutes: asNonNegInt(existingLvl?.body?.voice_minutes, 0),
+          card_accent_hex: existingLvl?.body?.card_accent_hex || "#C8B6FF",
+          card_bg_url: existingLvl?.body?.card_bg_url ?? null,
+          last_message_at: existingLvl?.body?.last_message_at ?? 0,
+          last_voice_bucket: existingLvl?.body?.last_voice_bucket ?? -1,
+        };
+        await upsertRecord(
+          records,
+          {
+            _id: lvlId,
+            guild: guildLong,
+            bucket: "user_level_data",
+            key: userLong,
+            score: nextTotalXp,
+            body: lvlBody,
+          },
+          session,
+        );
+      }
     }
 
     const finalWallet = asSignedInt(walletBody.wallet ?? walletBody.balance, 0);
@@ -2295,6 +2333,7 @@ export async function getLeaderboards(params: {
             "body.balance": 1,
             "body.bank": 1,
             "body.infinite_balance": 1,
+            "body.infinite_exp": 1,
             "body.level": 1,
             "body.xp": 1,
           },
@@ -2312,6 +2351,7 @@ export async function getLeaderboards(params: {
             bucket: 1,
             score: 1,
             "body.xp": 1,
+            "body.infinite_exp": 1,
             "body.total_messages": 1,
             "body.voice_minutes": 1,
           },
@@ -2330,6 +2370,7 @@ export async function getLeaderboards(params: {
             score: 1,
             "body.partners": 1,
             "body.ring": 1,
+            "body.ring_customized": 1,
             "body.love_points": 1,
             "body.streak": 1,
             "body.bank": 1,
@@ -2413,9 +2454,17 @@ export async function getLeaderboards(params: {
     for (const pid of partners) userIdsToResolve.add(longToString(pid));
   }
 
-  let levelSourceDocs = levelDocs;
+  let levelSourceDocs = [...levelDocs].sort((a, b) => {
+    const infDiff =
+      (Boolean(b.body?.infinite_exp) ? 1 : 0) - (Boolean(a.body?.infinite_exp) ? 1 : 0);
+    if (infDiff !== 0) return infDiff;
+    return asNonNegInt(b.body?.xp, 0) - asNonNegInt(a.body?.xp, 0);
+  });
   if (levelSourceDocs.length === 0 && walletDocs.length > 0) {
     levelSourceDocs = [...walletDocs].sort((a, b) => {
+      const infDiff =
+        (Boolean(b.body?.infinite_exp) ? 1 : 0) - (Boolean(a.body?.infinite_exp) ? 1 : 0);
+      if (infDiff !== 0) return infDiff;
       const lvDiff = asNonNegInt(b.body?.level, 1) - asNonNegInt(a.body?.level, 1);
       return lvDiff !== 0
         ? lvDiff
@@ -2440,6 +2489,7 @@ export async function getLeaderboards(params: {
       infiniteBalance: w.infiniteBalance,
       formattedWallet: formatMoonCoin(w.wallet, w.infiniteBalance),
       level: w.level,
+      infiniteExp: w.infiniteExp,
     };
   });
 
@@ -2448,6 +2498,7 @@ export async function getLeaderboards(params: {
     const prof = profiles.get(uid);
     const isLevelBucket = doc.bucket === "user_level_data";
     const totalXp = asNonNegInt(doc.body?.xp, 0);
+    const infiniteExp = Boolean(doc.body?.infinite_exp);
     const lv = isLevelBucket
       ? Math.max(1, levelForCumulativeXp(totalXp))
       : Math.max(1, asNonNegInt(doc.body?.level, 1));
@@ -2458,6 +2509,7 @@ export async function getLeaderboards(params: {
       avatarUrl: prof?.avatarUrl || discordAvatarUrl(uid, null),
       level: lv,
       xp: totalXp,
+      infiniteExp,
       totalMessages: asNonNegInt(doc.body?.total_messages, 0),
       voiceMinutes: asNonNegInt(doc.body?.voice_minutes, 0),
     };
@@ -2477,7 +2529,7 @@ export async function getLeaderboards(params: {
       doc.body?.ring === "👑 Nhẫn Owner BOT";
     const ringMeta = ringPresentation(
       typeof doc.body?.ring === "string" ? doc.body.ring : "ring",
-      isOwnerCouple,
+      isOwnerCouple && !Boolean(doc.body?.ring_customized),
     );
     return {
       rank: idx + 1,
