@@ -49,6 +49,7 @@ export default async function LocalePage({
       <script
         type="application/ld+json"
         nonce={nonce}
+        suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: jsonLd }}
       />
       <Hero />

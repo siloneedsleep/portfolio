@@ -15,7 +15,7 @@ import { Link } from "@/i18n/navigation";
 import { isValidHttpUrl, type ProjectStatus } from "@/data/projects";
 import { Card } from "./card";
 import { Skeleton } from "./skeleton";
-import { TiltCard } from "@/components/animations/portfolio-motion";
+import { SpotlightSurface, TiltCard } from "@/components/animations/portfolio-motion";
 
 export interface ProjectCardItem {
   id: string;
@@ -58,20 +58,21 @@ export function ProjectCard({
   const [loaded, setLoaded] = useState(false);
 
   const revealProps = {
-    initial: { opacity: 0, y: 16 },
-    whileInView: { opacity: 1, y: 0, scale: 1 },
+    initial: { opacity: 0, y: 16, filter: "blur(5px)" },
+    whileInView: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" },
     viewport: { once: true, amount: 0.05 },
     transition: {
-      duration: 0.48,
-      delay: Math.min(index % 2, 1) * 0.07,
-      ease: [0.22, 1, 0.36, 1] as const,
+      duration: 0.5,
+      delay: Math.min(index % 2, 1) * 0.08,
+      ease: [0.16, 1, 0.3, 1] as const,
     },
   };
 
   if (project.discontinued) {
     return (
       <motion.div {...revealProps} className="h-full">
-        <Card className="spring-lift group relative flex h-full flex-col overflow-hidden border-dashed border-border/80 bg-card/70 transition-colors hover:border-muted-foreground/40 has-focus-visible:border-ring">
+        <SpotlightSurface className="spring-lift h-full rounded-xl active:scale-[0.985]">
+          <Card className="group relative flex h-full flex-col overflow-hidden border-dashed border-border/80 bg-card/70 transition-colors hover:border-muted-foreground/40 has-focus-visible:border-ring">
           <div data-project-image={project.hasCaseStudy ? project.slug : undefined}
             className="relative aspect-[16/9] overflow-hidden bg-muted">
             {!loaded && <Skeleton className="absolute inset-0" />}
@@ -105,7 +106,7 @@ export function ProjectCard({
             </div>
           </div>
 
-          <div className="flex flex-1 flex-col gap-4 p-6">
+          <div className="relative z-[3] flex flex-1 flex-col gap-4 p-6">
             <div>
               <h3 className="text-card-title text-2xl text-foreground/80">
                 {project.title}
@@ -146,7 +147,8 @@ export function ProjectCard({
               </button>
             </div>
           </div>
-        </Card>
+          </Card>
+        </SpotlightSurface>
       </motion.div>
     );
   }
@@ -188,8 +190,8 @@ export function ProjectCard({
                 <span
                   className={
                     project.status === "production"
-                      ? "relative size-1.5 rounded-full bg-emerald-500"
-                      : "relative size-1.5 rounded-full bg-primary"
+                      ? "animate-status-breathe relative size-1.5 rounded-full bg-emerald-500"
+                      : "animate-status-breathe relative size-1.5 rounded-full bg-primary"
                   }
                 />
               </span>
@@ -223,10 +225,10 @@ export function ProjectCard({
                 <Link
                   href={`/projects/${project.slug}`}
                   data-project-transition={project.slug}
-                  className="group/link inline-flex min-h-10 items-center gap-1.5 font-medium text-primary hover:underline"
+                  className="group/link inline-flex min-h-10 items-center gap-1.5 font-medium text-primary hover:underline active:scale-[0.98]"
                 >
                   <BookOpen
-                    className="size-4 transition-transform duration-200 group-hover/link:scale-110"
+                    className="size-4 transition-transform duration-200 group-hover/link:scale-110 group-hover/link:-rotate-3"
                     aria-hidden="true"
                   />
                   {caseStudyLabel}
@@ -234,13 +236,13 @@ export function ProjectCard({
               )}
               {hasDemo && (
                 <a
-                  className="group/link inline-flex min-h-10 items-center gap-1.5 text-foreground transition-colors hover:text-primary"
+                  className="group/link inline-flex min-h-10 items-center gap-1.5 text-foreground transition-colors hover:text-primary active:scale-[0.98]"
                   href={project.demoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   <ExternalLink
-                    className="size-4 transition-transform duration-200 group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5"
+                    className="size-4 transition-transform duration-200 group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5 group-hover/link:scale-105"
                     aria-hidden="true"
                   />
                   {liveDemoLabel}
@@ -248,13 +250,13 @@ export function ProjectCard({
               )}
               {hasRepo && (
                 <a
-                  className="group/link inline-flex min-h-10 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+                  className="group/link inline-flex min-h-10 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground active:scale-[0.98]"
                   href={project.repositoryUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   <Github
-                    className="size-4 transition-transform duration-200 group-hover/link:-rotate-6"
+                    className="size-4 transition-transform duration-200 group-hover/link:-rotate-6 group-hover/link:scale-105"
                     aria-hidden="true"
                   />
                   {repositoryLabel}

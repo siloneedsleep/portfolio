@@ -135,6 +135,53 @@ export function Magnetic({
   );
 }
 
+export function SpotlightSurface({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<number>(0);
+
+  useEffect(() => {
+    return () => {
+      if (frameRef.current) cancelAnimationFrame(frameRef.current);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={cn("cursor-spotlight", className)}
+      onPointerMove={(event) => {
+        if (window.innerWidth < 768 || prefersReducedMotion() || !ref.current) return;
+        const { clientX, clientY } = event;
+        if (frameRef.current) cancelAnimationFrame(frameRef.current);
+        frameRef.current = requestAnimationFrame(() => {
+          const node = ref.current;
+          if (!node) return;
+          const rect = node.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          const px = ((clientX - rect.left) / rect.width) * 100;
+          const py = ((clientY - rect.top) / rect.height) * 100;
+          node.style.setProperty("--spot-x", `${px.toFixed(1)}%`);
+          node.style.setProperty("--spot-y", `${py.toFixed(1)}%`);
+        });
+      }}
+      onPointerLeave={() => {
+        if (frameRef.current) cancelAnimationFrame(frameRef.current);
+        if (!ref.current) return;
+        ref.current.style.setProperty("--spot-x", "50%");
+        ref.current.style.setProperty("--spot-y", "50%");
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function TiltCard({
   children,
   className,
@@ -143,6 +190,13 @@ export function TiltCard({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<number>(0);
+
+  useEffect(() => {
+    return () => {
+      if (frameRef.current) cancelAnimationFrame(frameRef.current);
+    };
+  }, []);
 
   return (
     <div
@@ -150,21 +204,29 @@ export function TiltCard({
       className={cn("tilt-card h-full", className)}
       onPointerMove={(event) => {
         if (window.innerWidth < 768 || prefersReducedMotion() || !ref.current) return;
-        const rect = ref.current.getBoundingClientRect();
-        const px = ((event.clientX - rect.left) / rect.width) * 100;
-        const py = ((event.clientY - rect.top) / rect.height) * 100;
-        ref.current.style.setProperty("--spot-x", `${px}%`);
-        ref.current.style.setProperty("--spot-y", `${py}%`);
-        ref.current.style.setProperty(
-          "--tilt-x",
-          `${((event.clientY - rect.top) / rect.height - 0.5) * -1.5}deg`,
-        );
-        ref.current.style.setProperty(
-          "--tilt-y",
-          `${((event.clientX - rect.left) / rect.width - 0.5) * 1.5}deg`,
-        );
+        const { clientX, clientY } = event;
+        if (frameRef.current) cancelAnimationFrame(frameRef.current);
+        frameRef.current = requestAnimationFrame(() => {
+          const node = ref.current;
+          if (!node) return;
+          const rect = node.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          const px = ((clientX - rect.left) / rect.width) * 100;
+          const py = ((clientY - rect.top) / rect.height) * 100;
+          node.style.setProperty("--spot-x", `${px.toFixed(1)}%`);
+          node.style.setProperty("--spot-y", `${py.toFixed(1)}%`);
+          node.style.setProperty(
+            "--tilt-x",
+            `${(((clientY - rect.top) / rect.height - 0.5) * -1.4).toFixed(2)}deg`,
+          );
+          node.style.setProperty(
+            "--tilt-y",
+            `${(((clientX - rect.left) / rect.width - 0.5) * 1.4).toFixed(2)}deg`,
+          );
+        });
       }}
       onPointerLeave={() => {
+        if (frameRef.current) cancelAnimationFrame(frameRef.current);
         if (!ref.current) return;
         ref.current.style.setProperty("--tilt-x", "0deg");
         ref.current.style.setProperty("--tilt-y", "0deg");

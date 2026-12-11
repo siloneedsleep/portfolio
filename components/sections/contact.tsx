@@ -20,6 +20,7 @@ import {
   type ContactField,
   type ContactValidationError,
 } from "@/lib/contact-validation";
+import { SpotlightSurface } from "@/components/animations/portfolio-motion";
 import { FloatingInput } from "@/components/ui/floating-input";
 import { ProgressButton } from "@/components/ui/progress-button";
 import { Button } from "@/components/ui/button";
@@ -184,100 +185,117 @@ export function Contact() {
     <section id="contact" className="scroll-mt-20 bg-muted/20">
       <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 sm:py-24 md:grid-cols-2">
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, y: 16, filter: "blur(5px)" }}
+          whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           viewport={{ once: true, amount: 0.08 }}
-          transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         >
           <p className="font-mono text-sm text-primary">03 /</p>
           <h2 className="text-display-h2 mt-3">{t("title")}</h2>
           <p className="mt-4 max-w-md text-muted-foreground">{t("subtitle")}</p>
 
-          <div className="spring-lift mt-8 rounded-2xl border bg-card p-5 transition-colors hover:border-primary/35">
-            <p className="text-xs font-medium text-muted-foreground">
-              {t("emailLabel")}
-            </p>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-              <a
-                className="inline-flex min-h-10 items-center gap-2 font-mono text-sm text-primary hover:underline break-all"
-                href={`mailto:${profile.email}`}
-              >
-                <Mail className="size-4 shrink-0" aria-hidden="true" />
-                <span>{profile.email}</span>
-              </a>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleCopyEmail}
-                className="spring-lift min-h-10 cursor-pointer active:scale-95"
-              >
-                <AnimatePresence mode="wait" initial={false}>
-                  {copiedEmail ? (
-                    <motion.span
-                      key="copied"
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.9 }}
-                      transition={{ duration: 0.16 }}
-                      className="inline-flex items-center gap-1.5"
-                    >
-                      <Check className="size-3.5 text-primary" aria-hidden="true" />
-                      <span>{common("copied")}</span>
-                    </motion.span>
-                  ) : (
-                    <motion.span
-                      key="idle"
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.9 }}
-                      transition={{ duration: 0.16 }}
-                      className="inline-flex items-center gap-1.5"
-                    >
-                      <Copy className="size-3.5" aria-hidden="true" />
-                      <span>{t("copyEmail")}</span>
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-              </Button>
+          <SpotlightSurface className="spring-lift mt-8 rounded-2xl">
+            <div className="rounded-2xl border bg-card p-5 transition-colors hover:border-primary/35">
+              <p className="relative z-[3] text-xs font-medium text-muted-foreground">
+                {t("emailLabel")}
+              </p>
+              <div className="relative z-[3] mt-2 flex flex-wrap items-center justify-between gap-3">
+                <a
+                  className="inline-flex min-h-10 items-center gap-2 font-mono text-sm text-primary hover:underline break-all"
+                  href={`mailto:${profile.email}`}
+                >
+                  <Mail className="size-4 shrink-0" aria-hidden="true" />
+                  <span>{profile.email}</span>
+                </a>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCopyEmail}
+                  className="spring-lift min-h-10 cursor-pointer active:scale-[0.98]"
+                >
+                  <AnimatePresence mode="wait" initial={false}>
+                    {copiedEmail ? (
+                      <motion.span
+                        key="copied"
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.9 }}
+                        transition={{ duration: 0.16 }}
+                        className="inline-flex items-center gap-1.5"
+                      >
+                        <Check className="size-3.5 text-primary" aria-hidden="true" />
+                        <span>{common("copied")}</span>
+                      </motion.span>
+                    ) : (
+                      <motion.span
+                        key="idle"
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.9 }}
+                        transition={{ duration: 0.16 }}
+                        className="inline-flex items-center gap-1.5"
+                      >
+                        <Copy className="size-3.5" aria-hidden="true" />
+                        <span>{t("copyEmail")}</span>
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </Button>
+              </div>
             </div>
-          </div>
+          </SpotlightSurface>
 
           <div className="mt-8">
             <p className="text-xs font-medium text-muted-foreground">
               {t("social")}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-              <a
-                href={profile.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="spring-lift group inline-flex min-h-11 items-center gap-2 rounded-lg border bg-card px-3.5 py-2 transition-colors hover:border-primary/40 hover:text-foreground"
-              >
-                <Github
-                  className="size-4 transition-transform duration-200 group-hover:-rotate-6"
-                  aria-hidden="true"
-                />
-                <span>GitHub</span>
-              </a>
-              <a
-                href={profile.facebookUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="spring-lift group inline-flex min-h-11 items-center gap-2 rounded-lg border bg-card px-3.5 py-2 transition-colors hover:border-primary/40 hover:text-foreground"
-              >
-                <Facebook
-                  className="size-4 transition-transform duration-200 group-hover:scale-110"
-                  aria-hidden="true"
-                />
-                <span>Facebook</span>
-              </a>
-              <span className="spring-lift inline-flex min-h-11 items-center gap-2 rounded-lg border bg-card px-3.5 py-2">
-                <MessageCircle className="size-4" aria-hidden="true" />
-                <span>
-                  {t("discordLabel")}: {profile.discordHandle}
+              <SpotlightSurface className="spring-lift rounded-lg active:scale-[0.98]">
+                <a
+                  href={profile.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex min-h-11 items-center rounded-lg border bg-card px-3.5 py-2 transition-colors hover:border-primary/40 hover:text-foreground"
+                >
+                  <span className="relative z-[3] inline-flex items-center gap-2">
+                    <Github
+                      className="size-4 transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-110"
+                      aria-hidden="true"
+                    />
+                    <span>GitHub</span>
+                  </span>
+                </a>
+              </SpotlightSurface>
+              <SpotlightSurface className="spring-lift rounded-lg active:scale-[0.98]">
+                <a
+                  href={profile.facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex min-h-11 items-center rounded-lg border bg-card px-3.5 py-2 transition-colors hover:border-primary/40 hover:text-foreground"
+                >
+                  <span className="relative z-[3] inline-flex items-center gap-2">
+                    <Facebook
+                      className="size-4 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3"
+                      aria-hidden="true"
+                    />
+                    <span>Facebook</span>
+                  </span>
+                </a>
+              </SpotlightSurface>
+              <SpotlightSurface className="spring-lift rounded-lg">
+                <span className="group inline-flex min-h-11 items-center rounded-lg border bg-card px-3.5 py-2 transition-colors hover:border-primary/40 hover:text-foreground">
+                  <span className="relative z-[3] inline-flex items-center gap-2">
+                    <MessageCircle
+                      className="size-4 transition-transform duration-200 group-hover:scale-110"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {t("discordLabel")}: {profile.discordHandle}
+                    </span>
+                  </span>
                 </span>
-              </span>
+              </SpotlightSurface>
             </div>
           </div>
         </motion.div>
@@ -286,10 +304,10 @@ export function Contact() {
           ref={formScope}
           noValidate
           onSubmit={handleSubmit}
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, y: 16, filter: "blur(5px)" }}
+          whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           viewport={{ once: true, amount: 0.08 }}
-          transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.52, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
           className="flex flex-col gap-4 rounded-2xl border bg-card p-6 sm:p-8"
         >
           <div className="sr-only" aria-hidden="true">

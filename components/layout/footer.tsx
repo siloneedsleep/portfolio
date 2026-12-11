@@ -72,25 +72,25 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="GitHub"
-                className="spring-lift inline-flex size-10 items-center justify-center rounded-lg border border-transparent hover:border-border hover:bg-card hover:text-foreground"
+                className="spring-lift group inline-flex size-10 items-center justify-center rounded-lg border border-transparent hover:border-border hover:bg-card hover:text-foreground active:scale-[0.98]"
               >
-                <Github className="size-5" aria-hidden="true" />
+                <Github className="size-5 transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-110" aria-hidden="true" />
               </a>
               <a
                 href={profile.facebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Facebook"
-                className="spring-lift inline-flex size-10 items-center justify-center rounded-lg border border-transparent hover:border-border hover:bg-card hover:text-foreground"
+                className="spring-lift group inline-flex size-10 items-center justify-center rounded-lg border border-transparent hover:border-border hover:bg-card hover:text-foreground active:scale-[0.98]"
               >
-                <Facebook className="size-5" aria-hidden="true" />
+                <Facebook className="size-5 transition-transform duration-200 group-hover:scale-110" aria-hidden="true" />
               </a>
               <a
                 href={`mailto:${profile.email}`}
                 aria-label="Email"
-                className="spring-lift inline-flex size-10 items-center justify-center rounded-lg border border-transparent hover:border-border hover:bg-card hover:text-foreground"
+                className="spring-lift group inline-flex size-10 items-center justify-center rounded-lg border border-transparent hover:border-border hover:bg-card hover:text-foreground active:scale-[0.98]"
               >
-                <Mail className="size-5" aria-hidden="true" />
+                <Mail className="size-5 transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-110" aria-hidden="true" />
               </a>
             </div>
             <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">

@@ -30,22 +30,22 @@ export function Skills() {
           {groups.map(([title, items], groupIndex) => (
             <motion.div
               key={title}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0, y: 16, filter: "blur(5px)" }}
+              whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               viewport={{ once: true, amount: 0.1 }}
               transition={{
-                duration: 0.45,
-                delay: groupIndex * 0.07,
-                ease: [0.22, 1, 0.36, 1],
+                duration: 0.48,
+                delay: groupIndex * 0.08,
+                ease: [0.16, 1, 0.3, 1],
               }}
             >
               <h3 className="mb-4 text-sm font-medium text-muted-foreground">
                 {title}
               </h3>
               <ul className="flex flex-wrap gap-2">
-                {items.map((item) => (
+                {items.map((item, itemIndex) => (
                   <li key={item.name}>
-                    <SkillPill {...item} />
+                    <SkillPill {...item} index={itemIndex} />
                   </li>
                 ))}
               </ul>
