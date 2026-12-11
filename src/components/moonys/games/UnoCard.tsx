@@ -15,6 +15,14 @@ export const UNO_HEX: Record<WildColor, string> = {
   wild: "#12131A",
 };
 
+export const UNO_GLOW_HEX: Record<WildColor, string> = {
+  red: "#FF3B30",
+  blue: "#0A84FF",
+  green: "#30D158",
+  yellow: "#FFD60A",
+  wild: "#FFD400",
+};
+
 type Size = "xs" | "sm" | "md" | "lg";
 
 const DIMENSIONS: Record<Size, { w: number; h: number }> = {
