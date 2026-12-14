@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useDiscordActivity } from "@/components/moonys/discord-activity-provider";
 import { useNoelTheme } from "./NoelThemeProvider";
 
 const BULB_PALETTE = [
@@ -19,8 +20,9 @@ const BULB_COUNT = 24;
  */
 export function NoelFairyLights() {
   const { noelEnabled, hydrated } = useNoelTheme();
+  const { isEmbedded } = useDiscordActivity();
 
-  if (!hydrated || !noelEnabled) {
+  if (isEmbedded || !hydrated || !noelEnabled) {
     return null;
   }
 

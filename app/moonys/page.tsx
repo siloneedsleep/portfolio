@@ -1,7 +1,8 @@
+import { headers } from "next/headers";
 import { ActivityAutoGate } from "@/components/moonys/activity-gate";
 import { MoonysAppShell } from "@/components/moonys/app-shell";
-import { HomeHub } from "@/components/moonys/home-hub";
 import { loadMoonysPageContext } from "@/lib/moonys/page-context";
+import { MoonysHomeView } from "@/src/components/moonys/ui/MoonysHomeView";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,18 @@ export default async function MoonysHomePage({
   if (ctx.kind === "activity_boot") {
     return <ActivityAutoGate />;
   }
+  const hdrs = await headers();
+  const host = hdrs.get("x-forwarded-host") || hdrs.get("host") || "";
+  const referer = hdrs.get("referer") || "";
+  const initialEmbedded =
+    hdrs.get("x-moonys-activity") === "1" ||
+    /\.discordsays\.com$/i.test(host) ||
+    /discordsays\.com/i.test(referer) ||
+    Boolean(
+      resolvedParams?.frame_id ||
+        resolvedParams?.instance_id ||
+        resolvedParams?.activity === "1",
+    );
   const adminDenied = resolvedParams?.denied === "admin";
 
   return (
@@ -27,8 +40,13 @@ export default async function MoonysHomePage({
       isAdmin={ctx.isAdmin}
       botBan={ctx.profile.botBan}
       initialProfile={ctx.profile}
+      initialEmbedded={initialEmbedded}
     >
-      <HomeHub initialProfile={ctx.profile} adminDenied={adminDenied} />
+      <MoonysHomeView
+        initialProfile={ctx.profile}
+        adminDenied={adminDenied}
+        initialEmbedded={initialEmbedded}
+      />
     </MoonysAppShell>
   );
 }

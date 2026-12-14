@@ -23,6 +23,7 @@ import {
 import { useDiscordActivity } from "@/components/moonys/discord-activity-provider";
 import type { BotBanInfo } from "@/src/lib/bot-ban";
 import type { LiveUserProfile, MoonysRole, RoleBadgeTone } from "@/src/lib/moonys-db";
+import { DiscordActivityArcadeShell } from "./DiscordActivityArcadeShell";
 import { MoonysDynamicIsland } from "./MoonysDynamicIsland";
 import { MoonysGlassSidebar, type SidebarNavItem } from "./MoonysGlassSidebar";
 import { MoonysSpotlightSearch } from "./MoonysSpotlightSearch";
@@ -103,6 +104,7 @@ export function MoonysAppShell({
   isAdmin,
   botBan,
   initialProfile,
+  initialEmbedded = false,
   children,
 }: {
   active: NavKey;
@@ -117,17 +119,25 @@ export function MoonysAppShell({
   isAdmin: boolean;
   botBan?: BotBanInfo | null;
   initialProfile?: LiveUserProfile | null;
+  initialEmbedded?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const activity = useDiscordActivity();
+  const [mounted, setMounted] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
   const [hydratedBan, setHydratedBan] = useState<BotBanInfo | null | undefined>(botBan);
   const [hydratedProfile, setHydratedProfile] = useState<LiveUserProfile | null>(
     initialProfile ?? null,
   );
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isActivityMode = Boolean(initialEmbedded) || (mounted && activity.isEmbedded);
 
   // Global Cmd+K / Ctrl+K Spotlight Search Palette trigger
   useEffect(() => {
@@ -276,6 +286,20 @@ export function MoonysAppShell({
   const resolvedDisplayName =
     hydratedProfile?.displayName || displayName || hydratedProfile?.username || "Thành viên";
   const resolvedAvatarUrl = hydratedProfile?.avatarUrl || avatarUrl;
+
+  if (isActivityMode) {
+    return (
+      <DiscordActivityArcadeShell
+        displayName={resolvedDisplayName}
+        avatarUrl={resolvedAvatarUrl}
+        isAdmin={isAdmin}
+        effectiveBan={effectiveBan}
+        profile={hydratedProfile}
+      >
+        {children}
+      </DiscordActivityArcadeShell>
+    );
+  }
 
   return (
     <div

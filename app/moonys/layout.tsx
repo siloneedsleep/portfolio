@@ -83,14 +83,12 @@ export default async function Layout({
         style={{ backgroundColor: "#0B0616", minHeight: "100vh" }}
       >
         <NoelThemeProvider>
-          <CosmicGlassBackdrop />
-          <NoelFairyLights />
-          <NoelSnowfallOverlay />
-          <div className="mapp-root-layer">
-            <DiscordActivityProvider clientId={clientId}>
-              {children}
-            </DiscordActivityProvider>
-          </div>
+          <DiscordActivityProvider clientId={clientId}>
+            <CosmicGlassBackdrop />
+            <NoelFairyLights />
+            <NoelSnowfallOverlay />
+            <div className="mapp-root-layer">{children}</div>
+          </DiscordActivityProvider>
         </NoelThemeProvider>
       </body>
     </html>
