@@ -29,16 +29,16 @@ const EXPANDED_HEIGHT = 178;
 
 const EXPAND_SPRING = {
   type: "spring" as const,
-  stiffness: 320,
-  damping: 18,
-  mass: 0.9,
+  stiffness: 400,
+  damping: 22,
+  mass: 0.85,
 };
 
 const COLLAPSE_SPRING = {
   type: "spring" as const,
-  stiffness: 380,
-  damping: 23,
-  mass: 0.8,
+  stiffness: 420,
+  damping: 26,
+  mass: 0.78,
 };
 
 /**
@@ -173,13 +173,16 @@ export function MoonysDynamicIsland({
           animate={{
             width: expanded ? EXPANDED_WIDTH : IDLE_WIDTH,
             height: expanded ? EXPANDED_HEIGHT : IDLE_HEIGHT,
-            borderRadius: expanded ? 30 : 999,
+            borderRadius: expanded ? 26 : 20,
           }}
           transition={activeSpring}
-          className="pointer-events-auto relative origin-top overflow-hidden"
+          className="pointer-events-auto relative isolate origin-top overflow-hidden"
           style={{
             maxWidth: "92vw",
             transformOrigin: "top center",
+            isolation: "isolate",
+            transform: "translateZ(0)",
+            WebkitMaskImage: "-webkit-radial-gradient(white, black)",
             background: "rgba(18, 19, 24, 0.74)",
             backdropFilter: "blur(28px) saturate(165%)",
             WebkitBackdropFilter: "blur(28px) saturate(165%)",
@@ -187,7 +190,7 @@ export function MoonysDynamicIsland({
             boxShadow: expanded
               ? "inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 24px 60px rgba(0, 0, 0, 0.58)"
               : "inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 10px 28px rgba(0, 0, 0, 0.48)",
-            willChange: "width, height, border-radius, transform",
+            willChange: "width, height",
           }}
         >
           <AnimatePresence initial={false}>
@@ -195,19 +198,11 @@ export function MoonysDynamicIsland({
               /* ==================== COMPACT IDLE PILL (178 × 38) ==================== */
               <motion.div
                 key="island-idle"
-                initial={
-                  prefersReduced
-                    ? { opacity: 0 }
-                    : { opacity: 0, scale: 0.9, filter: "blur(5px)" }
-                }
-                animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-                exit={
-                  prefersReduced
-                    ? { opacity: 0 }
-                    : { opacity: 0, scale: 0.88, filter: "blur(5px)" }
-                }
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -3 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -3 }}
                 transition={{
-                  duration: prefersReduced ? 0.1 : 0.16,
+                  duration: prefersReduced ? 0.1 : 0.14,
                   delay: expanded ? 0 : 0.04,
                   ease: [0.16, 1, 0.3, 1],
                 }}
@@ -255,20 +250,12 @@ export function MoonysDynamicIsland({
               /* ==================== EXPANDED ELASTIC SQUIRCLE (390 × 178) ==================== */
               <motion.div
                 key="island-expanded"
-                initial={
-                  prefersReduced
-                    ? { opacity: 0 }
-                    : { opacity: 0, scale: 0.92, filter: "blur(8px)" }
-                }
-                animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-                exit={
-                  prefersReduced
-                    ? { opacity: 0 }
-                    : { opacity: 0, scale: 0.92, filter: "blur(6px)" }
-                }
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 4 }}
                 transition={{
-                  duration: prefersReduced ? 0.1 : 0.22,
-                  delay: expanded ? 0.05 : 0,
+                  duration: prefersReduced ? 0.1 : 0.18,
+                  delay: expanded ? 0.04 : 0,
                   ease: [0.16, 1, 0.3, 1],
                 }}
                 className="absolute inset-0 flex flex-col justify-between p-4"
