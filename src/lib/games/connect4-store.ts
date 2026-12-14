@@ -198,11 +198,17 @@ async function settleFinishedConnect4IfNeeded(
 
   const statsCol = db.collection<{ _id: string } & Document>("user_game_stats");
   const guildLong = snowflakeToLong(room.guildId);
+  const hasBotOpponent =
+    room.redSeat.type === "bot" || room.goldSeat.type === "bot";
+  const isNormalOrHardBot =
+    hasBotOpponent &&
+    (room.botDifficulty === "normal" || room.botDifficulty === "hard");
   for (const h of humans) {
     if (!/^[1-9]\d{16,19}$/.test(h.userId)) continue;
     const statId = `${room.guildId}:${h.userId}`;
     const existing = await statsCol.findOne({ _id: statId });
     const won = !engine.isDraw && engine.winnerDisc === h.disc;
+    const wonAiNormalOrHard = won && isNormalOrHardBot;
     await statsCol.replaceOne(
       { _id: statId },
       {
@@ -213,6 +219,9 @@ async function settleFinishedConnect4IfNeeded(
         userIdStr: h.userId,
         connect4_games: asNonNegInt(existing?.connect4_games, 0) + 1,
         connect4_wins: asNonNegInt(existing?.connect4_wins, 0) + (won ? 1 : 0),
+        connect4_ai_nh_wins:
+          asNonNegInt(existing?.connect4_ai_nh_wins, 0) +
+          (wonAiNormalOrHard ? 1 : 0),
         updated_at: new Date(nowMs),
       },
       { upsert: true },

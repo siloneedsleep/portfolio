@@ -328,7 +328,7 @@ export function TetHub() {
                 )}
                 <span>
                   3. Đạt 2048 &ge; 512 điểm (hiện <b>{data.xongdatChecklist.best2048}</b>) hoặc thắng
-                  1 ván Nối 4 (hiện <b>{data.xongdatChecklist.connect4Wins}</b>)
+                  1 ván Nối 4 Bot AI Thường/Khó (hiện <b>{data.xongdatChecklist.connect4Wins}</b>)
                 </span>
               </div>
               <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>

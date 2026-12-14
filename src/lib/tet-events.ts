@@ -263,13 +263,13 @@ export async function getTetHubStatus(params: {
     const dailyDone =
       String(viewerWalletDoc?.daily_day_vn ?? "") === vnTodayStr(nowSec);
     const best2048 = asNonNegInt(viewerStatsDoc?.best_2048, 0);
-    const connect4Wins = asNonNegInt(viewerStatsDoc?.connect4_wins, 0);
+    const connect4AiNhWins = asNonNegInt(viewerStatsDoc?.connect4_ai_nh_wins, 0);
     xongdatChecklist = {
       chatDone,
       dailyDone,
-      miniappDone: best2048 >= 512 || connect4Wins >= 1,
+      miniappDone: best2048 >= 512 || connect4AiNhWins >= 1,
       best2048,
-      connect4Wins,
+      connect4Wins: connect4AiNhWins,
     };
   }
 
