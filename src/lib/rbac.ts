@@ -15,6 +15,22 @@ import {
 } from "./moonys-db.ts";
 
 export const TESTER_ROLE_ID = "1580944503143923865";
+export const ROLE_BQT_ID = "1574580603096014910";
+export const ROLE_MANAGER_ID = "1574379377607704719";
+export const ROLE_DEVELOPER_ID = "1574379371177705653";
+export const ROLE_STAFF_ID = "1574379422499217428";
+export const BUILTIN_BOT_ADMIN_ROLE_IDS = [ROLE_BQT_ID, ROLE_DEVELOPER_ID] as const;
+export const BUILTIN_EVENT_MANAGER_ROLE_IDS = [
+  ROLE_BQT_ID,
+  ROLE_DEVELOPER_ID,
+  ROLE_MANAGER_ID,
+] as const;
+export const BUILTIN_STAFF_ROLE_IDS = [
+  ROLE_BQT_ID,
+  ROLE_DEVELOPER_ID,
+  ROLE_MANAGER_ID,
+  ROLE_STAFF_ID,
+] as const;
 export const OFFICIAL_MOONYS_GUILD_ID = "1516046884609720350";
 
 export type RbacTier =
@@ -82,22 +98,23 @@ export class RbacForbiddenError extends Error {
 
 export function buildRbacPermissions(
   tier: RbacTier,
-  options?: { hasTesterRole?: boolean },
+  options?: { hasTesterRole?: boolean; roleLabelOverride?: string; hasStaffRole?: boolean },
 ): RbacPermissions {
   const isOwner = tier === "OWNER_BOT" || tier === "OWNER_SERVER";
   const isBotAdmin = tier === "BOT_ADMIN";
   const isEventManager = tier === "EVENT_MANAGER";
   const isTester = tier === "TESTER";
   const hasTesterRole = Boolean(options?.hasTesterRole || isTester);
+  const hasStaffRole = Boolean(options?.hasStaffRole);
 
   return {
     tier,
-    roleLabel: tierRoleLabel(tier),
+    roleLabel: options?.roleLabelOverride || tierRoleLabel(tier),
     isOwner,
     isTester,
     hasTesterRole,
     canAccessBetaFeatures:
-      isOwner || isBotAdmin || isEventManager || isTester || hasTesterRole,
+      isOwner || isBotAdmin || isEventManager || isTester || hasTesterRole || hasStaffRole,
     canAccessAdminArea: isOwner || isBotAdmin || isEventManager,
     canManageGiftcodes: isOwner || isBotAdmin || isEventManager,
     canManageBotAdminTools: isOwner || isBotAdmin,
@@ -239,27 +256,55 @@ export async function resolveLiveRbac(params: {
     return buildRbacPermissions("OWNER_SERVER", { hasTesterRole });
   }
 
-  const hasStaffRole = Array.from(snapshot.staffRoleIds).some((rid) => memberRoles.has(rid));
+  const hasBqtRole = hasDiscordRoleId(memberRoles, ROLE_BQT_ID);
+  const hasDevRole = hasDiscordRoleId(memberRoles, ROLE_DEVELOPER_ID);
+  const hasManagerRole = hasDiscordRoleId(memberRoles, ROLE_MANAGER_ID);
+  const hasBasicStaffRole = hasDiscordRoleId(memberRoles, ROLE_STAFF_ID);
+  const hasDbStaffRole = Array.from(snapshot.staffRoleIds).some((rid) => memberRoles.has(rid));
 
-  // Tier 2: Bot Admin
+  // Tier 2: Bot Admin (BQT, Developer, explicit bot_admin_ids, or DB staff_roles)
   if (
     snapshot.botAdminIds.has(discordId) ||
-    hasStaffRole ||
+    hasBqtRole ||
+    hasDevRole ||
+    hasDbStaffRole ||
     (dashUser &&
       ["owner", "staff", "BOT_ADMIN", "OWNER_BOT"].includes(String(dashUser.role || "")))
   ) {
-    return buildRbacPermissions("BOT_ADMIN", { hasTesterRole });
+    const roleLabelOverride = hasBqtRole
+      ? "BQT"
+      : hasDevRole
+        ? "Developer"
+        : undefined;
+    return buildRbacPermissions("BOT_ADMIN", {
+      hasTesterRole,
+      roleLabelOverride,
+      hasStaffRole: true,
+    });
   }
 
-  // Tier 3: Event Manager (direct user whitelist OR role intersection)
-  const hasEventManagerRole = Array.from(snapshot.eventManagerRoleIds).some((rid) =>
-    memberRoles.has(rid),
-  );
+  // Tier 3: Event Manager (Manager role OR direct whitelist / DB event_manager_role_ids)
+  const hasEventManagerRole =
+    hasManagerRole ||
+    Array.from(snapshot.eventManagerRoleIds).some((rid) => memberRoles.has(rid));
   if (snapshot.eventManagerUserIds.has(discordId) || hasEventManagerRole) {
-    return buildRbacPermissions("EVENT_MANAGER", { hasTesterRole });
+    return buildRbacPermissions("EVENT_MANAGER", {
+      hasTesterRole,
+      roleLabelOverride: hasManagerRole ? "Manager" : undefined,
+      hasStaffRole: hasManagerRole || hasBasicStaffRole,
+    });
   }
 
-  // Tier 4: Tester (Discord Role ID 1580944503143923865)
+  // Tier 4a: Server Staff (Beta/Staff access without /moonys/admin write privileges)
+  if (hasBasicStaffRole) {
+    return buildRbacPermissions("MEMBER", {
+      hasTesterRole,
+      roleLabelOverride: "Staff",
+      hasStaffRole: true,
+    });
+  }
+
+  // Tier 4b: Tester (Discord Role ID 1580944503143923865)
   if (hasTesterRole || dashUser?.role === "TESTER") {
     return buildRbacPermissions("TESTER", { hasTesterRole: true });
   }

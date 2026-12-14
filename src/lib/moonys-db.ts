@@ -927,6 +927,10 @@ export async function getLiveUserProfile(params: {
   const cachedProfile = profileMap.get(userId);
   const memberRoleSet = new Set((cachedProfile?.roleIds ?? []).map(longToString));
   const hasTesterDiscordRole = memberRoleSet.has(MOONYS_TESTER_ROLE_ID);
+  const hasBqtDiscordRole = memberRoleSet.has("1574580603096014910");
+  const hasDevDiscordRole = memberRoleSet.has("1574379371177705653");
+  const hasManagerDiscordRole = memberRoleSet.has("1574379377607704719");
+  const hasStaffDiscordRole = memberRoleSet.has("1574379422499217428");
   const staffRoles = Array.isArray(configDoc?.body?.staff_roles)
     ? configDoc.body.staff_roles.map(longToString)
     : [];
@@ -946,12 +950,15 @@ export async function getLiveUserProfile(params: {
     resolvedRole = "OWNER_SERVER";
   } else if (
     botAdmins.has(userId) ||
+    hasBqtDiscordRole ||
+    hasDevDiscordRole ||
     staffRoles.some((rid) => memberRoleSet.has(rid)) ||
     params.sessionRole === "BOT_ADMIN"
   ) {
     resolvedRole = "BOT_ADMIN";
   } else if (
     emUsers.has(userId) ||
+    hasManagerDiscordRole ||
     emRoles.some((rid) => memberRoleSet.has(rid)) ||
     params.sessionRole === "EVENT_MANAGER"
   ) {
@@ -963,7 +970,7 @@ export async function getLiveUserProfile(params: {
   const isTester = resolvedRole === "TESTER";
   const hasTesterRole = hasTesterDiscordRole || isTester;
   const canAccessBetaFeatures =
-    isAdminRole(resolvedRole) || isTester || hasTesterRole;
+    isAdminRole(resolvedRole) || isTester || hasTesterRole || hasStaffDiscordRole;
 
   let level = w.level;
   let xp = w.xp;
