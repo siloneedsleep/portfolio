@@ -4760,3 +4760,31 @@ dialog.mgame-dialog::backdrop {
     display: none;
   }
 }
+
+
+/* Clamp Captured Chess Pieces Strictly to Tiny Inline Size (16px / 18px) */
+.mchess-captured {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-height: 18px;
+}
+
+.mchess-captured .mchess-piece-svg {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  max-width: 16px !important;
+  flex-shrink: 0 !important;
+  object-fit: contain;
+}
+
+@media (min-width: 640px) {
+  .mchess-captured .mchess-piece-svg {
+    width: 18px !important;
+    height: 18px !important;
+    min-width: 18px !important;
+    max-width: 18px !important;
+  }
+}

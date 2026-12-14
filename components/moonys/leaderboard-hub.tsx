@@ -17,10 +17,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { RankMedalBadge, RoleTierIcon, stripEmoji } from "@/components/nocturne";
+import { RoleTierIcon, stripEmoji } from "@/components/nocturne";
 import type { MoonysRole, RoleBadgeTone } from "@/src/lib/moonys-db";
 import { AnimatedNumber } from "@/src/components/moonys/ui/animated-number";
-import { BorderBeam } from "@/src/components/moonys/ui/border-beam";
+import { LeaderboardPodium3D } from "@/src/components/moonys/ui/LeaderboardPodium3D";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 
 type LeaderboardRoleBadge = {
@@ -151,6 +151,8 @@ type NormalizedEntry = {
   isRoyalGold?: boolean;
   vipBadge?: string;
   roleBadge?: LeaderboardRoleBadge;
+  numericValue?: number;
+  isInfinite?: boolean;
 };
 
 export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayload }) {
@@ -194,6 +196,8 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
           subtitle: `Cấp ${e.infiniteExp ? "Vô hạn" : e.level} · Ngân hàng ${e.bank.toLocaleString("vi-VN")} MC`,
           isRoyalGold: e.infiniteBalance,
           roleBadge: e.roleBadge,
+          numericValue: Math.max(0, e.wallet),
+          isInfinite: e.infiniteBalance,
           metricNode: e.infiniteBalance ? (
             <span className="mapp-mono mapp-text-gold inline-flex items-center gap-1">
               <InfinityIcon size={15} strokeWidth={1.5} aria-hidden="true" />
@@ -213,6 +217,8 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
             subtitle: `${e.totalMessages.toLocaleString("vi-VN")} tin nhắn · ${e.voiceMinutes.toLocaleString("vi-VN")} phút thoại`,
             isRoyalGold: Boolean(e.infiniteExp),
             roleBadge: e.roleBadge,
+            numericValue: e.level * 10000 + e.xp,
+            isInfinite: Boolean(e.infiniteExp),
             metricNode: e.infiniteExp ? (
               <span className="mapp-mono mapp-text-gold inline-flex items-center gap-1">
                 <span>Cấp</span>
@@ -237,6 +243,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
               avatar2Url: e.partner2.avatarUrl,
               subtitle: `${stripEmoji(e.ringName)} · ${stripEmoji(e.houseName)} · Quỹ ${e.bank.toLocaleString("vi-VN")} MC`,
               isRoyalGold: e.isRoyalGold,
+              numericValue: e.lovePoints,
               metricNode: (
                 <span
                   style={{
@@ -259,6 +266,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                 href: `/moonys/u/${e.userId}`,
                 avatarUrl: e.avatarUrl,
                 roleBadge: e.roleBadge,
+                numericValue: e.unoWins,
                 subtitle: `${e.unoGames.toLocaleString("vi-VN")} ván · Thắng ${e.winRatePercent}% · ${e.unoPoints.toLocaleString("vi-VN")} điểm · Bắt UNO ${e.unoCatches} · Thách +4 ${e.unoChallengesWon}`,
                 metricNode: (
                   <span style={{ color: "#EDEDEF", display: "inline-flex", alignItems: "center", gap: 5 }}>
@@ -275,6 +283,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                   href: `/moonys/u/${e.userId}`,
                   avatarUrl: e.avatarUrl,
                   roleBadge: e.roleBadge,
+                  numericValue: e.chessElo,
                   subtitle: `${e.chessGames} ván · ${e.chessWins} thắng / ${e.chessLosses} thua / ${e.chessDraws} hòa`,
                   metricNode: (
                     <span className="mapp-mono" style={{ color: "#EDEDEF" }}>
@@ -290,6 +299,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                     href: `/moonys/u/${e.userId}`,
                     avatarUrl: e.avatarUrl,
                     roleBadge: e.roleBadge,
+                    numericValue: e.totalStrategyWins,
                     subtitle: `Caro ${e.caroWins}/${e.caroGames} · Nối 4 ${e.connect4Wins}/${e.connect4Games}`,
                     metricNode: (
                       <span style={{ color: "#EDEDEF", display: "inline-flex", alignItems: "center", gap: 5 }}>
@@ -306,6 +316,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                       href: `/moonys/u/${e.userId}`,
                       avatarUrl: e.avatarUrl,
                       roleBadge: e.roleBadge,
+                      numericValue: e.bestScore,
                       subtitle: `Ô cao nhất: ${e.bestTile} · ${e.games2048} lượt chơi`,
                       vipBadge: e.bestTile >= 2048 ? `Ô ${e.bestTile}` : undefined,
                       metricNode: (
@@ -321,6 +332,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                       href: `/moonys/u/${e.userId}`,
                       avatarUrl: e.avatarUrl,
                       roleBadge: e.roleBadge,
+                      numericValue: e.snowflakes,
                       subtitle: `Đã góp ${e.snowflakesDonated.toLocaleString("vi-VN")} bông tuyết · Ném trúng ${e.snowballsHit.toLocaleString("vi-VN")}`,
                       vipBadge: e.vipFrostFrame ? "Khung Tuyết VIP" : undefined,
                       metricNode: (
@@ -340,7 +352,10 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
 
   const top3 = entries.slice(0, 3);
   const rest = entries.slice(3);
-  const podiumOrder = top3.length === 3 ? [top3[1], top3[0], top3[2]] : top3;
+  const maxFiniteMetric = Math.max(
+    1,
+    ...entries.filter((e) => !e.isInfinite).map((e) => e.numericValue ?? 0),
+  );
 
   return (
     <div>
@@ -413,128 +428,24 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
         </SpotlightGlassCard>
       ) : (
         <>
-          <section
-            className={top3.length === 3 ? "mapp-podium-grid" : "mapp-grid-3"}
-            style={{ marginBottom: 20 }}
-          >
-            {podiumOrder.map((entry) => {
-              const isFirst = entry.rank === 1;
-              const podiumClass =
-                entry.rank === 1
-                  ? "mapp-podium-1"
-                  : entry.rank === 2
-                    ? "mapp-podium-2"
-                    : "mapp-podium-3";
-              const content = (
-                <div
-                  className={`mapp-podium-card ${podiumClass} ${entry.isRoyalGold ? "mapp-royal-gold" : ""}`}
-                  style={{ position: "relative", overflow: "clip", height: "100%" }}
-                >
-                  {isFirst ? (
-                    <BorderBeam
-                      tone={entry.isRoyalGold ? "gold" : "aurora"}
-                      durationSeconds={8}
-                    />
-                  ) : null}
-
-                  <RankMedalBadge rank={entry.rank} />
-
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <span
-                      className="mapp-avatar-ring"
-                      data-gold={entry.isRoyalGold ? "true" : "false"}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={entry.avatarUrl}
-                        alt=""
-                        width={isFirst ? 64 : 52}
-                        height={isFirst ? 64 : 52}
-                      />
-                    </span>
-                    {entry.avatar2Url ? (
-                      <span
-                        className="mapp-avatar-ring"
-                        data-gold={entry.isRoyalGold ? "true" : "false"}
-                        style={{ marginInlineStart: -14 }}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={entry.avatar2Url}
-                          alt=""
-                          width={isFirst ? 64 : 52}
-                          height={isFirst ? 64 : 52}
-                        />
-                      </span>
-                    ) : null}
-                  </div>
-
-                  <div style={{ minWidth: 0, width: "100%" }}>
-                    <strong
-                      style={{
-                        display: "block",
-                        fontSize: isFirst ? 16.5 : 15,
-                        color: entry.isRoyalGold ? "#E2C375" : "#EDEDEF",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {entry.title}
-                    </strong>
-                    {entry.roleBadge ? (
-                      <div style={{ marginTop: 5, display: "flex", justifyContent: "center" }}>
-                        <span className="mapp-role-pill" data-tone={entry.roleBadge.tone}>
-                          <RoleTierIcon tier={entry.roleBadge.tier} size={11} />
-                          <span>{stripEmoji(entry.roleBadge.label)}</span>
-                        </span>
-                      </div>
-                    ) : null}
-                    {entry.vipBadge ? (
-                      <span className="badge badge-neutral" style={{ marginTop: 4 }}>
-                        {entry.vipBadge}
-                      </span>
-                    ) : null}
-                    <span
-                      style={{
-                        display: "block",
-                        fontSize: 11.5,
-                        color: "#8A8F98",
-                        marginTop: 4,
-                      }}
-                    >
-                      {entry.subtitle}
-                    </span>
-                  </div>
-
-                  <strong
-                    style={{
-                      fontSize: isFirst ? 18 : 15.5,
-                      color: entry.isRoyalGold ? "#E2C375" : "#EDEDEF",
-                      marginTop: "auto",
-                    }}
-                  >
-                    {entry.metricNode}
-                  </strong>
-                </div>
-              );
-
-              return entry.href ? (
-                <Link key={entry.key} href={entry.href} style={{ display: "block" }}>
-                  {content}
-                </Link>
-              ) : (
-                <div key={entry.key}>{content}</div>
-              );
-            })}
-          </section>
+          <LeaderboardPodium3D entries={top3} tabKey={tab} />
 
           {rest.length > 0 ? (
             <SpotlightGlassCard style={{ padding: 18 }}>
               <div style={{ display: "grid", gap: 8 }}>
                 {rest.map((entry) => {
+                  const pct = entry.isInfinite
+                    ? 100
+                    : Math.max(
+                        6,
+                        Math.min(
+                          100,
+                          Math.round(((entry.numericValue ?? 0) / maxFiniteMetric) * 100),
+                        ),
+                      );
                   const rowInner = (
-                    <>
+                    <div className="w-full min-w-0">
+                      <div className="flex items-center justify-between gap-3">
                       <div
                         style={{
                           display: "flex",
@@ -548,7 +459,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                           style={{
                             width: 36,
                             fontSize: 13,
-                            color: "#8A8F98",
+                            color: "#B4A7C7",
                             textAlign: "center",
                             flexShrink: 0,
                           }}
@@ -606,7 +517,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                               <span className="badge badge-neutral">{entry.vipBadge}</span>
                             ) : null}
                           </div>
-                          <span style={{ fontSize: 11.5, color: "#8A8F98" }}>
+                          <span style={{ fontSize: 11.5, color: "#B4A7C7" }}>
                             {entry.subtitle}
                           </span>
                         </div>
@@ -621,7 +532,24 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                       >
                         {entry.metricNode}
                       </strong>
-                    </>
+                      </div>
+
+                      {/* Slim Relative Progress Bar */}
+                      <div
+                        className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/10"
+                        aria-hidden="true"
+                      >
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${pct}%`,
+                            background: entry.isInfinite
+                              ? "linear-gradient(90deg, #f59e0b 0%, #fde047 100%)"
+                              : "linear-gradient(90deg, #7c3aed 0%, #a855f7 55%, #e879f9 100%)",
+                          }}
+                        />
+                      </div>
+                    </div>
                   );
 
                   return entry.href ? (

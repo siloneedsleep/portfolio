@@ -23,6 +23,7 @@ import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { RingTierIcon, RoleTierIcon, stripEmoji } from "@/components/nocturne";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
+import { HolographicFoilCard } from "@/src/components/moonys/ui/HolographicFoilCard";
 import { SkeletonShimmer } from "@/src/components/moonys/ui/SkeletonShimmer";
 import { StatCard } from "@/src/components/moonys/ui/StatCard";
 import { useCountUp } from "@/src/components/moonys/ui/useCountUp";
@@ -159,17 +160,11 @@ export function PublicProfileShowcase({ profile }: { profile: LiveUserProfile })
             animate={prefersReduced ? { opacity: 1 } : "visible"}
             className="grid gap-5"
           >
-            {/* 1. Hero Profile Glassy V2 Card */}
-            <motion.section
-              variants={prefersReduced ? undefined : PROFILE_CARD_DEBLUR}
-              className="mapp-v2-glass-panel overflow-hidden"
-              style={{
-                borderColor: isOwnerBot
-                  ? "rgba(253, 230, 138, 0.36)"
-                  : isCyan
-                    ? "rgba(34, 211, 238, 0.36)"
-                    : undefined,
-              }}
+            {/* 1. Hero Profile Glassy V2 Card (Holographic Foil) */}
+            <motion.div variants={prefersReduced ? undefined : PROFILE_CARD_DEBLUR}>
+            <HolographicFoilCard
+              variant={isOwnerBot ? "royal-gold" : "cosmic"}
+              className="mapp-v2-glass-panel"
             >
               <div
                 className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-6 py-4"
@@ -300,7 +295,8 @@ export function PublicProfileShowcase({ profile }: { profile: LiveUserProfile })
                   </div>
                 </div>
               </div>
-            </motion.section>
+            </HolographicFoilCard>
+            </motion.div>
 
             {/* 2. Primary 3-Column Bento Stat Row */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -424,15 +420,11 @@ export function PublicProfileShowcase({ profile }: { profile: LiveUserProfile })
               </div>
             </motion.section>
 
-            {/* 4. Marriage Certificate Glassy V2 Card */}
-            <motion.section
-              variants={prefersReduced ? undefined : PROFILE_CARD_DEBLUR}
+            {/* 4. Marriage Certificate Glassy V2 Card (Holographic Foil) */}
+            <motion.div variants={prefersReduced ? undefined : PROFILE_CARD_DEBLUR}>
+            <HolographicFoilCard
+              variant={profile.marriage?.isRoyalGold ? "royal-gold" : "cosmic"}
               className="mapp-v2-glass-panel p-6"
-              style={{
-                borderColor: profile.marriage?.isRoyalGold
-                  ? "rgba(253, 230, 138, 0.38)"
-                  : undefined,
-              }}
             >
               <span
                 className="eyebrow"
@@ -508,7 +500,8 @@ export function PublicProfileShowcase({ profile }: { profile: LiveUserProfile })
                   <span>Thành viên này hiện chưa kết hôn trên máy chủ Moonys.</span>
                 </p>
               )}
-            </motion.section>
+            </HolographicFoilCard>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

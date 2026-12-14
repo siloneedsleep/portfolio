@@ -16,10 +16,14 @@ export function ChessPieceSvg({
   type,
   color,
   size = 44,
+  className,
+  style,
 }: {
   type: PieceSymbol;
   color: ChessColor;
   size?: number;
+  className?: string;
+  style?: React.CSSProperties;
 }) {
   const isWhite = color === "w";
   const fill = isWhite ? "#F8FAFC" : "#111633";
@@ -32,7 +36,8 @@ export function ChessPieceSvg({
       width={size}
       height={size}
       aria-hidden="true"
-      className="mchess-piece-svg"
+      className={className ? `mchess-piece-svg ${className}` : "mchess-piece-svg"}
+      style={style}
     >
       <g
         fill={fill}

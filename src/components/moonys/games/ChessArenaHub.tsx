@@ -108,32 +108,55 @@ function PlayerStrip({
   const lowTime = clockMs < 20_000;
 
   return (
-    <div className="mchess-player" data-turn={isTurn ? "true" : undefined}>
-      <div className="mchess-player-left">
+    <div
+      className="mchess-player py-2 px-3"
+      data-turn={isTurn ? "true" : undefined}
+      style={{ padding: "8px 12px" }}
+    >
+      <div className="mchess-player-left min-w-0 flex-1">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={seat.avatarUrl} alt="" width={40} height={40} />
-        <div style={{ minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            <strong className={seat.isRoyalGold ? "uno-royal" : undefined}>
+        <img
+          src={seat.avatarUrl}
+          alt=""
+          width={32}
+          height={32}
+          className="h-8 w-8 shrink-0 rounded-full object-cover"
+          style={{ width: 32, height: 32 }}
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <strong
+              className={`truncate text-sm ${seat.isRoyalGold ? "uno-royal" : ""}`}
+            >
               {seat.displayName}
             </strong>
-            <span className="badge badge-neutral mapp-mono" style={{ fontSize: 11, padding: "2px 7px" }}>
+            <span className="badge badge-neutral mapp-mono" style={{ fontSize: 10.5, padding: "1px 6px" }}>
               Elo {seat.elo}
             </span>
           </div>
-          <div className="mchess-captured" aria-label="Quân đã bắt">
+          <div
+            className="mchess-captured mt-0.5 flex flex-wrap items-center gap-0.5"
+            aria-label="Quân đã bắt"
+          >
             {captured.slice(0, 12).map((sym, idx) => (
-              <ChessPieceSvg key={`${sym}-${idx}`} type={sym} color={oppColor} size={17} />
+              <ChessPieceSvg
+                key={`${sym}-${idx}`}
+                type={sym}
+                color={oppColor}
+                size={16}
+                className="h-4 w-4 shrink-0 object-contain sm:h-[18px] sm:w-[18px]"
+                style={{ width: 16, height: 16, flexShrink: 0 }}
+              />
             ))}
             {advantage > 0 ? (
-              <span className="mapp-mono mchess-adv">+{advantage}</span>
+              <span className="mapp-mono mchess-adv ml-0.5 text-[11px]">+{advantage}</span>
             ) : null}
           </div>
         </div>
       </div>
 
       <div
-        className="mchess-clock mapp-mono"
+        className="mchess-clock mapp-mono shrink-0"
         data-active={isTurn ? "true" : undefined}
         data-low={lowTime ? "true" : undefined}
       >
@@ -571,7 +594,7 @@ export function ChessArenaHub({
     room.payoutSummary?.winners.find((w) => w.userId === viewerUserId)?.payout ?? 0;
 
   return (
-    <div className="uno-arena mchess-stage">
+    <div className="uno-arena mchess-stage pb-28 md:pb-10">
       {header}
       {error ? (
         <div className="uno-alert" role="alert">

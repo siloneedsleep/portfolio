@@ -42,6 +42,7 @@ import {
   stripEmoji,
 } from "@/components/nocturne";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
+import { HolographicFoilCard } from "@/src/components/moonys/ui/HolographicFoilCard";
 import {
   DashboardAnalyticsSkeleton,
   DashboardGoalsSkeleton,
@@ -1629,17 +1630,15 @@ export function HomeHub({
                     </div>
                   </div>
 
-                  {/* Compact Live Marriage / Couple Status Sub-Card */}
-                  <div
+                  {/* Compact Live Marriage / Couple Status Sub-Card (Holographic Foil) */}
+                  <HolographicFoilCard
+                    variant={profile.marriage?.isRoyalGold ? "royal-gold" : "cosmic"}
                     style={{
                       padding: "12px 14px",
-                      borderRadius: 15,
+                      borderRadius: 16,
                       background: profile.marriage?.isRoyalGold
-                        ? "linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(18, 20, 38, 0.58) 100%)"
-                        : "rgba(255, 255, 255, 0.05)",
-                      border: profile.marriage?.isRoyalGold
-                        ? "1px solid rgba(253, 230, 138, 0.34)"
-                        : "1px solid rgba(255, 255, 255, 0.11)",
+                        ? "linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(28, 14, 54, 0.72) 100%)"
+                        : "rgba(28, 14, 54, 0.62)",
                     }}
                   >
                     {profile.marriage ? (
@@ -1704,7 +1703,7 @@ export function HomeHub({
                         </div>
                       </div>
                     )}
-                  </div>
+                  </HolographicFoilCard>
                 </motion.section>
               </div>
 

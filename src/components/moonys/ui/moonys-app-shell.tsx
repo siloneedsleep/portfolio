@@ -23,7 +23,9 @@ import {
 import { useDiscordActivity } from "@/components/moonys/discord-activity-provider";
 import type { BotBanInfo } from "@/src/lib/bot-ban";
 import type { LiveUserProfile, MoonysRole, RoleBadgeTone } from "@/src/lib/moonys-db";
+import { MoonysDynamicIsland } from "./MoonysDynamicIsland";
 import { MoonysGlassSidebar, type SidebarNavItem } from "./MoonysGlassSidebar";
+import { MoonysSpotlightSearch } from "./MoonysSpotlightSearch";
 import { NoelSantaHat } from "./NoelSantaHat";
 import { NoelToggleButton } from "./NoelToggleButton";
 import { SpotlightGlassCard } from "./spotlight-glass-card";
@@ -121,10 +123,23 @@ export function MoonysAppShell({
   const router = useRouter();
   const activity = useDiscordActivity();
   const [signingOut, setSigningOut] = useState(false);
+  const [spotlightOpen, setSpotlightOpen] = useState(false);
   const [hydratedBan, setHydratedBan] = useState<BotBanInfo | null | undefined>(botBan);
   const [hydratedProfile, setHydratedProfile] = useState<LiveUserProfile | null>(
     initialProfile ?? null,
   );
+
+  // Global Cmd+K / Ctrl+K Spotlight Search Palette trigger
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSpotlightOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     if (initialProfile) {
@@ -336,6 +351,11 @@ export function MoonysAppShell({
           </div>
         </div>
 
+        <MoonysDynamicIsland
+          profile={hydratedProfile}
+          onOpenSpotlight={() => setSpotlightOpen(true)}
+        />
+
         {showFullBanLock && effectiveBan ? (
           <FullBotBanLockCard ban={effectiveBan} isAdmin={isAdmin} />
         ) : (
@@ -349,6 +369,13 @@ export function MoonysAppShell({
       </main>
 
       <FloatingDockNav items={dockItems} active={active} pathname={pathname} />
+
+      <MoonysSpotlightSearch
+        open={spotlightOpen}
+        onClose={() => setSpotlightOpen(false)}
+        userId={userId}
+        isAdmin={isAdmin}
+      />
     </div>
   );
 }
