@@ -591,28 +591,28 @@ export function HomeHub({
         label: "Ví MoonCoin",
         value: walletPart,
         display: profile.infiniteBalance ? "∞ Vô hạn" : `${walletPart.toLocaleString("vi-VN")} MC`,
-        color: "#8b5cf6",
+        color: "#a855f7",
       },
       {
         key: "bank",
         label: "Ngân Hàng",
         value: bankPart,
         display: `${bankPart.toLocaleString("vi-VN")} MC`,
-        color: "#10b981",
+        color: "#7c3aed",
       },
       {
         key: "couple",
         label: "Quỹ Cặp Đôi",
         value: couplePart,
         display: `${couplePart.toLocaleString("vi-VN")} MC`,
-        color: "#f43f5e",
+        color: "#e879f9",
       },
       {
         key: "activity",
         label: "Giá Trị Cày Cuốc",
         value: activityEquiv,
         display: `${activityEquiv.toLocaleString("vi-VN")} điểm`,
-        color: "#3b82f6",
+        color: "#c084fc",
       },
     ];
 
@@ -1281,7 +1281,7 @@ export function HomeHub({
                               size={14}
                               strokeWidth={1.65}
                               aria-hidden="true"
-                              style={{ color: "#93C5FD", flexShrink: 0 }}
+                              style={{ color: "#D8B4FE", flexShrink: 0 }}
                             />
                             <strong style={{ fontSize: 12.5, color: "#F8FAFC" }}>
                               Nhận ca làm
@@ -1462,8 +1462,8 @@ export function HomeHub({
                         marginTop: 16,
                         padding: "14px 12px 10px",
                         borderRadius: 15,
-                        background: "rgba(9, 12, 26, 0.45)",
-                        border: "1px solid rgba(255, 255, 255, 0.09)",
+                        background: "rgba(18, 8, 36, 0.52)",
+                        border: "1px solid rgba(216, 180, 254, 0.14)",
                       }}
                     >
                       <div
@@ -1521,8 +1521,8 @@ export function HomeHub({
                                   borderRadius: 999,
                                   transformOrigin: "bottom",
                                   background:
-                                    "linear-gradient(180deg, #a855f7 0%, #3b82f6 100%)",
-                                  boxShadow: "0 0 10px rgba(168, 85, 247, 0.45)",
+                                    "linear-gradient(180deg, #e879f9 0%, #9333ea 100%)",
+                                  boxShadow: "0 0 10px rgba(168, 85, 247, 0.52)",
                                 }}
                               />
                               <motion.span
@@ -1539,7 +1539,7 @@ export function HomeHub({
                                   borderRadius: 999,
                                   transformOrigin: "bottom",
                                   background:
-                                    "linear-gradient(180deg, rgba(52, 211, 153, 0.9) 0%, rgba(20, 184, 166, 0.4) 100%)",
+                                    "linear-gradient(180deg, rgba(192, 132, 252, 0.9) 0%, rgba(124, 58, 237, 0.42) 100%)",
                                 }}
                               />
                             </div>
@@ -1711,7 +1711,7 @@ export function HomeHub({
                   </div>
                 </motion.section>
 
-                {/* 4 Animated SVG Radial Progress Rings (#ef4444, #f59e0b, #14b8a6, #10b981) */}
+                {/* 4 Animated SVG Radial Progress Rings (Purple Palette) */}
                 <div className="mapp-v2-rings-grid">
                   <RadialGoalRingCard
                     label="Tiến Độ Cấp Tiếp Theo"
@@ -1722,7 +1722,7 @@ export function HomeHub({
                         : `${profile.xp.toLocaleString("vi-VN")} / ${profile.xpRequired.toLocaleString("vi-VN")} EXP`
                     }
                     percent={nextLevelPct}
-                    color="#ef4444"
+                    color="#a855f7"
                     hydrated={isHydrated}
                     replayKey={replayKey}
                   />
@@ -1732,7 +1732,7 @@ export function HomeHub({
                     sublabel="Điểm danh"
                     detail={`${profile.dailyStreak.toLocaleString("vi-VN")} / 30 ngày liên tiếp`}
                     percent={streakGoalPct}
-                    color="#f59e0b"
+                    color="#c084fc"
                     hydrated={isHydrated}
                     replayKey={replayKey}
                   />
@@ -1742,7 +1742,7 @@ export function HomeHub({
                     sublabel="Nghề nghiệp"
                     detail={`${profile.workJobs.toLocaleString("vi-VN")} / ${workGoalCap} ca · ${stripEmoji(profile.workTierTitle)}`}
                     percent={workGoalPct}
-                    color="#14b8a6"
+                    color="#e879f9"
                     hydrated={isHydrated}
                     replayKey={replayKey}
                   />
@@ -1756,7 +1756,7 @@ export function HomeHub({
                         : `${totalSavingsAndWallet.toLocaleString("vi-VN")} / ${savingsCap.toLocaleString("vi-VN")} MC`
                     }
                     percent={savingsGoalPct}
-                    color="#10b981"
+                    color="#8b5cf6"
                     hydrated={isHydrated}
                     replayKey={replayKey}
                   />
@@ -1844,8 +1844,8 @@ export function HomeHub({
                           <span style={{ width: 8, height: 8, borderRadius: 999, background: "#a855f7" }} />
                           <span>MoonCoin</span>
                         </span>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#BAE6FD" }}>
-                          <span style={{ width: 8, height: 8, borderRadius: 999, background: "#38bdf8" }} />
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#F5D0FE" }}>
+                          <span style={{ width: 8, height: 8, borderRadius: 999, background: "#e879f9" }} />
                           <span>Hoạt động</span>
                         </span>
                       </div>
@@ -1864,8 +1864,8 @@ export function HomeHub({
                             <stop offset="100%" stopColor="#a855f7" stopOpacity="0" />
                           </linearGradient>
                           <linearGradient id="mny-area-cyan" x1="0%" y1="0%" x2="0%" y2="100%">
-                            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.3" />
-                            <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+                            <stop offset="0%" stopColor="#e879f9" stopOpacity="0.34" />
+                            <stop offset="100%" stopColor="#e879f9" stopOpacity="0" />
                           </linearGradient>
                         </defs>
 
@@ -1903,7 +1903,7 @@ export function HomeHub({
                           key={`act-line-${timeframe}-${replayKey}`}
                           d={chartGeom.actLine}
                           fill="none"
-                          stroke="#38bdf8"
+                          stroke="#e879f9"
                           strokeWidth="2.2"
                           strokeLinecap="round"
                           initial={prefersReduced ? false : { pathLength: 0 }}
@@ -1996,7 +1996,7 @@ export function HomeHub({
                               ? "∞ MoonCoin"
                               : `${chartGeom.pts[hoveredAreaIdx].data.coins.toLocaleString("vi-VN")} MC`}
                           </span>
-                          <span style={{ color: "#BAE6FD" }}>
+                          <span style={{ color: "#F5D0FE" }}>
                             {chartGeom.pts[hoveredAreaIdx].data.activity.toLocaleString("vi-VN")} điểm HĐ
                           </span>
                         </div>

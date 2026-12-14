@@ -87,8 +87,9 @@ export function LevelProgressWidget({
                 >
                   <defs>
                     <linearGradient id="mny-sidebar-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#a855f7" />
-                      <stop offset="100%" stopColor="#ec4899" />
+                      <stop offset="0%" stopColor="#7c3aed" />
+                      <stop offset="55%" stopColor="#a855f7" />
+                      <stop offset="100%" stopColor="#e879f9" />
                     </linearGradient>
                   </defs>
                   <circle
@@ -96,7 +97,7 @@ export function LevelProgressWidget({
                     cy={ringSize / 2}
                     r={radius}
                     fill="none"
-                    stroke="rgba(255, 255, 255, 0.12)"
+                    stroke="rgba(192, 132, 252, 0.2)"
                     strokeWidth={strokeWidth}
                   />
                   <motion.circle
@@ -111,7 +112,7 @@ export function LevelProgressWidget({
                     initial={prefersReduced ? false : { strokeDashoffset: circumference }}
                     animate={{ strokeDashoffset: dashOffset }}
                     transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-                    style={{ filter: "drop-shadow(0 0 4px rgba(168, 85, 247, 0.65))" }}
+                    style={{ filter: "drop-shadow(0 0 6px rgba(168, 85, 247, 0.78))" }}
                   />
                 </svg>
                 <span
@@ -140,9 +141,9 @@ export function LevelProgressWidget({
               width: "100%",
               padding: "10px 12px",
               borderRadius: 14,
-              background: "rgba(255, 255, 255, 0.055)",
-              border: "1px solid rgba(255, 255, 255, 0.13)",
-              boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.16)",
+              background: "rgba(124, 58, 237, 0.14)",
+              border: "1px solid rgba(216, 180, 254, 0.24)",
+              boxShadow: "inset 0 1px 0 rgba(233, 213, 255, 0.2)",
               overflow: "hidden",
             }}
           >
@@ -200,9 +201,9 @@ export function LevelProgressWidget({
               aria-valuemax={100}
               style={{
                 marginTop: 7,
-                height: 6,
+                height: 7,
                 borderRadius: 999,
-                background: "rgba(255, 255, 255, 0.1)",
+                background: "rgba(192, 132, 252, 0.18)",
                 overflow: "hidden",
               }}
             >
@@ -213,8 +214,8 @@ export function LevelProgressWidget({
                 style={{
                   height: "100%",
                   borderRadius: 999,
-                  background: "linear-gradient(90deg, #8b5cf6 0%, #a855f7 52%, #ec4899 100%)",
-                  boxShadow: "0 0 10px rgba(168, 85, 247, 0.6)",
+                  background: "linear-gradient(90deg, #7c3aed 0%, #a855f7 52%, #e879f9 100%)",
+                  boxShadow: "0 0 12px rgba(168, 85, 247, 0.75)",
                 }}
               />
             </div>

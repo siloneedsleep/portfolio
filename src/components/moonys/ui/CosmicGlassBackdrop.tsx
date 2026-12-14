@@ -20,7 +20,7 @@ export function CosmicGlassBackdrop() {
         zIndex: 0,
         pointerEvents: "none",
         overflow: "clip",
-        backgroundColor: "#030510",
+        backgroundColor: "#0B0616",
         backgroundImage: "none",
       }}
     >
@@ -45,7 +45,7 @@ export function CosmicGlassBackdrop() {
           position: "absolute",
           inset: 0,
           background:
-            "linear-gradient(180deg, rgba(6, 9, 20, 0.36) 0%, rgba(6, 9, 20, 0.44) 55%, rgba(4, 6, 16, 0.56) 100%)",
+            "linear-gradient(180deg, rgba(20, 8, 40, 0.4) 0%, rgba(16, 7, 34, 0.48) 55%, rgba(11, 5, 24, 0.6) 100%)",
         }}
       />
     </div>

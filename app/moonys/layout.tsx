@@ -76,11 +76,11 @@ export default async function Layout({
     <html
       lang="vi"
       className={`${beVietnamPro.variable} ${jetBrainsMono.variable} dark moonys-html`}
-      style={{ backgroundColor: "#030510", minHeight: "100vh" }}
+      style={{ backgroundColor: "#0B0616", minHeight: "100vh" }}
     >
       <body
         className="moonys-body min-h-screen"
-        style={{ backgroundColor: "#030510", minHeight: "100vh" }}
+        style={{ backgroundColor: "#0B0616", minHeight: "100vh" }}
       >
         <NoelThemeProvider>
           <CosmicGlassBackdrop />

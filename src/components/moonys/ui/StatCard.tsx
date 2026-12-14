@@ -50,20 +50,20 @@ export function StatCard({
   const isViolet = gradient === "violet";
 
   const background = isMint
-    ? "linear-gradient(145deg, rgba(16, 185, 129, 0.34) 0%, rgba(20, 184, 166, 0.2) 52%, rgba(14, 23, 38, 0.64) 100%)"
+    ? "linear-gradient(145deg, rgba(168, 85, 247, 0.38) 0%, rgba(124, 58, 237, 0.24) 52%, rgba(22, 10, 42, 0.72) 100%)"
     : isGold
-      ? "linear-gradient(145deg, rgba(245, 158, 11, 0.24) 0%, rgba(180, 83, 9, 0.14) 55%, rgba(18, 20, 38, 0.64) 100%)"
+      ? "linear-gradient(145deg, rgba(245, 158, 11, 0.24) 0%, rgba(180, 83, 9, 0.14) 55%, rgba(24, 12, 44, 0.68) 100%)"
       : isViolet
-        ? "linear-gradient(145deg, rgba(139, 92, 246, 0.28) 0%, rgba(59, 130, 246, 0.16) 55%, rgba(16, 18, 38, 0.62) 100%)"
-        : "linear-gradient(155deg, rgba(22, 26, 52, 0.62) 0%, rgba(14, 17, 36, 0.54) 100%)";
+        ? "linear-gradient(145deg, rgba(192, 132, 252, 0.3) 0%, rgba(124, 58, 237, 0.2) 55%, rgba(22, 10, 42, 0.68) 100%)"
+        : "linear-gradient(155deg, rgba(34, 16, 62, 0.66) 0%, rgba(20, 10, 38, 0.58) 100%)";
 
   const borderColor = isMint
-    ? "rgba(110, 231, 183, 0.36)"
+    ? "rgba(216, 180, 254, 0.42)"
     : isGold
       ? "rgba(253, 230, 138, 0.32)"
       : isViolet
-        ? "rgba(196, 181, 253, 0.3)"
-        : "rgba(255, 255, 255, 0.16)";
+        ? "rgba(216, 180, 254, 0.36)"
+        : "rgba(216, 180, 254, 0.18)";
 
   const cardItemVariants = prefersReduced
     ? undefined
@@ -91,8 +91,8 @@ export function StatCard({
         WebkitBackdropFilter: "blur(24px) saturate(160%)",
         border: `1px solid ${borderColor}`,
         boxShadow: isMint
-          ? "inset 0 1px 0 rgba(209, 250, 229, 0.42), 0 18px 42px rgba(4, 18, 16, 0.48)"
-          : "inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 18px 42px rgba(0, 0, 0, 0.46)",
+          ? "inset 0 1px 0 rgba(233, 213, 255, 0.44), 0 18px 42px rgba(12, 4, 28, 0.56)"
+          : "inset 0 1px 0 rgba(233, 213, 255, 0.24), 0 18px 42px rgba(10, 4, 24, 0.52)",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
@@ -112,7 +112,7 @@ export function StatCard({
           style={{
             fontSize: 12.5,
             fontWeight: 500,
-            color: isMint ? "#ECFDF5" : "rgba(226, 232, 240, 0.78)",
+            color: isMint ? "#F5F3FF" : "rgba(233, 213, 255, 0.82)",
           }}
         >
           {title}
@@ -125,10 +125,10 @@ export function StatCard({
             display: "grid",
             placeItems: "center",
             background: isMint
-              ? "rgba(255, 255, 255, 0.18)"
-              : "rgba(255, 255, 255, 0.08)",
-            border: "1px solid rgba(255, 255, 255, 0.18)",
-            color: isMint ? "#A7F3D0" : isGold ? "#FDE68A" : "#DDD6FE",
+              ? "rgba(255, 255, 255, 0.16)"
+              : "rgba(168, 85, 247, 0.14)",
+            border: "1px solid rgba(216, 180, 254, 0.26)",
+            color: isMint ? "#F3E8FF" : isGold ? "#FDE68A" : "#E9D5FF",
             flexShrink: 0,
           }}
         >
@@ -159,7 +159,7 @@ export function StatCard({
                     fontSize: 13,
                     fontWeight: 500,
                     marginLeft: 4,
-                    color: isMint ? "#D1FAE5" : "rgba(226, 232, 240, 0.72)",
+                    color: isMint ? "#E9D5FF" : "rgba(233, 213, 255, 0.76)",
                   }}
                 >
                   {suffix}
@@ -189,12 +189,12 @@ export function StatCard({
                   fontSize: 10.5,
                   fontWeight: 600,
                   background: isMint
-                    ? "rgba(255, 255, 255, 0.18)"
-                    : "rgba(52, 211, 153, 0.14)",
+                    ? "rgba(233, 213, 255, 0.18)"
+                    : "rgba(168, 85, 247, 0.2)",
                   border: isMint
-                    ? "1px solid rgba(255, 255, 255, 0.28)"
-                    : "1px solid rgba(52, 211, 153, 0.3)",
-                  color: isMint ? "#ECFDF5" : "#A7F3D0",
+                    ? "1px solid rgba(233, 213, 255, 0.34)"
+                    : "1px solid rgba(192, 132, 252, 0.34)",
+                  color: isMint ? "#F5F3FF" : "#E9D5FF",
                 }}
               >
                 {change}
@@ -203,7 +203,7 @@ export function StatCard({
             {subtext ? (
               <span
                 style={{
-                  color: isMint ? "rgba(236, 253, 245, 0.84)" : "rgba(203, 213, 225, 0.68)",
+                  color: isMint ? "rgba(243, 232, 255, 0.86)" : "rgba(216, 180, 254, 0.72)",
                 }}
               >
                 {subtext}

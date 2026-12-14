@@ -46,12 +46,12 @@ export function NoelToggleButton({
           fontSize: 11,
           fontWeight: 600,
           background: noelEnabled
-            ? "rgba(56, 189, 248, 0.16)"
+            ? "rgba(168, 85, 247, 0.24)"
             : "rgba(255, 255, 255, 0.05)",
           border: noelEnabled
-            ? "1px solid rgba(125, 211, 252, 0.4)"
+            ? "1px solid rgba(216, 180, 254, 0.44)"
             : "1px solid rgba(255, 255, 255, 0.12)",
-          color: noelEnabled ? "#E0F2FE" : "rgba(203, 213, 225, 0.7)",
+          color: noelEnabled ? "#F3E8FF" : "rgba(203, 213, 225, 0.7)",
           backdropFilter: "blur(10px)",
           WebkitBackdropFilter: "blur(10px)",
           whiteSpace: "nowrap",
@@ -92,12 +92,12 @@ export function NoelToggleButton({
             justifyContent: collapsed ? "center" : "space-between",
             gap: 8,
             background: noelEnabled
-              ? "linear-gradient(135deg, rgba(56, 189, 248, 0.16) 0%, rgba(168, 85, 247, 0.14) 100%)"
+              ? "linear-gradient(135deg, rgba(168, 85, 247, 0.24) 0%, rgba(124, 58, 237, 0.2) 100%)"
               : "rgba(255, 255, 255, 0.04)",
             border: noelEnabled
-              ? "1px solid rgba(125, 211, 252, 0.36)"
+              ? "1px solid rgba(216, 180, 254, 0.4)"
               : "1px solid rgba(255, 255, 255, 0.1)",
-            color: noelEnabled ? "#E0F2FE" : "rgba(226, 232, 240, 0.72)",
+            color: noelEnabled ? "#F3E8FF" : "rgba(226, 232, 240, 0.72)",
             fontSize: 12,
             fontWeight: 500,
             transition: "background-color 0.16s ease, border-color 0.16s ease",
@@ -112,7 +112,7 @@ export function NoelToggleButton({
               aria-hidden="true"
               style={{
                 flexShrink: 0,
-                color: noelEnabled ? "#7DD3FC" : "rgba(203, 213, 225, 0.68)",
+                color: noelEnabled ? "#D8B4FE" : "rgba(203, 213, 225, 0.68)",
               }}
             />
             <AnimatePresence initial={false}>
@@ -140,12 +140,12 @@ export function NoelToggleButton({
                 padding: "2px 7px",
                 borderRadius: 999,
                 background: noelEnabled
-                  ? "rgba(56, 189, 248, 0.24)"
+                  ? "rgba(168, 85, 247, 0.28)"
                   : "rgba(255, 255, 255, 0.08)",
                 border: noelEnabled
-                  ? "1px solid rgba(125, 211, 252, 0.4)"
+                  ? "1px solid rgba(216, 180, 254, 0.44)"
                   : "1px solid rgba(255, 255, 255, 0.12)",
-                color: noelEnabled ? "#E0F2FE" : "rgba(203, 213, 225, 0.7)",
+                color: noelEnabled ? "#F3E8FF" : "rgba(203, 213, 225, 0.7)",
                 whiteSpace: "nowrap",
               }}
             >

@@ -216,12 +216,12 @@ export function MoonysGlassSidebar({
           flexDirection: "column",
           padding: visualExpanded ? "16px 14px" : "16px 10px",
           background:
-            "linear-gradient(168deg, rgba(36, 30, 62, 0.62) 0%, rgba(20, 18, 42, 0.56) 56%, rgba(42, 26, 68, 0.66) 100%)",
+            "linear-gradient(168deg, rgba(42, 18, 76, 0.68) 0%, rgba(24, 11, 46, 0.62) 56%, rgba(52, 22, 88, 0.72) 100%)",
           backdropFilter: "blur(30px) saturate(170%)",
           WebkitBackdropFilter: "blur(30px) saturate(170%)",
-          border: "1px solid rgba(255, 255, 255, 0.2)",
+          border: "1px solid rgba(216, 180, 254, 0.24)",
           boxShadow:
-            "inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 26px 68px rgba(0, 0, 0, 0.62)",
+            "inset 0 1px 0 rgba(233, 213, 255, 0.34), 0 26px 68px rgba(8, 3, 20, 0.68)",
           userSelect: dragWidth !== null ? "none" : undefined,
         }}
       >
@@ -255,12 +255,12 @@ export function MoonysGlassSidebar({
               borderRadius: 999,
               display: "grid",
               placeItems: "center",
-              background: "rgba(139, 92, 246, 0.52)",
+              background: "rgba(168, 85, 247, 0.58)",
               backdropFilter: "blur(12px)",
               WebkitBackdropFilter: "blur(12px)",
-              border: "1px solid rgba(255, 255, 255, 0.42)",
+              border: "1px solid rgba(233, 213, 255, 0.46)",
               boxShadow:
-                "0 8px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(139, 92, 246, 0.4)",
+                "0 8px 20px rgba(8, 3, 20, 0.5), 0 0 16px rgba(168, 85, 247, 0.48)",
               color: "#FFFFFF",
               padding: 0,
               touchAction: "none",
@@ -423,12 +423,12 @@ export function MoonysGlassSidebar({
                     ? "linear-gradient(135deg, #fde68a 0%, #d97706 100%)"
                     : isCyan
                       ? "linear-gradient(135deg, #67e8f9 0%, #06b6d4 100%)"
-                      : "linear-gradient(135deg, rgba(168, 85, 247, 0.85) 0%, rgba(59, 130, 246, 0.85) 100%)",
+                      : "linear-gradient(135deg, rgba(192, 132, 252, 0.92) 0%, rgba(124, 58, 237, 0.92) 100%)",
                   boxShadow: isGold
                     ? "0 0 14px rgba(245, 158, 11, 0.35)"
                     : isCyan
                       ? "0 0 14px rgba(34, 211, 238, 0.38)"
-                      : "0 0 14px rgba(139, 92, 246, 0.35)",
+                      : "0 0 16px rgba(168, 85, 247, 0.46)",
                 }}
               >
                 <NoelSantaHat size={20} />
@@ -594,10 +594,10 @@ export function MoonysGlassSidebar({
                             inset: 0,
                             borderRadius: 14,
                             background:
-                              "linear-gradient(135deg, rgba(168, 85, 247, 0.34) 0%, rgba(255, 255, 255, 0.14) 100%)",
-                            border: "1px solid rgba(255, 255, 255, 0.28)",
+                              "linear-gradient(135deg, rgba(168, 85, 247, 0.44) 0%, rgba(124, 58, 237, 0.28) 100%)",
+                            border: "1px solid rgba(233, 213, 255, 0.34)",
                             boxShadow:
-                              "inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 8px 22px rgba(124, 58, 237, 0.28)",
+                              "inset 0 1px 0 rgba(243, 232, 255, 0.38), 0 8px 22px rgba(124, 58, 237, 0.34)",
                             zIndex: 0,
                           }}
                         />
