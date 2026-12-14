@@ -22,7 +22,7 @@ import {
 } from "@/components/moonys/bot-ban-banner";
 import { useDiscordActivity } from "@/components/moonys/discord-activity-provider";
 import type { BotBanInfo } from "@/src/lib/bot-ban";
-import type { LiveUserProfile, MoonysRole } from "@/src/lib/moonys-db";
+import type { LiveUserProfile, MoonysRole, RoleBadgeTone } from "@/src/lib/moonys-db";
 import { MoonysGlassSidebar, type SidebarNavItem } from "./MoonysGlassSidebar";
 import { SpotlightGlassCard } from "./spotlight-glass-card";
 
@@ -106,7 +106,7 @@ export function MoonysAppShell({
   roleBadge: {
     tier: MoonysRole;
     label: string;
-    tone: "gold" | "lavender" | "emerald" | "neutral";
+    tone: RoleBadgeTone;
   };
   isAdmin: boolean;
   botBan?: BotBanInfo | null;
@@ -252,6 +252,8 @@ export function MoonysAppShell({
   }
 
   const isGold = roleBadge.tone === "gold";
+  const isCyan = roleBadge.tone === "cyan";
+  const effectiveBadge = hydratedProfile?.roleBadge ?? roleBadge;
   const resolvedDisplayName =
     hydratedProfile?.displayName || displayName || hydratedProfile?.username || "Thành viên";
   const resolvedAvatarUrl = hydratedProfile?.avatarUrl || avatarUrl;
@@ -268,9 +270,9 @@ export function MoonysAppShell({
           username: hydratedProfile?.username,
           displayName: resolvedDisplayName,
           avatarUrl: resolvedAvatarUrl,
-          roleLabel: roleBadge.label,
-          roleTier: roleBadge.tier,
-          roleTone: roleBadge.tone,
+          roleLabel: effectiveBadge.label,
+          roleTier: effectiveBadge.tier,
+          roleTone: effectiveBadge.tone,
           level: hydratedProfile?.level ?? 1,
           currentXp: hydratedProfile?.xp ?? 0,
           nextLevelXp: hydratedProfile?.xpRequired ?? 155,
@@ -307,11 +309,15 @@ export function MoonysAppShell({
             style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
             title="Hồ sơ của bạn"
           >
-            <span className="mapp-role-pill" data-tone={roleBadge.tone}>
-              <RoleTierIcon tier={roleBadge.tier} size={12} />
-              <span>{stripEmoji(roleBadge.label)}</span>
+            <span className="mapp-role-pill" data-tone={effectiveBadge.tone}>
+              <RoleTierIcon tier={effectiveBadge.tier} size={12} />
+              <span>{stripEmoji(effectiveBadge.label)}</span>
             </span>
-            <span className="mapp-avatar-ring" data-gold={isGold ? "true" : "false"}>
+            <span
+              className="mapp-avatar-ring"
+              data-gold={isGold || effectiveBadge.tone === "gold" ? "true" : "false"}
+              data-cyan={isCyan || effectiveBadge.tone === "cyan" ? "true" : "false"}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={resolvedAvatarUrl} alt="" width={28} height={28} />
             </span>

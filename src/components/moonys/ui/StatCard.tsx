@@ -65,9 +65,22 @@ export function StatCard({
         ? "rgba(196, 181, 253, 0.3)"
         : "rgba(255, 255, 255, 0.16)";
 
+  const cardItemVariants = prefersReduced
+    ? undefined
+    : {
+        hidden: { opacity: 0, y: 6, filter: "blur(8px)" },
+        visible: {
+          opacity: 1,
+          y: 0,
+          filter: "blur(0px)",
+          transition: { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
+        },
+      };
+
   return (
     <motion.article
-      whileHover={prefersReduced ? undefined : { y: -2 }}
+      variants={cardItemVariants}
+      whileHover={prefersReduced ? undefined : { y: -2.5 }}
       transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
       style={{
         position: "relative",

@@ -66,7 +66,7 @@ export function AdminHub({
 }: {
   initialGuildId: string;
   isOwnerEquivalent: boolean;
-  roleTier?: "OWNER_BOT" | "OWNER_SERVER" | "BOT_ADMIN" | "EVENT_MANAGER" | "MEMBER";
+  roleTier?: "OWNER_BOT" | "OWNER_SERVER" | "BOT_ADMIN" | "EVENT_MANAGER" | "TESTER" | "MEMBER";
 }) {
   const isEventManagerOnly = roleTier === "EVENT_MANAGER";
   const canViewBotAdminTabs = isOwnerEquivalent || roleTier === "BOT_ADMIN";

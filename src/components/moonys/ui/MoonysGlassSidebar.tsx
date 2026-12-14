@@ -9,7 +9,7 @@ import {
 import Link from "next/link";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { RoleTierIcon, stripEmoji } from "@/components/nocturne";
-import type { MoonysRole } from "@/src/lib/moonys-db";
+import type { MoonysRole, RoleBadgeTone } from "@/src/lib/moonys-db";
 import { FloatingTooltip } from "./FloatingTooltip";
 import { LevelProgressWidget } from "./LevelProgressWidget";
 
@@ -41,7 +41,7 @@ export interface SidebarSessionUser {
   avatarUrl?: string | null;
   roleLabel: string;
   roleTier: MoonysRole;
-  roleTone: "gold" | "lavender" | "emerald" | "neutral";
+  roleTone: RoleBadgeTone;
   level: number;
   currentXp: number;
   nextLevelXp: number;
@@ -170,6 +170,7 @@ export function MoonysGlassSidebar({
   const resolvedRole = stripEmoji(user.roleLabel || "Thành viên") || "Thành viên";
   const monogram = (resolvedName.charAt(0) || "M").toUpperCase();
   const isGold = user.roleTone === "gold";
+  const isCyan = user.roleTone === "cyan";
 
   const quickSpaces: SidebarSpaceLink[] = [
     {
@@ -204,7 +205,7 @@ export function MoonysGlassSidebar({
         transition={
           dragWidth !== null || prefersReduced
             ? { duration: 0 }
-            : { type: "spring", stiffness: 360, damping: 32, mass: 0.9 }
+            : { type: "spring", stiffness: 410, damping: 36, mass: 0.82 }
         }
         style={{
           position: "relative",
@@ -213,12 +214,12 @@ export function MoonysGlassSidebar({
           flexDirection: "column",
           padding: visualExpanded ? "16px 14px" : "16px 10px",
           background:
-            "linear-gradient(165deg, rgba(18, 20, 42, 0.64) 0%, rgba(16, 18, 36, 0.56) 60%, rgba(28, 20, 52, 0.68) 100%)",
-          backdropFilter: "blur(28px) saturate(165%)",
-          WebkitBackdropFilter: "blur(28px) saturate(165%)",
-          border: "1px solid rgba(255, 255, 255, 0.18)",
+            "linear-gradient(168deg, rgba(36, 30, 62, 0.62) 0%, rgba(20, 18, 42, 0.56) 56%, rgba(42, 26, 68, 0.66) 100%)",
+          backdropFilter: "blur(30px) saturate(170%)",
+          WebkitBackdropFilter: "blur(30px) saturate(170%)",
+          border: "1px solid rgba(255, 255, 255, 0.2)",
           boxShadow:
-            "inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 25px 65px rgba(0, 0, 0, 0.6)",
+            "inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 26px 68px rgba(0, 0, 0, 0.62)",
           userSelect: dragWidth !== null ? "none" : undefined,
         }}
       >
@@ -236,8 +237,10 @@ export function MoonysGlassSidebar({
             zIndex: 50,
           }}
         >
-          <button
+          <motion.button
             type="button"
+            whileHover={prefersReduced ? undefined : { scale: 1.08 }}
+            whileTap={prefersReduced ? undefined : { scale: 0.93 }}
             aria-label={visualExpanded ? "Thu gọn thanh bên" : "Mở rộng thanh bên"}
             aria-expanded={visualExpanded}
             onPointerDown={handlePointerDown}
@@ -250,12 +253,12 @@ export function MoonysGlassSidebar({
               borderRadius: 999,
               display: "grid",
               placeItems: "center",
-              background: "rgba(139, 92, 246, 0.48)",
+              background: "rgba(139, 92, 246, 0.52)",
               backdropFilter: "blur(12px)",
               WebkitBackdropFilter: "blur(12px)",
-              border: "1px solid rgba(255, 255, 255, 0.4)",
+              border: "1px solid rgba(255, 255, 255, 0.42)",
               boxShadow:
-                "0 8px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(139, 92, 246, 0.38)",
+                "0 8px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(139, 92, 246, 0.4)",
               color: "#FFFFFF",
               padding: 0,
               touchAction: "none",
@@ -264,12 +267,16 @@ export function MoonysGlassSidebar({
           >
             <motion.span
               animate={{ rotate: visualExpanded ? 180 : 0 }}
-              transition={prefersReduced ? { duration: 0 } : { type: "spring", stiffness: 360, damping: 26 }}
+              transition={
+                prefersReduced
+                  ? { duration: 0 }
+                  : { type: "spring", stiffness: 420, damping: 28 }
+              }
               style={{ display: "inline-grid", placeItems: "center" }}
             >
               <ChevronRight size={15} strokeWidth={2} aria-hidden="true" />
             </motion.span>
-          </button>
+          </motion.button>
         </FloatingTooltip>
 
         {/* 1. Top Window Chrome Dots + Morphing MOONYS <-> M N Y Wordmark */}
@@ -411,10 +418,14 @@ export function MoonysGlassSidebar({
                   placeItems: "center",
                   background: isGold
                     ? "linear-gradient(135deg, #fde68a 0%, #d97706 100%)"
-                    : "linear-gradient(135deg, rgba(168, 85, 247, 0.8) 0%, rgba(59, 130, 246, 0.8) 100%)",
+                    : isCyan
+                      ? "linear-gradient(135deg, #67e8f9 0%, #06b6d4 100%)"
+                      : "linear-gradient(135deg, rgba(168, 85, 247, 0.85) 0%, rgba(59, 130, 246, 0.85) 100%)",
                   boxShadow: isGold
                     ? "0 0 14px rgba(245, 158, 11, 0.35)"
-                    : "0 0 14px rgba(139, 92, 246, 0.35)",
+                    : isCyan
+                      ? "0 0 14px rgba(34, 211, 238, 0.38)"
+                      : "0 0 14px rgba(139, 92, 246, 0.35)",
                 }}
               >
                 {user.avatarUrl && !avatarFailed ? (
@@ -475,21 +486,11 @@ export function MoonysGlassSidebar({
                     >
                       {resolvedName}
                     </div>
-                    <div
-                      className="mapp-mono"
-                      style={{
-                        marginTop: 1,
-                        fontSize: 10.5,
-                        fontWeight: 500,
-                        color: isGold ? "#FDE68A" : "rgba(216, 180, 254, 0.86)",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 4,
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      <RoleTierIcon tier={user.roleTier} size={11} />
-                      <span>{resolvedRole}</span>
+                    <div style={{ marginTop: 3 }}>
+                      <span className="mapp-role-pill" data-tone={user.roleTone} style={{ padding: "2px 7px", fontSize: 10 }}>
+                        <RoleTierIcon tier={user.roleTier} size={10.5} />
+                        <span>{resolvedRole}</span>
+                      </span>
                     </div>
                   </motion.div>
                 ) : null}
@@ -569,12 +570,12 @@ export function MoonysGlassSidebar({
                       {isHovered && !isCurrent ? (
                         <motion.span
                           layoutId={prefersReduced ? undefined : "moonys-v3-hover-glass"}
-                          transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                          transition={{ type: "spring", stiffness: 450, damping: 34 }}
                           style={{
                             position: "absolute",
                             inset: 0,
                             borderRadius: 14,
-                            background: "rgba(255, 255, 255, 0.07)",
+                            background: "rgba(255, 255, 255, 0.08)",
                             zIndex: 0,
                           }}
                         />
@@ -583,16 +584,16 @@ export function MoonysGlassSidebar({
                       {isCurrent ? (
                         <motion.span
                           layoutId={prefersReduced ? undefined : "moonys-v3-active-glass"}
-                          transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                          transition={{ type: "spring", stiffness: 390, damping: 32 }}
                           style={{
                             position: "absolute",
                             inset: 0,
                             borderRadius: 14,
                             background:
-                              "linear-gradient(135deg, rgba(139, 92, 246, 0.36) 0%, rgba(59, 130, 246, 0.24) 100%)",
-                            border: "1px solid rgba(255, 255, 255, 0.26)",
+                              "linear-gradient(135deg, rgba(168, 85, 247, 0.34) 0%, rgba(255, 255, 255, 0.14) 100%)",
+                            border: "1px solid rgba(255, 255, 255, 0.28)",
                             boxShadow:
-                              "inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 8px 22px rgba(124, 58, 237, 0.28)",
+                              "inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 8px 22px rgba(124, 58, 237, 0.28)",
                             zIndex: 0,
                           }}
                         />

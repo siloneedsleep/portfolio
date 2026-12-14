@@ -53,7 +53,31 @@ type DashboardTab = "overview" | "goals" | "analytics";
 type ReportTimeframe = "7D" | "1M" | "1Y";
 type LoadingPhase = "skeleton" | "ready";
 
-const HYDRATION_SKELETON_MS = 460;
+const HYDRATION_SKELETON_MS = 540;
+
+const DASHBOARD_STAGGER_VARIANTS = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.055,
+      delayChildren: 0.015,
+    },
+  },
+};
+
+const DASHBOARD_CARD_DEBLUR_VARIANTS = {
+  hidden: { opacity: 0, y: 6, filter: "blur(8px)" },
+  visible: {
+    opacity: 1,
+    y: 0,
+    filter: "blur(0px)",
+    transition: {
+      duration: 0.4,
+      ease: [0.16, 1, 0.3, 1],
+    },
+  },
+};
 
 function formatCountdown(seconds: number): string {
   if (seconds <= 0) return "Sẵn sàng";
@@ -116,7 +140,8 @@ function RadialGoalRingCard({
 
   return (
     <motion.article
-      whileHover={prefersReduced ? undefined : { y: -2 }}
+      variants={prefersReduced ? undefined : DASHBOARD_CARD_DEBLUR_VARIANTS}
+      whileHover={prefersReduced ? undefined : { y: -2.5 }}
       transition={{ duration: 0.18 }}
       className="mapp-v2-glass-panel"
       style={{
@@ -350,6 +375,7 @@ export function HomeHub({
 
   const isOwnerBot = profile.role === "OWNER_BOT";
   const isGoldAvatar = profile.roleBadge.tone === "gold";
+  const isCyanAvatar = profile.roleBadge.tone === "cyan";
   const isEconomyBanned = profile.botBan?.scope === "economy";
   const isAdminUser =
     profile.role === "OWNER_BOT" ||
@@ -947,6 +973,7 @@ export function HomeHub({
             <span
               className="mapp-avatar-ring"
               data-gold={isGoldAvatar ? "true" : "false"}
+              data-cyan={isCyanAvatar ? "true" : "false"}
             >
               {profile.avatarUrl && !avatarErr ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -1013,9 +1040,15 @@ export function HomeHub({
         ) : null}
       </AnimatePresence>
 
-      {/* Frosted Segmented Dashboard V2 Tab Bar */}
+      {/* Spatial Window Chrome Row: Window Dots + Segmented Tabs + Timeframe */}
       <div className="mapp-v2-tab-row">
-        <div className="mapp-v2-tabs" role="tablist" aria-label="Chế độ xem bảng điều khiển">
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+          <div className="mapp-v2-window-dots" aria-hidden="true">
+            <span style={{ background: "#ff5f56" }} />
+            <span style={{ background: "#ffbd2e" }} />
+            <span style={{ background: "#27c93f" }} />
+          </div>
+          <div className="mapp-v2-tabs" role="tablist" aria-label="Chế độ xem bảng điều khiển">
           {(
             [
               { id: "overview", label: "Tổng Quan", icon: Activity },
@@ -1047,6 +1080,7 @@ export function HomeHub({
               </button>
             );
           })}
+          </div>
         </div>
 
         {activeTab === "analytics" ? (
@@ -1090,24 +1124,18 @@ export function HomeHub({
         ) : (
           <motion.div
             key={`ready-${activeTab}-${timeframe}-${replayKey}`}
-            initial={
-              prefersReduced
-                ? { opacity: 0 }
-                : { opacity: 0, filter: "blur(8px)", scale: 0.985 }
-            }
-            animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{
-              duration: 0.38,
-              ease: [0.16, 1, 0.3, 1],
-              staggerChildren: 0.05,
-            }}
+            variants={prefersReduced ? undefined : DASHBOARD_STAGGER_VARIANTS}
+            initial={prefersReduced ? { opacity: 0 } : "hidden"}
+            animate={prefersReduced ? { opacity: 1 } : "visible"}
+            exit={{ opacity: 0, transition: { duration: 0.14 } }}
           >
             {/* ==================== TAB 1: TỔNG QUAN ==================== */}
             {activeTab === "overview" ? (
               <div className="mapp-v2-overview-grid">
                 {/* Left Column: Wallet Hero Card & Quick Earn Actions */}
-                <section
+                <motion.section
+                  variants={prefersReduced ? undefined : DASHBOARD_CARD_DEBLUR_VARIANTS}
+                  whileHover={prefersReduced ? undefined : { y: -2 }}
                   id="moonys-quick-earn"
                   className="mapp-v2-glass-panel mapp-v2-hero-wallet"
                   data-gold={profile.infiniteBalance || isOwnerBot ? "true" : "false"}
@@ -1317,7 +1345,7 @@ export function HomeHub({
                       </Link>
                     </div>
                   </div>
-                </section>
+                </motion.section>
 
                 {/* Center Column: 2x2 StatCard Grid (Top-Left Mint-Emerald Featured) */}
                 <div className="mapp-v2-stat-quad">
@@ -1390,7 +1418,12 @@ export function HomeHub({
                 </div>
 
                 {/* Right Column: Paired Vertical SVG Bar Chart + Marriage Certificate Sub-Card */}
-                <section className="mapp-v2-glass-panel" style={{ padding: 20, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 16 }}>
+                <motion.section
+                  variants={prefersReduced ? undefined : DASHBOARD_CARD_DEBLUR_VARIANTS}
+                  whileHover={prefersReduced ? undefined : { y: -2 }}
+                  className="mapp-v2-glass-panel"
+                  style={{ padding: 20, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 16 }}
+                >
                   <div>
                     <div
                       style={{
@@ -1601,14 +1634,18 @@ export function HomeHub({
                       </div>
                     )}
                   </div>
-                </section>
+                </motion.section>
               </div>
             ) : null}
 
             {/* ==================== TAB 2: MỤC TIÊU & TIẾN ĐỘ ==================== */}
             {activeTab === "goals" ? (
               <div style={{ display: "grid", gap: 18 }}>
-                <section className="mapp-v2-glass-panel" style={{ padding: 22 }}>
+                <motion.section
+                  variants={prefersReduced ? undefined : DASHBOARD_CARD_DEBLUR_VARIANTS}
+                  className="mapp-v2-glass-panel"
+                  style={{ padding: 22 }}
+                >
                   <div
                     style={{
                       display: "flex",
@@ -1672,7 +1709,7 @@ export function HomeHub({
                       </span>
                     </div>
                   </div>
-                </section>
+                </motion.section>
 
                 {/* 4 Animated SVG Radial Progress Rings (#ef4444, #f59e0b, #14b8a6, #10b981) */}
                 <div className="mapp-v2-rings-grid">
@@ -1778,7 +1815,11 @@ export function HomeHub({
 
                 <div className="mapp-v2-analytics-grid">
                   {/* Dual-Series Animated SVG Area Chart (pathLength: 0 -> 1 + hover tooltip) */}
-                  <section className="mapp-v2-glass-panel" style={{ padding: 22 }}>
+                  <motion.section
+                    variants={prefersReduced ? undefined : DASHBOARD_CARD_DEBLUR_VARIANTS}
+                    className="mapp-v2-glass-panel"
+                    style={{ padding: 22 }}
+                  >
                     <div
                       style={{
                         display: "flex",
@@ -1961,10 +2002,14 @@ export function HomeHub({
                         </div>
                       ) : null}
                     </div>
-                  </section>
+                  </motion.section>
 
                   {/* Multi-Segment Animated SVG Donut Chart */}
-                  <section className="mapp-v2-glass-panel" style={{ padding: 22, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 14 }}>
+                  <motion.section
+                    variants={prefersReduced ? undefined : DASHBOARD_CARD_DEBLUR_VARIANTS}
+                    className="mapp-v2-glass-panel"
+                    style={{ padding: 22, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 14 }}
+                  >
                     <div>
                       <span className="eyebrow" style={{ color: "rgba(226, 232, 240, 0.72)" }}>
                         CƠ CẤU TÀI KHOẢN
@@ -2089,7 +2134,7 @@ export function HomeHub({
                         ))}
                       </div>
                     </div>
-                  </section>
+                  </motion.section>
                 </div>
               </div>
             ) : null}

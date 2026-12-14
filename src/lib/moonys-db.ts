@@ -23,6 +23,8 @@ export {
 
 export const MOONYS_DEFAULT_OWNER_ID = "914831312295165982";
 export const MOONYS_DEFAULT_GUILD_ID = "1363104385135153192";
+export const MOONYS_OFFICIAL_GUILD_ID = "1516046884609720350";
+export const MOONYS_TESTER_ROLE_ID = "1580944503143923865";
 export const INFINITE_RANK_BIGINT = 1n << 60n;
 export const INFINITE_RANK_SCORE = Long.fromString(INFINITE_RANK_BIGINT.toString());
 export const MAX_ADMIN_AMOUNT = 100_000_000_000;
@@ -58,7 +60,10 @@ export type MoonysRole =
   | "OWNER_SERVER"
   | "BOT_ADMIN"
   | "EVENT_MANAGER"
+  | "TESTER"
   | "MEMBER";
+
+export type RoleBadgeTone = "gold" | "lavender" | "emerald" | "cyan" | "neutral";
 
 export type StoredRecordDoc = {
   _id: string;
@@ -201,13 +206,14 @@ export function normalizeRoleTier(role: string | null | undefined): MoonysRole {
   if (role === "OWNER_SERVER") return "OWNER_SERVER";
   if (role === "BOT_ADMIN" || role === "staff") return "BOT_ADMIN";
   if (role === "EVENT_MANAGER") return "EVENT_MANAGER";
+  if (role === "TESTER") return "TESTER";
   return "MEMBER";
 }
 
 export function roleBadgeMeta(role: string | null | undefined): {
   tier: MoonysRole;
   label: string;
-  tone: "gold" | "lavender" | "emerald" | "neutral";
+  tone: RoleBadgeTone;
 } {
   const tier = normalizeRoleTier(role);
   if (tier === "OWNER_BOT") {
@@ -222,7 +228,28 @@ export function roleBadgeMeta(role: string | null | undefined): {
   if (tier === "EVENT_MANAGER") {
     return { tier, label: "🎁 Quản Lý Sự Kiện", tone: "emerald" };
   }
+  if (tier === "TESTER") {
+    return { tier, label: "Tester", tone: "cyan" };
+  }
   return { tier, label: "🌙 Thành Viên", tone: "neutral" };
+}
+
+export function rolePlainLabel(role: string | null | undefined): string {
+  const tier = normalizeRoleTier(role);
+  switch (tier) {
+    case "OWNER_BOT":
+      return "Owner BOT";
+    case "OWNER_SERVER":
+      return "Owner Server";
+    case "BOT_ADMIN":
+      return "Admin";
+    case "EVENT_MANAGER":
+      return "Quản Lý Sự Kiện";
+    case "TESTER":
+      return "Tester";
+    default:
+      return "Thành Viên";
+  }
 }
 
 export function vnDateStr(nowSec = Math.floor(Date.now() / 1000)): string {
@@ -461,7 +488,11 @@ export async function resolveDiscordRbacRole(params: {
   const activeGuild = await resolveActiveGuildId(null, db);
 
   const ownsOfficialGuild = guilds.some(
-    (g) => (g.id === configuredGuild || g.id === activeGuild) && g.owner === true,
+    (g) =>
+      (g.id === configuredGuild ||
+        g.id === activeGuild ||
+        g.id === MOONYS_OFFICIAL_GUILD_ID) &&
+      g.owner === true,
   );
   if (ownsOfficialGuild) {
     return "OWNER_SERVER";
@@ -496,7 +527,7 @@ export async function resolveDiscordRbacRole(params: {
     return "OWNER_SERVER";
   }
 
-  const memberRoles = new Set(member?.roleIds ?? []);
+  const memberRoles = new Set((member?.roleIds ?? []).map(longToString));
   const staffRoles = Array.isArray(configDoc?.body?.staff_roles)
     ? configDoc.body.staff_roles.map(longToString)
     : [];
@@ -520,6 +551,9 @@ export async function resolveDiscordRbacRole(params: {
     : [];
   if (emUsers.has(discordId) || emRoles.some((rid) => memberRoles.has(rid))) {
     return "EVENT_MANAGER";
+  }
+  if (memberRoles.has(MOONYS_TESTER_ROLE_ID) || dashUser?.role === "TESTER") {
+    return "TESTER";
   }
   return "MEMBER";
 }
@@ -615,7 +649,11 @@ export type LiveUserProfile = {
   displayName: string;
   avatarUrl: string;
   role: MoonysRole;
-  roleBadge: { tier: MoonysRole; label: string; tone: "gold" | "lavender" | "emerald" | "neutral" };
+  roleLabel: string;
+  isTester: boolean;
+  hasTesterRole: boolean;
+  canAccessBetaFeatures: boolean;
+  roleBadge: { tier: MoonysRole; label: string; tone: RoleBadgeTone };
   wallet: number;
   infiniteBalance: boolean;
   formattedWallet: string;
@@ -887,7 +925,8 @@ export async function getLiveUserProfile(params: {
 
   const w = decodeWalletState(walletDoc);
   const cachedProfile = profileMap.get(userId);
-  const memberRoleSet = new Set(cachedProfile?.roleIds ?? []);
+  const memberRoleSet = new Set((cachedProfile?.roleIds ?? []).map(longToString));
+  const hasTesterDiscordRole = memberRoleSet.has(MOONYS_TESTER_ROLE_ID);
   const staffRoles = Array.isArray(configDoc?.body?.staff_roles)
     ? configDoc.body.staff_roles.map(longToString)
     : [];
@@ -917,7 +956,14 @@ export async function getLiveUserProfile(params: {
     params.sessionRole === "EVENT_MANAGER"
   ) {
     resolvedRole = "EVENT_MANAGER";
+  } else if (hasTesterDiscordRole || params.sessionRole === "TESTER") {
+    resolvedRole = "TESTER";
   }
+
+  const isTester = resolvedRole === "TESTER";
+  const hasTesterRole = hasTesterDiscordRole || isTester;
+  const canAccessBetaFeatures =
+    isAdminRole(resolvedRole) || isTester || hasTesterRole;
 
   let level = w.level;
   let xp = w.xp;
@@ -1047,6 +1093,10 @@ export async function getLiveUserProfile(params: {
         ? cachedProfile.avatarUrl
         : params.fallbackAvatarUrl || cachedProfile?.avatarUrl || discordAvatarUrl(userId, null),
     role: resolvedRole,
+    roleLabel: rolePlainLabel(resolvedRole),
+    isTester,
+    hasTesterRole,
+    canAccessBetaFeatures,
     roleBadge: roleBadgeMeta(resolvedRole),
     wallet: w.wallet,
     infiniteBalance: w.infiniteBalance,
@@ -2472,8 +2522,46 @@ export async function getLeaderboards(params: {
     });
   }
 
-  const profiles = await hydrateDiscordUsers(guildId, Array.from(userIdsToResolve), { db });
+  const [profiles, botAdmins, configDoc] = await Promise.all([
+    hydrateDiscordUsers(guildId, Array.from(userIdsToResolve), { db }),
+    getBotAdminIds(db),
+    records
+      .findOne(
+        { _id: recordDocId("config", guildId, 0) },
+        {
+          projection: {
+            "body.staff_roles": 1,
+            "body.event_manager_user_ids": 1,
+            "body.event_manager_role_ids": 1,
+          },
+        },
+      )
+      .catch(() => null),
+  ]);
   const ownerBotId = getOwnerBotId();
+  const lbStaffRoles = Array.isArray(configDoc?.body?.staff_roles)
+    ? configDoc.body.staff_roles.map(longToString)
+    : [];
+  const lbEmUsers = new Set(
+    Array.isArray(configDoc?.body?.event_manager_user_ids)
+      ? configDoc.body.event_manager_user_ids.map(longToString)
+      : [],
+  );
+  const lbEmRoles = Array.isArray(configDoc?.body?.event_manager_role_ids)
+    ? configDoc.body.event_manager_role_ids.map(longToString)
+    : [];
+
+  const resolveLeaderboardBadge = (uid: string) => {
+    const prof = profiles.get(uid);
+    const roles = new Set((prof?.roleIds ?? []).map(longToString));
+    let tier: MoonysRole = "MEMBER";
+    if (uid === ownerBotId) tier = "OWNER_BOT";
+    else if (prof?.isGuildOwner) tier = "OWNER_SERVER";
+    else if (botAdmins.has(uid) || lbStaffRoles.some((r) => roles.has(r))) tier = "BOT_ADMIN";
+    else if (lbEmUsers.has(uid) || lbEmRoles.some((r) => roles.has(r))) tier = "EVENT_MANAGER";
+    else if (roles.has(MOONYS_TESTER_ROLE_ID)) tier = "TESTER";
+    return tier === "MEMBER" ? null : roleBadgeMeta(tier);
+  };
 
   const mooncoin = walletDocs.map((doc, idx) => {
     const uid = longToString(doc.key);
@@ -2484,6 +2572,7 @@ export async function getLeaderboards(params: {
       userId: uid,
       displayName: prof?.displayName || `Thành viên #${uid.slice(-4)}`,
       avatarUrl: prof?.avatarUrl || discordAvatarUrl(uid, null),
+      roleBadge: resolveLeaderboardBadge(uid),
       wallet: w.wallet,
       bank: w.bank,
       infiniteBalance: w.infiniteBalance,
@@ -2507,6 +2596,7 @@ export async function getLeaderboards(params: {
       userId: uid,
       displayName: prof?.displayName || `Thành viên #${uid.slice(-4)}`,
       avatarUrl: prof?.avatarUrl || discordAvatarUrl(uid, null),
+      roleBadge: resolveLeaderboardBadge(uid),
       level: lv,
       xp: totalXp,
       infiniteExp,
@@ -2568,6 +2658,7 @@ export async function getLeaderboards(params: {
       userId: uid,
       displayName: prof?.displayName || `Thành viên #${uid.slice(-4)}`,
       avatarUrl: prof?.avatarUrl || discordAvatarUrl(uid, null),
+      roleBadge: resolveLeaderboardBadge(uid),
       snowflakes: asNonNegInt(doc.body?.snowflakes, 0),
       snowflakesDonated: asNonNegInt(doc.body?.snowflakes_donated, 0),
       snowballsHit: asNonNegInt(doc.body?.snowballs_hit, 0),
@@ -2584,6 +2675,7 @@ export async function getLeaderboards(params: {
       userId: uid,
       displayName: prof?.displayName || `Thành viên #${uid.slice(-4)}`,
       avatarUrl: prof?.avatarUrl || discordAvatarUrl(uid, null),
+      roleBadge: resolveLeaderboardBadge(uid),
       unoWins: s.wins,
       unoGames: s.games,
       unoPoints: s.points,
@@ -2602,6 +2694,7 @@ export async function getLeaderboards(params: {
       userId: uid,
       displayName: prof?.displayName || `Thành viên #${uid.slice(-4)}`,
       avatarUrl: prof?.avatarUrl || discordAvatarUrl(uid, null),
+      roleBadge: resolveLeaderboardBadge(uid),
       chessElo: g.chessElo,
       chessWins: g.chessWins,
       chessLosses: g.chessLosses,
@@ -2619,6 +2712,7 @@ export async function getLeaderboards(params: {
       userId: uid,
       displayName: prof?.displayName || `Thành viên #${uid.slice(-4)}`,
       avatarUrl: prof?.avatarUrl || discordAvatarUrl(uid, null),
+      roleBadge: resolveLeaderboardBadge(uid),
       totalStrategyWins: g.caroWins + g.connect4Wins,
       caroWins: g.caroWins,
       caroGames: g.caroGames,
@@ -2636,6 +2730,7 @@ export async function getLeaderboards(params: {
       userId: uid,
       displayName: prof?.displayName || `Thành viên #${uid.slice(-4)}`,
       avatarUrl: prof?.avatarUrl || discordAvatarUrl(uid, null),
+      roleBadge: resolveLeaderboardBadge(uid),
       bestScore: g.best2048,
       bestTile: g.best2048Tile,
       games2048: g.games2048,

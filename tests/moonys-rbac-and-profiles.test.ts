@@ -7,9 +7,14 @@ import {
   hydrateGuildRoles,
 } from "../src/lib/discord-profiles.ts";
 import {
+  getLeaderboards,
+  getLiveUserProfile,
+  isAdminRole,
   longToString,
   MOONYS_DEFAULT_GUILD_ID,
   MOONYS_DEFAULT_OWNER_ID,
+  MOONYS_TESTER_ROLE_ID,
+  roleBadgeMeta,
 } from "../src/lib/moonys-db.ts";
 import {
   assertCanAccessAdminArea,
@@ -20,6 +25,7 @@ import {
   mutateRbacAssignment,
   RbacForbiddenError,
   resolveLiveRbac,
+  TESTER_ROLE_ID,
 } from "../src/lib/rbac.ts";
 
 type AnyDoc = Record<string, unknown>;
@@ -408,4 +414,162 @@ test("4-tier RBAC enforces exact permissions across OWNER_BOT, OWNER_SERVER, BOT
     db,
   });
   assert.equal(promotedRbac.tier, "BOT_ADMIN");
+});
+
+test("5-tier RBAC resolves TESTER (1580944503143923865) with beta access while blocking all admin endpoints (403)", async () => {
+  clearDiscordProfileMemoryCache();
+  assert.equal(TESTER_ROLE_ID, "1580944503143923865");
+  assert.equal(MOONYS_TESTER_ROLE_ID, "1580944503143923865");
+  assert.equal(isAdminRole("TESTER"), false);
+  assert.deepEqual(roleBadgeMeta("TESTER"), {
+    tier: "TESTER",
+    label: "Tester",
+    tone: "cyan",
+  });
+
+  const TESTER_LONG_USER_ID = "900000000000000001";
+  const TESTER_STR_USER_ID = "900000000000000002";
+  const EM_AND_TESTER_USER_ID = "900000000000000003";
+
+  const db = createFakeDb({
+    records: [
+      {
+        _id: `config/${GUILD_ID}/0`,
+        guild: Long.fromString(GUILD_ID),
+        bucket: "config",
+        key: Long.ZERO,
+        body: {
+          staff_roles: [],
+          event_manager_user_ids: [],
+          event_manager_role_ids: [Long.fromString(EVENT_ROLE_ID)],
+        },
+      },
+      {
+        _id: `wallet/${GUILD_ID}/${TESTER_LONG_USER_ID}`,
+        guild: Long.fromString(GUILD_ID),
+        bucket: "wallet",
+        key: Long.fromString(TESTER_LONG_USER_ID),
+        score: 25000,
+        body: {
+          wallet: 25000,
+          bank: 5000,
+          level: 4,
+          xp: 120,
+        },
+      },
+    ],
+    discord_users_cache: [
+      {
+        guild_id: Long.fromString(GUILD_ID),
+        user_id: Long.fromString(TESTER_LONG_USER_ID),
+        username: "beta_tester_long",
+        display_name: "Beta Tester Long",
+        avatar_url: "https://cdn.discordapp.com/embed/avatars/3.png",
+        role_ids: [Long.fromString(TESTER_ROLE_ID)],
+        is_guild_owner: false,
+      },
+      {
+        guild_id: Long.fromString(GUILD_ID),
+        user_id: Long.fromString(TESTER_STR_USER_ID),
+        username: "beta_tester_str",
+        display_name: "Beta Tester Str",
+        avatar_url: "https://cdn.discordapp.com/embed/avatars/4.png",
+        role_ids: [TESTER_ROLE_ID],
+        is_guild_owner: false,
+      },
+      {
+        guild_id: Long.fromString(GUILD_ID),
+        user_id: Long.fromString(EM_AND_TESTER_USER_ID),
+        username: "em_plus_tester",
+        display_name: "Event & Tester",
+        avatar_url: "https://cdn.discordapp.com/embed/avatars/5.png",
+        role_ids: [Long.fromString(EVENT_ROLE_ID), Long.fromString(TESTER_ROLE_ID)],
+        is_guild_owner: false,
+      },
+    ],
+    user_game_stats: [],
+    dashboard_users: [],
+  });
+
+  const testerLongRbac = await resolveLiveRbac({
+    discordId: TESTER_LONG_USER_ID,
+    guildId: GUILD_ID,
+    db,
+  });
+  assert.equal(testerLongRbac.tier, "TESTER");
+  assert.equal(testerLongRbac.roleLabel, "Tester");
+  assert.equal(testerLongRbac.isTester, true);
+  assert.equal(testerLongRbac.hasTesterRole, true);
+  assert.equal(testerLongRbac.canAccessBetaFeatures, true);
+  assert.equal(testerLongRbac.canAccessAdminArea, false);
+  assert.equal(testerLongRbac.canManageGiftcodes, false);
+
+  // String representation in role_ids also resolves to TESTER
+  const testerStrRbac = await resolveLiveRbac({
+    discordId: TESTER_STR_USER_ID,
+    guildId: GUILD_ID,
+    db,
+  });
+  assert.equal(testerStrRbac.tier, "TESTER");
+  assert.equal(testerStrRbac.canAccessBetaFeatures, true);
+
+  // Higher staff tier (EVENT_MANAGER) takes precedence over TESTER while preserving hasTesterRole
+  const emTesterRbac = await resolveLiveRbac({
+    discordId: EM_AND_TESTER_USER_ID,
+    guildId: GUILD_ID,
+    db,
+  });
+  assert.equal(emTesterRbac.tier, "EVENT_MANAGER");
+  assert.equal(emTesterRbac.hasTesterRole, true);
+  assert.equal(emTesterRbac.canAccessBetaFeatures, true);
+
+  // Strict 403 Forbidden boundary across all admin assertions for TESTER
+  assert.throws(
+    () => assertCanAccessAdminArea(testerLongRbac),
+    (err: unknown) => err instanceof RbacForbiddenError && err.status === 403,
+  );
+  assert.throws(
+    () => assertCanManageGiftcodes(testerLongRbac),
+    (err: unknown) => err instanceof RbacForbiddenError && err.status === 403,
+  );
+  assert.throws(
+    () => assertCanManageBotAdminTools(testerLongRbac),
+    (err: unknown) => err instanceof RbacForbiddenError && err.status === 403,
+  );
+  assert.throws(
+    () => assertCanManageOwnerOnly(testerLongRbac),
+    (err: unknown) => err instanceof RbacForbiddenError && err.status === 403,
+  );
+  await assert.rejects(
+    () =>
+      assertCanSetBalanceOnTarget({
+        actorPerms: testerLongRbac,
+        mode: "add",
+        targetUserId: REGULAR_MEMBER_ID,
+        guildId: GUILD_ID,
+        db,
+      }),
+    (err: unknown) => err instanceof RbacForbiddenError && err.status === 403,
+  );
+
+  // LiveUserProfile & Leaderboards expose Tester Cyan badge
+  const liveProfile = await getLiveUserProfile({
+    userId: TESTER_LONG_USER_ID,
+    guildId: GUILD_ID,
+    db,
+  });
+  assert.equal(liveProfile.role, "TESTER");
+  assert.equal(liveProfile.roleLabel, "Tester");
+  assert.equal(liveProfile.isTester, true);
+  assert.equal(liveProfile.hasTesterRole, true);
+  assert.equal(liveProfile.canAccessBetaFeatures, true);
+  assert.equal(liveProfile.roleBadge.tone, "cyan");
+
+  const boards = await getLeaderboards({ guildId: GUILD_ID, limit: 10, db });
+  assert.equal(boards.mooncoin[0]?.userId, TESTER_LONG_USER_ID);
+  assert.deepEqual(boards.mooncoin[0]?.roleBadge, {
+    tier: "TESTER",
+    label: "Tester",
+    tone: "cyan",
+  });
 });

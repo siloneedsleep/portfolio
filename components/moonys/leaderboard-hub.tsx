@@ -17,10 +17,17 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { RankMedalBadge, stripEmoji } from "@/components/nocturne";
+import { RankMedalBadge, RoleTierIcon, stripEmoji } from "@/components/nocturne";
+import type { MoonysRole, RoleBadgeTone } from "@/src/lib/moonys-db";
 import { AnimatedNumber } from "@/src/components/moonys/ui/animated-number";
 import { BorderBeam } from "@/src/components/moonys/ui/border-beam";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
+
+type LeaderboardRoleBadge = {
+  tier: MoonysRole;
+  label: string;
+  tone: RoleBadgeTone;
+} | null;
 
 type LeaderboardPayload = {
   guildId: string;
@@ -29,6 +36,7 @@ type LeaderboardPayload = {
     userId: string;
     displayName: string;
     avatarUrl: string;
+    roleBadge?: LeaderboardRoleBadge;
     wallet: number;
     bank: number;
     infiniteBalance: boolean;
@@ -41,6 +49,7 @@ type LeaderboardPayload = {
     userId: string;
     displayName: string;
     avatarUrl: string;
+    roleBadge?: LeaderboardRoleBadge;
     level: number;
     xp: number;
     infiniteExp?: boolean;
@@ -65,6 +74,7 @@ type LeaderboardPayload = {
     userId: string;
     displayName: string;
     avatarUrl: string;
+    roleBadge?: LeaderboardRoleBadge;
     snowflakes: number;
     snowflakesDonated: number;
     snowballsHit: number;
@@ -75,6 +85,7 @@ type LeaderboardPayload = {
     userId: string;
     displayName: string;
     avatarUrl: string;
+    roleBadge?: LeaderboardRoleBadge;
     unoWins: number;
     unoGames: number;
     unoPoints: number;
@@ -87,6 +98,7 @@ type LeaderboardPayload = {
     userId: string;
     displayName: string;
     avatarUrl: string;
+    roleBadge?: LeaderboardRoleBadge;
     chessElo: number;
     chessWins: number;
     chessLosses: number;
@@ -98,6 +110,7 @@ type LeaderboardPayload = {
     userId: string;
     displayName: string;
     avatarUrl: string;
+    roleBadge?: LeaderboardRoleBadge;
     totalStrategyWins: number;
     caroWins: number;
     caroGames: number;
@@ -109,6 +122,7 @@ type LeaderboardPayload = {
     userId: string;
     displayName: string;
     avatarUrl: string;
+    roleBadge?: LeaderboardRoleBadge;
     bestScore: number;
     bestTile: number;
     games2048: number;
@@ -136,6 +150,7 @@ type NormalizedEntry = {
   metricNode: React.ReactNode;
   isRoyalGold?: boolean;
   vipBadge?: string;
+  roleBadge?: LeaderboardRoleBadge;
 };
 
 export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayload }) {
@@ -178,6 +193,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
           avatarUrl: e.avatarUrl,
           subtitle: `Cấp ${e.infiniteExp ? "Vô hạn" : e.level} · Ngân hàng ${e.bank.toLocaleString("vi-VN")} MC`,
           isRoyalGold: e.infiniteBalance,
+          roleBadge: e.roleBadge,
           metricNode: e.infiniteBalance ? (
             <span className="mapp-mono mapp-text-gold inline-flex items-center gap-1">
               <InfinityIcon size={15} strokeWidth={1.5} aria-hidden="true" />
@@ -196,6 +212,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
             avatarUrl: e.avatarUrl,
             subtitle: `${e.totalMessages.toLocaleString("vi-VN")} tin nhắn · ${e.voiceMinutes.toLocaleString("vi-VN")} phút thoại`,
             isRoyalGold: Boolean(e.infiniteExp),
+            roleBadge: e.roleBadge,
             metricNode: e.infiniteExp ? (
               <span className="mapp-mono mapp-text-gold inline-flex items-center gap-1">
                 <span>Cấp</span>
@@ -241,6 +258,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                 title: e.displayName,
                 href: `/moonys/u/${e.userId}`,
                 avatarUrl: e.avatarUrl,
+                roleBadge: e.roleBadge,
                 subtitle: `${e.unoGames.toLocaleString("vi-VN")} ván · Thắng ${e.winRatePercent}% · ${e.unoPoints.toLocaleString("vi-VN")} điểm · Bắt UNO ${e.unoCatches} · Thách +4 ${e.unoChallengesWon}`,
                 metricNode: (
                   <span style={{ color: "#EDEDEF", display: "inline-flex", alignItems: "center", gap: 5 }}>
@@ -256,6 +274,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                   title: e.displayName,
                   href: `/moonys/u/${e.userId}`,
                   avatarUrl: e.avatarUrl,
+                  roleBadge: e.roleBadge,
                   subtitle: `${e.chessGames} ván · ${e.chessWins} thắng / ${e.chessLosses} thua / ${e.chessDraws} hòa`,
                   metricNode: (
                     <span className="mapp-mono" style={{ color: "#EDEDEF" }}>
@@ -270,6 +289,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                     title: e.displayName,
                     href: `/moonys/u/${e.userId}`,
                     avatarUrl: e.avatarUrl,
+                    roleBadge: e.roleBadge,
                     subtitle: `Caro ${e.caroWins}/${e.caroGames} · Nối 4 ${e.connect4Wins}/${e.connect4Games}`,
                     metricNode: (
                       <span style={{ color: "#EDEDEF", display: "inline-flex", alignItems: "center", gap: 5 }}>
@@ -285,6 +305,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                       title: e.displayName,
                       href: `/moonys/u/${e.userId}`,
                       avatarUrl: e.avatarUrl,
+                      roleBadge: e.roleBadge,
                       subtitle: `Ô cao nhất: ${e.bestTile} · ${e.games2048} lượt chơi`,
                       vipBadge: e.bestTile >= 2048 ? `Ô ${e.bestTile}` : undefined,
                       metricNode: (
@@ -299,6 +320,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                       title: e.displayName,
                       href: `/moonys/u/${e.userId}`,
                       avatarUrl: e.avatarUrl,
+                      roleBadge: e.roleBadge,
                       subtitle: `Đã góp ${e.snowflakesDonated.toLocaleString("vi-VN")} bông tuyết · Ném trúng ${e.snowballsHit.toLocaleString("vi-VN")}`,
                       vipBadge: e.vipFrostFrame ? "Khung Tuyết VIP" : undefined,
                       metricNode: (
@@ -460,6 +482,14 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                     >
                       {entry.title}
                     </strong>
+                    {entry.roleBadge ? (
+                      <div style={{ marginTop: 5, display: "flex", justifyContent: "center" }}>
+                        <span className="mapp-role-pill" data-tone={entry.roleBadge.tone}>
+                          <RoleTierIcon tier={entry.roleBadge.tier} size={11} />
+                          <span>{stripEmoji(entry.roleBadge.label)}</span>
+                        </span>
+                      </div>
+                    ) : null}
                     {entry.vipBadge ? (
                       <span className="badge badge-neutral" style={{ marginTop: 4 }}>
                         {entry.vipBadge}
@@ -547,23 +577,35 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                           ) : null}
                         </div>
                         <div style={{ minWidth: 0 }}>
-                          <strong
+                          <div
                             style={{
-                              display: "block",
-                              fontSize: 14,
-                              color: entry.isRoyalGold ? "#E2C375" : "#EDEDEF",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
+                              display: "flex",
+                              alignItems: "center",
+                              flexWrap: "wrap",
+                              gap: 7,
                             }}
                           >
-                            {entry.title}
-                            {entry.vipBadge ? (
-                              <span className="badge badge-neutral" style={{ marginInlineStart: 8 }}>
-                                {entry.vipBadge}
+                            <strong
+                              style={{
+                                fontSize: 14,
+                                color: entry.isRoyalGold ? "#E2C375" : "#EDEDEF",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {entry.title}
+                            </strong>
+                            {entry.roleBadge ? (
+                              <span className="mapp-role-pill" data-tone={entry.roleBadge.tone}>
+                                <RoleTierIcon tier={entry.roleBadge.tier} size={11} />
+                                <span>{stripEmoji(entry.roleBadge.label)}</span>
                               </span>
                             ) : null}
-                          </strong>
+                            {entry.vipBadge ? (
+                              <span className="badge badge-neutral">{entry.vipBadge}</span>
+                            ) : null}
+                          </div>
                           <span style={{ fontSize: 11.5, color: "#8A8F98" }}>
                             {entry.subtitle}
                           </span>

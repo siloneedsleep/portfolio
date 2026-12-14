@@ -29,6 +29,7 @@ export function PublicProfileShowcase({ profile }: { profile: LiveUserProfile })
   const prefersReduced = useReducedMotion();
   const isOwnerBot = profile.role === "OWNER_BOT";
   const isGold = profile.roleBadge.tone === "gold";
+  const isCyan = profile.roleBadge.tone === "cyan";
 
   return (
     <main style={{ maxWidth: 860, marginInline: "auto", padding: "36px 18px 88px" }}>
@@ -108,7 +109,11 @@ export function PublicProfileShowcase({ profile }: { profile: LiveUserProfile })
                 marginTop: -40,
               }}
             >
-              <span className="mapp-avatar-ring" data-gold={isGold ? "true" : "false"}>
+              <span
+                className="mapp-avatar-ring"
+                data-gold={isGold ? "true" : "false"}
+                data-cyan={isCyan ? "true" : "false"}
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={profile.avatarUrl} alt="" width={84} height={84} />
               </span>

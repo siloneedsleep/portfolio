@@ -14,16 +14,24 @@ import {
   type StoredRecordDoc,
 } from "./moonys-db.ts";
 
+export const TESTER_ROLE_ID = "1580944503143923865";
+export const OFFICIAL_MOONYS_GUILD_ID = "1516046884609720350";
+
 export type RbacTier =
   | "OWNER_BOT"
   | "OWNER_SERVER"
   | "BOT_ADMIN"
   | "EVENT_MANAGER"
+  | "TESTER"
   | "MEMBER";
 
 export type RbacPermissions = {
   tier: RbacTier;
+  roleLabel: string;
   isOwner: boolean;
+  isTester: boolean;
+  hasTesterRole: boolean;
+  canAccessBetaFeatures: boolean;
   canAccessAdminArea: boolean;
   canManageGiftcodes: boolean;
   canManageBotAdminTools: boolean;
@@ -33,6 +41,37 @@ export type RbacPermissions = {
   canManageRbac: boolean;
 };
 
+export function hasDiscordRoleId(
+  roleIds: Iterable<unknown> | null | undefined,
+  targetRoleId: string = TESTER_ROLE_ID,
+): boolean {
+  if (!roleIds) return false;
+  const normalizedTarget = targetRoleId.trim();
+  for (const raw of roleIds) {
+    if (longToString(raw) === normalizedTarget) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function tierRoleLabel(tier: RbacTier): string {
+  switch (tier) {
+    case "OWNER_BOT":
+      return "Owner BOT";
+    case "OWNER_SERVER":
+      return "Owner Server";
+    case "BOT_ADMIN":
+      return "Admin";
+    case "EVENT_MANAGER":
+      return "Quản Lý Sự Kiện";
+    case "TESTER":
+      return "Tester";
+    default:
+      return "Thành Viên";
+  }
+}
+
 export class RbacForbiddenError extends Error {
   readonly status = 403;
   constructor(message = "Bạn không có quyền thực hiện thao tác quản trị này.") {
@@ -41,14 +80,24 @@ export class RbacForbiddenError extends Error {
   }
 }
 
-export function buildRbacPermissions(tier: RbacTier): RbacPermissions {
+export function buildRbacPermissions(
+  tier: RbacTier,
+  options?: { hasTesterRole?: boolean },
+): RbacPermissions {
   const isOwner = tier === "OWNER_BOT" || tier === "OWNER_SERVER";
   const isBotAdmin = tier === "BOT_ADMIN";
   const isEventManager = tier === "EVENT_MANAGER";
+  const isTester = tier === "TESTER";
+  const hasTesterRole = Boolean(options?.hasTesterRole || isTester);
 
   return {
     tier,
+    roleLabel: tierRoleLabel(tier),
     isOwner,
+    isTester,
+    hasTesterRole,
+    canAccessBetaFeatures:
+      isOwner || isBotAdmin || isEventManager || isTester || hasTesterRole,
     canAccessAdminArea: isOwner || isBotAdmin || isEventManager,
     canManageGiftcodes: isOwner || isBotAdmin || isEventManager,
     canManageBotAdminTools: isOwner || isBotAdmin,
@@ -65,6 +114,7 @@ export function normalizeRbacTier(raw: string | null | undefined): RbacTier {
   if (raw === " owner" || raw === "owner") return "OWNER_BOT";
   if (raw === "BOT_ADMIN" || raw === "staff") return "BOT_ADMIN";
   if (raw === "EVENT_MANAGER") return "EVENT_MANAGER";
+  if (raw === "TESTER") return "TESTER";
   return "MEMBER";
 }
 
@@ -137,6 +187,9 @@ export async function resolveLiveRbac(params: {
     if (params.legacyRole === "EVENT_MANAGER") {
       return buildRbacPermissions("EVENT_MANAGER");
     }
+    if (params.legacyRole === "TESTER") {
+      return buildRbacPermissions("TESTER");
+    }
     return buildRbacPermissions("MEMBER");
   }
 
@@ -152,7 +205,11 @@ export async function resolveLiveRbac(params: {
 
   // Check OAuth guild ownership if passed during login
   const ownsViaOAuth = (params.guilds ?? []).some(
-    (g) => (g.id === configuredGuild || g.id === guildId) && g.owner === true,
+    (g) =>
+      (g.id === configuredGuild ||
+        g.id === guildId ||
+        g.id === OFFICIAL_MOONYS_GUILD_ID) &&
+      g.owner === true,
   );
   if (ownsViaOAuth) {
     return buildRbacPermissions("OWNER_SERVER");
@@ -169,18 +226,19 @@ export async function resolveLiveRbac(params: {
   ]);
 
   const member = hydratedMap.get(discordId);
+  const memberRoles = new Set((member?.roleIds ?? []).map(longToString));
+  const hasTesterRole = hasDiscordRoleId(memberRoles, TESTER_ROLE_ID);
 
   // Tier 1b: Guild Owner from live Discord member sync or explicit dashboard_users record
   if (member?.isGuildOwner || dashUser?.role === "OWNER_SERVER") {
-    return buildRbacPermissions("OWNER_SERVER");
+    return buildRbacPermissions("OWNER_SERVER", { hasTesterRole });
   }
 
   // If current session was minted right after OAuth verified OWNER_SERVER
   if (params.legacyRole === "OWNER_SERVER") {
-    return buildRbacPermissions("OWNER_SERVER");
+    return buildRbacPermissions("OWNER_SERVER", { hasTesterRole });
   }
 
-  const memberRoles = new Set(member?.roleIds ?? []);
   const hasStaffRole = Array.from(snapshot.staffRoleIds).some((rid) => memberRoles.has(rid));
 
   // Tier 2: Bot Admin
@@ -190,7 +248,7 @@ export async function resolveLiveRbac(params: {
     (dashUser &&
       ["owner", "staff", "BOT_ADMIN", "OWNER_BOT"].includes(String(dashUser.role || "")))
   ) {
-    return buildRbacPermissions("BOT_ADMIN");
+    return buildRbacPermissions("BOT_ADMIN", { hasTesterRole });
   }
 
   // Tier 3: Event Manager (direct user whitelist OR role intersection)
@@ -198,11 +256,16 @@ export async function resolveLiveRbac(params: {
     memberRoles.has(rid),
   );
   if (snapshot.eventManagerUserIds.has(discordId) || hasEventManagerRole) {
-    return buildRbacPermissions("EVENT_MANAGER");
+    return buildRbacPermissions("EVENT_MANAGER", { hasTesterRole });
   }
 
-  // Tier 4: Standard Member
-  return buildRbacPermissions("MEMBER");
+  // Tier 4: Tester (Discord Role ID 1580944503143923865)
+  if (hasTesterRole || dashUser?.role === "TESTER") {
+    return buildRbacPermissions("TESTER", { hasTesterRole: true });
+  }
+
+  // Tier 5: Standard Member
+  return buildRbacPermissions("MEMBER", { hasTesterRole: false });
 }
 
 export function assertCanAccessAdminArea(perms: RbacPermissions): void {

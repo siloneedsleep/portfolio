@@ -82,10 +82,14 @@ export function FloatingTooltip({
               {open ? (
                 <motion.div
                   role="tooltip"
-                  initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -6, scale: 0.96 }}
+                  initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -8, scale: 0.94 }}
                   animate={{ opacity: 1, x: 0, scale: 1 }}
-                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -4, scale: 0.97 }}
-                  transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
+                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -5, scale: 0.96 }}
+                  transition={
+                    prefersReduced
+                      ? { duration: 0.1 }
+                      : { type: "spring", stiffness: 520, damping: 34, mass: 0.7 }
+                  }
                   style={{
                     position: "fixed",
                     top: coords.top,
@@ -93,14 +97,14 @@ export function FloatingTooltip({
                     transform: "translateY(-50%)",
                     zIndex: 140,
                     pointerEvents: "none",
-                    padding: "7px 11px",
-                    borderRadius: 11,
-                    background: "rgba(24, 20, 32, 0.82)",
-                    backdropFilter: "blur(14px)",
-                    WebkitBackdropFilter: "blur(14px)",
-                    border: "1px solid rgba(255, 255, 255, 0.16)",
+                    padding: "7px 12px",
+                    borderRadius: 12,
+                    background: "rgba(24, 20, 34, 0.85)",
+                    backdropFilter: "blur(16px)",
+                    WebkitBackdropFilter: "blur(16px)",
+                    border: "1px solid rgba(255, 255, 255, 0.18)",
                     boxShadow:
-                      "inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 14px 32px rgba(0, 0, 0, 0.55)",
+                      "inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 14px 32px rgba(0, 0, 0, 0.58)",
                     whiteSpace: "nowrap",
                   }}
                 >

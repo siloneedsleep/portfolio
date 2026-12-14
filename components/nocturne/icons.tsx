@@ -6,6 +6,7 @@ import {
   CircleDot,
   Crown,
   Flame,
+  FlaskConical,
   Gamepad2,
   Gem,
   Grid3x3,
@@ -55,6 +56,11 @@ export function RoleTierIcon({
   if (norm === "EVENT_MANAGER") {
     return (
       <CalendarClock size={size} strokeWidth={1.5} className={className} aria-hidden="true" />
+    );
+  }
+  if (norm === "TESTER") {
+    return (
+      <FlaskConical size={size} strokeWidth={1.5} className={className} aria-hidden="true" />
     );
   }
   return <Moon size={size} strokeWidth={1.5} className={className} aria-hidden="true" />;
