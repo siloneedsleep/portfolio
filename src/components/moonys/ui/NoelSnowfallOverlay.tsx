@@ -5,9 +5,9 @@ import Snowfall from "react-snowfall";
 import { useNoelTheme } from "./NoelThemeProvider";
 
 /**
- * NoelSnowfallOverlay — Fixed full-viewport pointer-events-none snowfall layer (z-30)
- * using react-snowfall, tuned for 60fps Glassy Winter aesthetics on Desktop (55 flakes)
- * and Mobile / Discord Activity viewports (26 flakes).
+ * NoelSnowfallOverlay — Fixed full-viewport pointer-events-none snowfall layer (z-[1])
+ * strictly behind main /moonys content (z-10), tuned for 60fps Glassy Winter aesthetics
+ * on Desktop (55 flakes) and Mobile / Discord Activity viewports (26 flakes).
  */
 export function NoelSnowfallOverlay() {
   const { noelEnabled, hydrated } = useNoelTheme();
@@ -29,11 +29,11 @@ export function NoelSnowfallOverlay() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-30"
+      className="pointer-events-none fixed inset-0 z-[1]"
       style={{
         position: "fixed",
         inset: 0,
-        zIndex: 30,
+        zIndex: 1,
         pointerEvents: "none",
       }}
     >

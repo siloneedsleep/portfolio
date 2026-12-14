@@ -7,17 +7,21 @@ import {
   Bell,
   Briefcase,
   CalendarCheck2,
+  Check,
   CheckCircle2,
-  Clock,
   Coins,
+  Copy,
   Crown,
   ExternalLink,
   Flame,
   Gamepad2,
   Gift,
+  Grid3x3,
+  Hash,
   Heart,
   Infinity as InfinityIcon,
   Landmark,
+  Layers,
   Lock,
   MessageSquare,
   Moon,
@@ -261,6 +265,17 @@ export function HomeHub({
   const [notifOpen, setNotifOpen] = useState(false);
   const [hoveredAreaIdx, setHoveredAreaIdx] = useState<number | null>(null);
   const [avatarErr, setAvatarErr] = useState(false);
+  const [copiedUserId, setCopiedUserId] = useState(false);
+
+  const handleCopyUserId = async () => {
+    try {
+      await navigator.clipboard.writeText(profile.userId);
+      setCopiedUserId(true);
+      window.setTimeout(() => setCopiedUserId(false), 1800);
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  };
 
   useEffect(() => {
     setProfile(initialProfile);
@@ -801,15 +816,32 @@ export function HomeHub({
           >
             {greetingText}, {resolvedDisplayName}
           </h1>
-          <p
+          <div
             style={{
-              margin: "4px 0 0",
+              marginTop: 6,
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 8,
               fontSize: 12.5,
-              color: "rgba(203, 213, 225, 0.72)",
+              color: "rgba(233, 213, 255, 0.78)",
             }}
           >
-            @{profile.username} · Đồng bộ thời gian thực cùng máy chủ Discord Moonys
-          </p>
+            <span>@{profile.username}</span>
+            <button
+              type="button"
+              onClick={handleCopyUserId}
+              title="Bấm để sao chép Discord ID"
+              className="mapp-mono inline-flex items-center gap-1.5 rounded-full border border-purple-300/25 bg-purple-500/15 px-2.5 py-0.5 text-[11px] text-purple-100 transition hover:bg-purple-500/25"
+            >
+              {copiedUserId ? (
+                <Check size={11} strokeWidth={1.8} className="text-emerald-300" aria-hidden="true" />
+              ) : (
+                <Copy size={11} strokeWidth={1.6} aria-hidden="true" />
+              )}
+              <span>{copiedUserId ? "Đã chép ID" : `ID: ${profile.userId}`}</span>
+            </button>
+          </div>
         </div>
 
         {/* Interactive Search, Notification Status & User Profile Pills */}
@@ -1131,6 +1163,7 @@ export function HomeHub({
           >
             {/* ==================== TAB 1: TỔNG QUAN ==================== */}
             {activeTab === "overview" ? (
+              <>
               <div className="mapp-v2-overview-grid">
                 {/* Left Column: Wallet Hero Card & Quick Earn Actions */}
                 <motion.section
@@ -1225,6 +1258,45 @@ export function HomeHub({
                             <span>Đồng bộ trực tiếp với /bal</span>
                           </span>
                         )}
+                      </div>
+
+                      {/* Glowing Purple Cấp & EXP Progress Bar (Synced with Public Profile) */}
+                      <div
+                        style={{
+                          marginTop: 14,
+                          padding: "10px 12px",
+                          borderRadius: 13,
+                          background: "rgba(18, 8, 36, 0.56)",
+                          border: "1px solid rgba(216, 180, 254, 0.18)",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: 8,
+                            fontSize: 12,
+                          }}
+                        >
+                          <strong style={{ color: "#FFFFFF", display: "inline-flex", alignItems: "center", gap: 5 }}>
+                            <Sparkles size={13} strokeWidth={1.6} style={{ color: "#C084FC" }} aria-hidden="true" />
+                            <span>{profile.infiniteExp ? "Cấp ∞" : `Cấp ${profile.level}`}</span>
+                          </strong>
+                          <span className="mapp-mono" style={{ fontSize: 11, color: "rgba(233, 213, 255, 0.8)" }}>
+                            {profile.infiniteExp
+                              ? "EXP Vô hạn (100%)"
+                              : `${profile.xp.toLocaleString("vi-VN")} / ${profile.xpRequired.toLocaleString("vi-VN")} EXP (${profile.xpProgressPercent}%)`}
+                          </span>
+                        </div>
+                        <div className="mapp-xp-track" style={{ marginTop: 7 }}>
+                          <motion.div
+                            className="mapp-xp-fill"
+                            initial={prefersReduced ? false : { width: 0 }}
+                            animate={{ width: `${profile.infiniteExp ? 100 : profile.xpProgressPercent}%` }}
+                            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                          />
+                        </div>
                       </div>
                     </div>
 
@@ -1405,12 +1477,11 @@ export function HomeHub({
                   />
 
                   <StatCard
-                    title="Chiến Thắng Mini App"
-                    value={totalGameWins}
-                    suffix="trận"
-                    change={`Elo ${profile.gameHub?.chessElo ?? 1200}`}
-                    subtext={`UNO ${profile.uno?.wins ?? 0} · Kỷ lục 2048 ${(profile.gameHub?.best2048 ?? 0).toLocaleString("vi-VN")}`}
-                    icon={Trophy}
+                    title="Bông tuyết Mùa Đông"
+                    value={profile.winter.snowflakes}
+                    change={`Đã góp ${profile.winter.snowflakesDonated.toLocaleString("vi-VN")}`}
+                    subtext={`Ném trúng ${profile.winter.snowballsHit.toLocaleString("vi-VN")} lần`}
+                    icon={Snowflake}
                     gradient="glass"
                     hydrated={isHydrated}
                     replayKey={replayKey}
@@ -1636,6 +1707,83 @@ export function HomeHub({
                   </div>
                 </motion.section>
               </div>
+
+              {/* Matching 4-Card Thành tích bàn chơi Bento Strip (Synced with /moonys/u/[userId]) */}
+              <motion.section
+                variants={prefersReduced ? undefined : DASHBOARD_CARD_DEBLUR_VARIANTS}
+                className="mt-4 grid gap-3"
+                aria-label="Thành tích bàn chơi"
+              >
+                <div className="flex items-center justify-between px-1">
+                  <h2 className="m-0 inline-flex items-center gap-2 text-sm font-semibold text-white">
+                    <Gamepad2 size={15} strokeWidth={1.6} className="text-purple-300" aria-hidden="true" />
+                    <span>Thành tích bàn chơi</span>
+                  </h2>
+                  <Link
+                    href="/moonys/games"
+                    className="text-xs font-medium text-purple-200/80 transition hover:text-white"
+                  >
+                    Danh sách phòng chơi →
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+                  <StatCard
+                    title="Elo Cờ Vua"
+                    value={profile.gameHub?.chessElo ?? 1200}
+                    change={
+                      (profile.gameHub?.chessGames ?? 0) > 0
+                        ? `${profile.gameHub.chessWins}T / ${profile.gameHub.chessLosses}B / ${profile.gameHub.chessDraws}H`
+                        : "Chưa xếp hạng"
+                    }
+                    icon={Crown}
+                    gradient="violet"
+                    hydrated={isHydrated}
+                    replayKey={replayKey}
+                  />
+
+                  <StatCard
+                    title="UNO"
+                    value={profile.uno?.wins ?? 0}
+                    suffix="thắng"
+                    change={
+                      (profile.uno?.games ?? 0) > 0
+                        ? `Tỉ lệ ${profile.uno.winRatePercent}%`
+                        : "Chưa có ván"
+                    }
+                    icon={Layers}
+                    gradient="glass"
+                    hydrated={isHydrated}
+                    replayKey={replayKey}
+                  />
+
+                  <StatCard
+                    title="Caro / Nối 4"
+                    value={(profile.gameHub?.caroWins ?? 0) + (profile.gameHub?.connect4Wins ?? 0)}
+                    suffix="thắng"
+                    change={`Caro ${profile.gameHub?.caroWins ?? 0} · Nối 4 ${profile.gameHub?.connect4Wins ?? 0}`}
+                    icon={Grid3x3}
+                    gradient="glass"
+                    hydrated={isHydrated}
+                    replayKey={replayKey}
+                  />
+
+                  <StatCard
+                    title="2048"
+                    value={profile.gameHub?.best2048 ?? 0}
+                    change={
+                      profile.gameHub && profile.gameHub.best2048Tile > 0
+                        ? `Ô cao nhất ${profile.gameHub.best2048Tile}`
+                        : "Chưa có kỷ lục"
+                    }
+                    icon={Hash}
+                    gradient="glass"
+                    hydrated={isHydrated}
+                    replayKey={replayKey}
+                  />
+                </div>
+              </motion.section>
+              </>
             ) : null}
 
             {/* ==================== TAB 2: MỤC TIÊU & TIẾN ĐỘ ==================== */}

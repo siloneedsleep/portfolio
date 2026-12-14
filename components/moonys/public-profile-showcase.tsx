@@ -1,10 +1,12 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
   Award,
+  Check,
   Coins,
+  Copy,
   Crown,
   Flame,
   Gamepad2,
@@ -18,31 +20,119 @@ import {
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
+import React, { useEffect, useState } from "react";
 import { RingTierIcon, RoleTierIcon, stripEmoji } from "@/components/nocturne";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
-import { AnimatedNumber } from "@/src/components/moonys/ui/animated-number";
-import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
-import { Tilt3DCard } from "@/src/components/moonys/ui/tilt-3d-card";
+import { SkeletonShimmer } from "@/src/components/moonys/ui/SkeletonShimmer";
+import { StatCard } from "@/src/components/moonys/ui/StatCard";
+import { useCountUp } from "@/src/components/moonys/ui/useCountUp";
 import { CopyProfileButton } from "./copy-profile-button";
+
+const PROFILE_STAGGER = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.055,
+      delayChildren: 0.015,
+    },
+  },
+};
+
+const PROFILE_CARD_DEBLUR = {
+  hidden: { opacity: 0, y: 6, filter: "blur(8px)" },
+  visible: {
+    opacity: 1,
+    y: 0,
+    filter: "blur(0px)",
+    transition: { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
+  },
+};
+
+function ProfileSkeleton() {
+  return (
+    <div className="grid gap-5" aria-busy="true" aria-label="Đang tải hồ sơ...">
+      <div className="mapp-v2-glass-panel p-6 grid gap-5">
+        <div className="flex items-center gap-4">
+          <SkeletonShimmer width={76} height={76} radius={999} />
+          <div className="grid gap-2.5 flex-1">
+            <SkeletonShimmer width="45%" height={26} radius={10} />
+            <SkeletonShimmer width="36%" height={16} radius={8} />
+          </div>
+        </div>
+        <SkeletonShimmer width="100%" height={68} radius={14} />
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="mapp-v2-glass-panel p-5 grid gap-3">
+            <SkeletonShimmer width="55%" height={14} radius={7} />
+            <SkeletonShimmer width="72%" height={28} radius={10} />
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="mapp-v2-glass-panel p-4 grid gap-3">
+            <SkeletonShimmer width="58%" height={13} radius={7} />
+            <SkeletonShimmer width="65%" height={24} radius={9} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function PublicProfileShowcase({ profile }: { profile: LiveUserProfile }) {
   const prefersReduced = useReducedMotion();
+  const [hydrated, setHydrated] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setHydrated(true);
+    }, prefersReduced ? 120 : 360);
+    return () => window.clearTimeout(timer);
+  }, [prefersReduced]);
+
+  const handleCopyDiscordId = async () => {
+    try {
+      await navigator.clipboard.writeText(profile.userId);
+      setCopiedId(true);
+      window.setTimeout(() => setCopiedId(false), 1800);
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  };
+
   const isOwnerBot = profile.role === "OWNER_BOT";
   const isGold = profile.roleBadge.tone === "gold";
   const isCyan = profile.roleBadge.tone === "cyan";
 
+  const xpCountUp = useCountUp(profile.xp, {
+    durationMs: 850,
+    enabled: hydrated && !profile.infiniteExp,
+  });
+  const daysTogetherCount = useCountUp(profile.marriage?.daysTogether ?? 0, {
+    durationMs: 850,
+    enabled: hydrated && Boolean(profile.marriage),
+  });
+  const coupleBankCount = useCountUp(profile.marriage?.coupleBank ?? 0, {
+    durationMs: 850,
+    enabled: hydrated && Boolean(profile.marriage),
+  });
+  const lovePointsCount = useCountUp(profile.marriage?.lovePoints ?? 0, {
+    durationMs: 850,
+    enabled: hydrated && Boolean(profile.marriage),
+  });
+
+  const chessGames = profile.gameHub?.chessGames ?? 0;
+  const unoGames = profile.uno?.games ?? 0;
+  const strategyWins =
+    (profile.gameHub?.caroWins ?? 0) + (profile.gameHub?.connect4Wins ?? 0);
+
   return (
-    <main style={{ maxWidth: 860, marginInline: "auto", padding: "36px 18px 88px" }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          marginBottom: 22,
-          flexWrap: "wrap",
-        }}
-      >
+    <main className="relative z-10 mx-auto max-w-[960px] overflow-x-hidden px-4 pb-24 pt-9 sm:px-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Link href="/moonys" className="mapp-btn mapp-btn-ghost">
           <ArrowLeft size={15} strokeWidth={1.5} aria-hidden="true" />
           <span>Về sảnh Moonys</span>
@@ -50,420 +140,378 @@ export function PublicProfileShowcase({ profile }: { profile: LiveUserProfile })
         <CopyProfileButton userId={profile.userId} label="Chép link hồ sơ" />
       </div>
 
-      <Tilt3DCard maxTilt={2} style={{ marginBottom: 20 }}>
-        <SpotlightGlassCard
-          beam
-          variant={isOwnerBot ? "gold" : "flagship"}
-          style={{ padding: 0 }}
-        >
-          <div
-            style={{
-              height: 118,
-              padding: "18px 26px",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-start",
-              background: isOwnerBot
-                ? "radial-gradient(ellipse at 85% 0%, rgba(226, 195, 117, 0.14), transparent 62%), #0E1017"
-                : "radial-gradient(ellipse at 20% 0%, rgba(184, 169, 255, 0.12), transparent 60%), #0E1017",
-              borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
-            }}
+      <AnimatePresence mode="wait">
+        {!hydrated ? (
+          <motion.div
+            key="profile-skeleton"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
           >
-            <span className="mapp-sync-pill" style={{ paddingLeft: 6 }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/moonys/moonys-avatar.jpg"
-                alt=""
-                width={18}
-                height={18}
-                style={{
-                  borderRadius: "50%",
-                  border: "1px solid rgba(255, 255, 255, 0.18)",
-                }}
-              />
-              <span>Hồ sơ Moonys</span>
-            </span>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {profile.winter.vipFrostFrame ? (
-                <span className="badge badge-aurora">
-                  <Snowflake size={11} strokeWidth={1.5} aria-hidden="true" />
-                  <span>Khung Tuyết VIP</span>
-                </span>
-              ) : null}
-              {profile.winter.boughtEventRole ? (
-                <span className="badge badge-good">
-                  <Award size={11} strokeWidth={1.5} aria-hidden="true" />
-                  <span>Huy hiệu Mùa Đông</span>
-                </span>
-              ) : null}
-            </div>
-          </div>
-
-          <div style={{ padding: "0 26px 26px" }}>
-            <div
+            <ProfileSkeleton />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="profile-ready"
+            variants={prefersReduced ? undefined : PROFILE_STAGGER}
+            initial={prefersReduced ? { opacity: 0 } : "hidden"}
+            animate={prefersReduced ? { opacity: 1 } : "visible"}
+            className="grid gap-5"
+          >
+            {/* 1. Hero Profile Glassy V2 Card */}
+            <motion.section
+              variants={prefersReduced ? undefined : PROFILE_CARD_DEBLUR}
+              className="mapp-v2-glass-panel overflow-hidden"
               style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "flex-end",
-                gap: 18,
-                marginTop: -40,
-              }}
-            >
-              <span
-                className="mapp-avatar-ring"
-                data-gold={isGold ? "true" : "false"}
-                data-cyan={isCyan ? "true" : "false"}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={profile.avatarUrl} alt="" width={84} height={84} />
-              </span>
-
-              <div style={{ minWidth: 0, flex: 1, paddingBottom: 4 }}>
-                <div
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    alignItems: "center",
-                    gap: 10,
-                  }}
-                >
-                  <h1 style={{ fontSize: 25, margin: 0 }}>{profile.displayName}</h1>
-                  <span className="mapp-role-pill" data-tone={profile.roleBadge.tone}>
-                    <RoleTierIcon tier={profile.roleBadge.tier} size={12} />
-                    <span>{stripEmoji(profile.roleBadge.label)}</span>
-                  </span>
-                </div>
-                <p className="muted" style={{ margin: "4px 0 0", fontSize: 12 }}>
-                  @{profile.username} · Discord ID <code>{profile.userId}</code>
-                </p>
-              </div>
-            </div>
-
-            <div
-              style={{
-                marginTop: 22,
-                padding: "14px 16px",
-                borderRadius: 12,
-                background: "#0C0E14",
-                border: "1px solid rgba(255, 255, 255, 0.07)",
+                borderColor: isOwnerBot
+                  ? "rgba(253, 230, 138, 0.36)"
+                  : isCyan
+                    ? "rgba(34, 211, 238, 0.36)"
+                    : undefined,
               }}
             >
               <div
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-6 py-4"
                 style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  fontSize: 13,
-                  gap: 8,
-                  flexWrap: "wrap",
+                  background: isOwnerBot
+                    ? "radial-gradient(ellipse at 85% 0%, rgba(226, 195, 117, 0.18), transparent 62%), rgba(24, 12, 46, 0.5)"
+                    : "radial-gradient(ellipse at 20% 0%, rgba(168, 85, 247, 0.24), transparent 60%), rgba(24, 12, 46, 0.5)",
                 }}
               >
-                <strong
-                  style={{
-                    color: "#EDEDEF",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
-                >
-                  <Sparkles
-                    size={14}
-                    strokeWidth={1.5}
-                    aria-hidden="true"
-                    style={{ color: profile.infiniteExp ? "#E2C375" : "#B8A9FF" }}
+                <span className="mapp-sync-pill" style={{ paddingLeft: 6 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/moonys/moonys-avatar.jpg"
+                    alt=""
+                    width={18}
+                    height={18}
+                    className="rounded-full border border-white/20"
                   />
-                  <span>
-                    Cấp{" "}
-                    {profile.infiniteExp ? (
-                      <InfinityIcon
-                        size={15}
-                        strokeWidth={1.5}
-                        aria-label="Vô cực"
-                        style={{ display: "inline", verticalAlign: -2, color: "#E2C375" }}
-                      />
-                    ) : (
-                      <AnimatedNumber value={profile.level} />
-                    )}
-                  </span>
-                </strong>
-                <span className="mapp-mono" style={{ color: "#8A8F98", fontSize: 12 }}>
-                  {profile.infiniteExp ? (
-                    <span className="mapp-text-gold">EXP Vô hạn (100%)</span>
-                  ) : (
-                    <>
-                      <AnimatedNumber value={profile.xp} /> /{" "}
-                      {profile.xpRequired.toLocaleString("vi-VN")} EXP ({profile.xpProgressPercent}%)
-                    </>
-                  )}
+                  <span>Hồ sơ Moonys</span>
                 </span>
-              </div>
-              <div className="mapp-xp-track">
-                <motion.div
-                  className="mapp-xp-fill"
-                  initial={prefersReduced ? false : { width: 0 }}
-                  animate={{ width: `${profile.xpProgressPercent}%` }}
-                  transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-                />
-              </div>
-            </div>
 
-            <div className="mapp-grid-3" style={{ marginTop: 16 }}>
-              <div
-                style={{
-                  padding: 15,
-                  borderRadius: 12,
-                  background: "#0C0E14",
-                  border: "1px solid rgba(255, 255, 255, 0.07)",
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: 12,
-                    color: "#8A8F98",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
-                >
-                  <Coins size={14} strokeWidth={1.5} aria-hidden="true" />
-                  Số dư ví
-                </span>
-                <strong
-                  style={{
-                    display: "block",
-                    fontSize: 20,
-                    marginTop: 8,
-                    color: profile.infiniteBalance
-                      ? "#E2C375"
-                      : profile.inDebt
-                        ? "#FDA4AF"
-                        : "#EDEDEF",
-                  }}
-                >
-                  {profile.infiniteBalance ? (
-                    <span className="mapp-mono mapp-text-gold inline-flex items-center gap-1.5">
-                      <InfinityIcon size={18} strokeWidth={1.5} aria-hidden="true" />
+                <div className="flex flex-wrap gap-2">
+                  {profile.winter.vipFrostFrame ? (
+                    <span className="badge badge-aurora">
+                      <Snowflake size={11} strokeWidth={1.5} aria-hidden="true" />
+                      <span>Khung Tuyết VIP</span>
+                    </span>
+                  ) : null}
+                  {profile.winter.boughtEventRole ? (
+                    <span className="badge badge-good">
+                      <Award size={11} strokeWidth={1.5} aria-hidden="true" />
+                      <span>Huy hiệu Mùa Đông</span>
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="p-6">
+                <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+                  <span
+                    className="mapp-avatar-ring"
+                    data-gold={isGold ? "true" : "false"}
+                    data-cyan={isCyan ? "true" : "false"}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={profile.avatarUrl} alt={profile.displayName} width={80} height={80} />
+                  </span>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h1 className="m-0 break-words text-2xl font-bold text-white">
+                        {profile.displayName}
+                      </h1>
+                      <span className="mapp-role-pill" data-tone={profile.roleBadge.tone}>
+                        <RoleTierIcon tier={profile.roleBadge.tier} size={12} />
+                        <span>{stripEmoji(profile.roleBadge.label)}</span>
+                      </span>
+                    </div>
+
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-purple-200/75">
+                      <span>@{profile.username}</span>
+                      <button
+                        type="button"
+                        onClick={handleCopyDiscordId}
+                        title="Bấm để sao chép Discord ID"
+                        className="mapp-mono inline-flex items-center gap-1.5 rounded-full border border-purple-300/25 bg-purple-500/15 px-2.5 py-1 text-[11px] text-purple-100 transition hover:bg-purple-500/25"
+                      >
+                        {copiedId ? (
+                          <Check size={11.5} strokeWidth={1.8} className="text-emerald-300" aria-hidden="true" />
+                        ) : (
+                          <Copy size={11.5} strokeWidth={1.6} aria-hidden="true" />
+                        )}
+                        <span>{copiedId ? "Đã chép ID" : `ID: ${profile.userId}`}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Glowing Purple Cấp & EXP Progress Bar */}
+                <div className="mt-5 rounded-2xl border border-purple-300/20 bg-[#140928]/70 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <strong className="inline-flex items-center gap-2 text-white">
+                      <Sparkles
+                        size={15}
+                        strokeWidth={1.6}
+                        aria-hidden="true"
+                        style={{ color: profile.infiniteExp ? "#FDE68A" : "#C084FC" }}
+                      />
+                      <span>
+                        Cấp{" "}
+                        {profile.infiniteExp ? (
+                          <InfinityIcon
+                            size={15}
+                            strokeWidth={1.6}
+                            aria-label="Vô cực"
+                            className="inline align-[-2px] text-amber-200"
+                          />
+                        ) : (
+                          <span className="mapp-mono">{profile.level}</span>
+                        )}
+                      </span>
+                    </strong>
+                    <span className="mapp-mono text-xs text-purple-200/80">
+                      {profile.infiniteExp ? (
+                        <span className="mapp-text-gold">EXP Vô hạn (100%)</span>
+                      ) : (
+                        <>
+                          {xpCountUp.toLocaleString("vi-VN")} /{" "}
+                          {profile.xpRequired.toLocaleString("vi-VN")} EXP ({profile.xpProgressPercent}%)
+                        </>
+                      )}
+                    </span>
+                  </div>
+                  <div
+                    className="mapp-xp-track"
+                    role="progressbar"
+                    aria-label="Tiến độ cấp độ"
+                    aria-valuenow={profile.infiniteExp ? 100 : profile.xpProgressPercent}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <motion.div
+                      className="mapp-xp-fill"
+                      initial={prefersReduced ? false : { width: 0 }}
+                      animate={{ width: `${profile.infiniteExp ? 100 : profile.xpProgressPercent}%` }}
+                      transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </motion.section>
+
+            {/* 2. Primary 3-Column Bento Stat Row */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <StatCard
+                title="Số dư ví"
+                value={profile.wallet}
+                suffix="MC"
+                displayOverride={
+                  profile.infiniteBalance ? (
+                    <span className="mapp-mono inline-flex items-center gap-1.5 text-amber-200">
+                      <InfinityIcon size={22} strokeWidth={1.7} aria-hidden="true" />
                       <span>Vô hạn</span>
                     </span>
-                  ) : (
-                    <AnimatedNumber value={profile.wallet} suffix=" MC" />
-                  )}
-                </strong>
-              </div>
+                  ) : profile.inDebt ? (
+                    <span className="mapp-mono text-rose-300">
+                      {profile.wallet.toLocaleString("vi-VN")} MC
+                    </span>
+                  ) : undefined
+                }
+                change={
+                  profile.inDebt
+                    ? "Đang âm số dư"
+                    : profile.infiniteBalance
+                      ? "Không giới hạn"
+                      : `Ngân hàng ${profile.bank.toLocaleString("vi-VN")} MC`
+                }
+                icon={Coins}
+                gradient={profile.infiniteBalance ? "gold" : "mint"}
+                hydrated={hydrated}
+              />
 
-              <div
-                style={{
-                  padding: 15,
-                  borderRadius: 12,
-                  background: "#0C0E14",
-                  border: "1px solid rgba(255, 255, 255, 0.07)",
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: 12,
-                    color: "#8A8F98",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
-                >
-                  <Flame size={14} strokeWidth={1.5} aria-hidden="true" />
-                  Chuỗi điểm danh
-                </span>
-                <strong style={{ display: "block", fontSize: 20, marginTop: 8 }}>
-                  <AnimatedNumber value={profile.dailyStreak} suffix=" ngày" />
-                </strong>
-              </div>
+              <StatCard
+                title="Chuỗi điểm danh"
+                value={profile.dailyStreak}
+                suffix="ngày"
+                change={profile.dailyClaimedToday ? "Đã điểm danh hôm nay" : "Đang hoạt động"}
+                subtext="Đặt lại 00:00 (UTC+7)"
+                icon={Flame}
+                gradient="violet"
+                hydrated={hydrated}
+              />
 
-              <div
-                style={{
-                  padding: 15,
-                  borderRadius: 12,
-                  background: "#0C0E14",
-                  border: "1px solid rgba(255, 255, 255, 0.07)",
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: 12,
-                    color: "#8A8F98",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
-                >
-                  <Snowflake size={14} strokeWidth={1.5} aria-hidden="true" />
-                  Bông tuyết Mùa Đông
-                </span>
-                <strong style={{ display: "block", fontSize: 20, marginTop: 8 }}>
-                  <AnimatedNumber value={profile.winter.snowflakes} />
-                </strong>
-              </div>
+              <StatCard
+                title="Bông tuyết Mùa Đông"
+                value={profile.winter.snowflakes}
+                change={`Đã góp ${profile.winter.snowflakesDonated.toLocaleString("vi-VN")}`}
+                subtext={`Ném trúng ${profile.winter.snowballsHit.toLocaleString("vi-VN")} lần`}
+                icon={Snowflake}
+                gradient="glass"
+                hydrated={hydrated}
+              />
             </div>
 
-            <div
-              className="uno-profile-strip"
-              aria-label="Thống kê bàn chơi"
+            {/* 3. Thành tích bàn chơi — 4-Card Bento Grid (grid-cols-2 lg:grid-cols-4) */}
+            <motion.section
+              variants={prefersReduced ? undefined : PROFILE_CARD_DEBLUR}
+              className="grid gap-3"
+              aria-label="Thành tích bàn chơi"
+            >
+              <div className="flex items-center justify-between px-1">
+                <h2 className="m-0 inline-flex items-center gap-2 text-base font-semibold text-white">
+                  <Gamepad2 size={16} strokeWidth={1.6} className="text-purple-300" aria-hidden="true" />
+                  <span>Thành tích bàn chơi</span>
+                </h2>
+                <Link
+                  href="/moonys/games"
+                  className="text-xs font-medium text-purple-200/80 transition hover:text-white"
+                >
+                  Mở Kho Game →
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+                <StatCard
+                  title="Elo Cờ Vua"
+                  value={profile.gameHub?.chessElo ?? 1200}
+                  change={
+                    chessGames > 0
+                      ? `${profile.gameHub.chessWins}T / ${profile.gameHub.chessLosses}B / ${profile.gameHub.chessDraws}H`
+                      : "Chưa xếp hạng"
+                  }
+                  icon={Crown}
+                  gradient="violet"
+                  hydrated={hydrated}
+                />
+
+                <StatCard
+                  title="UNO"
+                  value={profile.uno?.wins ?? 0}
+                  suffix="thắng"
+                  change={
+                    unoGames > 0 ? `Tỉ lệ ${profile.uno.winRatePercent}%` : "Chưa có ván"
+                  }
+                  icon={Layers}
+                  gradient="glass"
+                  hydrated={hydrated}
+                />
+
+                <StatCard
+                  title="Caro / Nối 4"
+                  value={strategyWins}
+                  suffix="thắng"
+                  change={`Caro ${profile.gameHub?.caroWins ?? 0} · Nối 4 ${profile.gameHub?.connect4Wins ?? 0}`}
+                  icon={Grid3x3}
+                  gradient="glass"
+                  hydrated={hydrated}
+                />
+
+                <StatCard
+                  title="2048"
+                  value={profile.gameHub?.best2048 ?? 0}
+                  change={
+                    profile.gameHub && profile.gameHub.best2048Tile > 0
+                      ? `Ô cao nhất ${profile.gameHub.best2048Tile}`
+                      : "Chưa có kỷ lục"
+                  }
+                  icon={Hash}
+                  gradient="glass"
+                  hydrated={hydrated}
+                />
+              </div>
+            </motion.section>
+
+            {/* 4. Marriage Certificate Glassy V2 Card */}
+            <motion.section
+              variants={prefersReduced ? undefined : PROFILE_CARD_DEBLUR}
+              className="mapp-v2-glass-panel p-6"
               style={{
-                background: "#0C0E14",
-                border: "1px solid rgba(255, 255, 255, 0.07)",
-                borderRadius: 12,
+                borderColor: profile.marriage?.isRoyalGold
+                  ? "rgba(253, 230, 138, 0.38)"
+                  : undefined,
               }}
             >
               <span
-                className="uno-profile-title"
-                style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "#EDEDEF" }}
+                className="eyebrow"
+                style={{ color: profile.marriage?.isRoyalGold ? "#FDE68A" : "#C4B5FD" }}
               >
-                <Gamepad2 size={14} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
-                <span>Thành tích bàn chơi</span>
+                {profile.marriage?.isRoyalGold
+                  ? "NHẪN OWNER BOT · HỒ SƠ ĐÔI"
+                  : "CHỨNG NHẬN KẾT HÔN"}
               </span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <Crown size={13} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
-                <span className="muted">Elo Cờ Vua</span>
-                <strong className="mapp-mono">{profile.gameHub?.chessElo ?? 1200}</strong>
-                {profile.gameHub && profile.gameHub.chessGames > 0 ? (
-                  <span className="muted">
-                    ({profile.gameHub.chessWins}T/{profile.gameHub.chessLosses}B/{profile.gameHub.chessDraws}H)
-                  </span>
-                ) : null}
-              </span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <Layers size={13} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
-                <span className="muted">UNO</span>
-                <strong className="mapp-mono">{(profile.uno?.wins ?? 0).toLocaleString("vi-VN")}</strong>
-                {profile.uno && profile.uno.games > 0 ? (
-                  <span className="muted">({profile.uno.winRatePercent}%)</span>
-                ) : null}
-              </span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <Grid3x3 size={13} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
-                <span className="muted">Caro / Nối 4</span>
-                <strong className="mapp-mono">
-                  {((profile.gameHub?.caroWins ?? 0) + (profile.gameHub?.connect4Wins ?? 0)).toLocaleString("vi-VN")}
-                </strong>
-              </span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <Hash size={13} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
-                <span className="muted">2048</span>
-                <strong className="mapp-mono">
-                  {(profile.gameHub?.best2048 ?? 0).toLocaleString("vi-VN")}
-                </strong>
-                {profile.gameHub && profile.gameHub.best2048Tile > 0 ? (
-                  <span className="muted">(Ô {profile.gameHub.best2048Tile})</span>
-                ) : null}
-              </span>
-            </div>
-          </div>
-        </SpotlightGlassCard>
-      </Tilt3DCard>
+              <h2 className="mb-4 mt-1.5 text-lg font-semibold text-white">
+                {profile.marriage?.isRoyalGold ? (
+                  <span className="mapp-text-gold">Tổ ấm Owner BOT</span>
+                ) : (
+                  "Tổ ấm & Bạn đời"
+                )}
+              </h2>
 
-      <SpotlightGlassCard
-        beam={Boolean(profile.marriage)}
-        variant={profile.marriage?.isRoyalGold ? "gold" : "aurora"}
-      >
-        <span
-          className="eyebrow"
-          style={{ color: profile.marriage?.isRoyalGold ? "#E2C375" : undefined }}
-        >
-          {profile.marriage?.isRoyalGold
-            ? "NHẪN OWNER BOT · HỒ SƠ ĐÔI"
-            : "CHỨNG NHẬN KẾT HÔN"}
-        </span>
-        <h2 style={{ fontSize: 19, margin: "6px 0 14px" }}>
-          {profile.marriage?.isRoyalGold ? (
-            <span className="mapp-text-gold">Tổ ấm Owner BOT</span>
-          ) : (
-            "Tổ ấm & Bạn đời"
-          )}
-        </h2>
+              {profile.marriage ? (
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <span
+                      className="mapp-avatar-ring"
+                      data-gold={profile.marriage.isRoyalGold ? "true" : "false"}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={profile.marriage.partnerAvatarUrl} alt="" width={54} height={54} />
+                    </span>
+                    <div>
+                      <Link
+                        href={`/moonys/u/${profile.marriage.partnerId}`}
+                        className="text-lg font-semibold transition hover:underline"
+                        style={{
+                          color: profile.marriage.isRoyalGold ? "#FDE68A" : "#FFFFFF",
+                        }}
+                      >
+                        {profile.marriage.partnerName}
+                      </Link>
+                      <div className="mt-1 flex items-center gap-1.5 text-xs font-medium text-purple-200/80">
+                        <RingTierIcon ringKey={profile.marriage.ringKey} size={13} />
+                        <span>
+                          {stripEmoji(profile.marriage.ringName)} ·{" "}
+                          {stripEmoji(profile.marriage.houseName)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
 
-        {profile.marriage ? (
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 16,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <span
-                className="mapp-avatar-ring"
-                data-gold={profile.marriage.isRoyalGold ? "true" : "false"}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={profile.marriage.partnerAvatarUrl} alt="" width={54} height={54} />
-              </span>
-              <div>
-                <Link
-                  href={`/moonys/u/${profile.marriage.partnerId}`}
-                  style={{
-                    fontSize: 18,
-                    fontWeight: 600,
-                    color: profile.marriage.isRoyalGold ? "#E2C375" : "#EDEDEF",
-                  }}
-                >
-                  {profile.marriage.partnerName}
-                </Link>
-                <div
-                  style={{
-                    marginTop: 4,
-                    fontSize: 13,
-                    color: profile.marriage.isRoyalGold ? "#E2C375" : "#C4C7CE",
-                    fontWeight: 500,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
-                >
-                  <RingTierIcon ringKey={profile.marriage.ringKey} size={13} />
-                  <span>
-                    {stripEmoji(profile.marriage.ringName)} · {stripEmoji(profile.marriage.houseName)}
-                  </span>
+                  <div className="grid grid-cols-3 gap-4 text-sm">
+                    <div>
+                      <span className="block text-[11px] text-purple-200/70">Gắn bó</span>
+                      <strong className="mapp-mono text-white">
+                        {daysTogetherCount.toLocaleString("vi-VN")} ngày
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="block text-[11px] text-purple-200/70">Quỹ chung</span>
+                      <strong className="mapp-mono text-white">
+                        {coupleBankCount.toLocaleString("vi-VN")} MC
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="block text-[11px] text-purple-200/70">Điểm gắn kết</span>
+                      <strong className="mapp-mono inline-flex items-center gap-1 text-white">
+                        <Heart size={13} strokeWidth={1.5} className="text-rose-300" aria-hidden="true" />
+                        <span>{lovePointsCount.toLocaleString("vi-VN")}</span>
+                      </strong>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: 22, flexWrap: "wrap", fontSize: 13 }}>
-              <div>
-                <span style={{ color: "#8A8F98", display: "block", fontSize: 11 }}>
-                  Gắn bó
-                </span>
-                <strong>
-                  <AnimatedNumber value={profile.marriage.daysTogether} suffix=" ngày" />
-                </strong>
-              </div>
-              <div>
-                <span style={{ color: "#8A8F98", display: "block", fontSize: 11 }}>
-                  Quỹ chung
-                </span>
-                <strong>
-                  <AnimatedNumber value={profile.marriage.coupleBank} suffix=" MC" />
-                </strong>
-              </div>
-              <div>
-                <span style={{ color: "#8A8F98", display: "block", fontSize: 11 }}>
-                  Điểm gắn kết
-                </span>
-                <strong style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                  <Heart size={13} strokeWidth={1.5} aria-hidden="true" style={{ color: "#FDA4AF" }} />
-                  <AnimatedNumber value={profile.marriage.lovePoints} />
-                </strong>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <p
-            className="muted"
-            style={{ margin: 0, display: "flex", alignItems: "center", gap: 7 }}
-          >
-            <Moon size={15} strokeWidth={1.5} aria-hidden="true" />
-            <span>Thành viên này hiện chưa kết hôn trên máy chủ Moonys.</span>
-          </p>
+              ) : (
+                <p className="muted m-0 flex items-center gap-2">
+                  <Moon size={15} strokeWidth={1.5} aria-hidden="true" />
+                  <span>Thành viên này hiện chưa kết hôn trên máy chủ Moonys.</span>
+                </p>
+              )}
+            </motion.section>
+          </motion.div>
         )}
-      </SpotlightGlassCard>
+      </AnimatePresence>
     </main>
   );
 }

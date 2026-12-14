@@ -65,7 +65,7 @@ export function FloatingDockNav({
               active === item.key ||
               (item.href !== "/moonys" && Boolean(pathname?.startsWith(item.href)));
             return (
-              <li key={item.key}>
+              <li key={item.key} style={{ flex: 1, minWidth: 0 }}>
                 <Link
                   href={item.href}
                   className="mapp-bottom-link"
@@ -78,8 +78,10 @@ export function FloatingDockNav({
                       transition={{ type: "spring", stiffness: 360, damping: 30 }}
                     />
                   ) : null}
-                  <item.icon size={18} strokeWidth={1.5} aria-hidden="true" />
-                  <span>{item.short}</span>
+                  <item.icon size={17} strokeWidth={1.5} aria-hidden="true" />
+                  <span className="whitespace-nowrap text-[10px] sm:text-[11px] leading-none">
+                    {item.short}
+                  </span>
                 </Link>
               </li>
             );
@@ -288,7 +290,7 @@ export function MoonysAppShell({
         signingOut={signingOut}
       />
 
-      <main className="mapp-main">
+      <main className="mapp-main relative z-10 overflow-x-hidden pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-10">
         <div className="mapp-mobile-topbar">
           <Link
             href="/moonys"

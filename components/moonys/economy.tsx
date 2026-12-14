@@ -189,15 +189,19 @@ export function Economy({ guild }: { guild: string }) {
           Cặp đôi
         </button>
       </div>
-      <section className="card table-card">
-        <div className="section-head">
-          <div>
-            <h2>{tab === "wallet" ? "Danh sách thành viên" : "Danh sách cặp đôi"}</h2>
-            <p className="muted">Dữ liệu đồng bộ trực tiếp từ MongoDB &amp; Discord.</p>
+      <section className="card table-card min-w-0 max-w-full">
+        <div className="section-head flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 max-w-full">
+            <h2 className="break-words whitespace-normal">
+              {tab === "wallet" ? "Danh sách thành viên" : "Danh sách cặp đôi"}
+            </h2>
+            <p className="muted break-words whitespace-normal">
+              Dữ liệu đồng bộ trực tiếp từ MongoDB &amp; Discord.
+            </p>
           </div>
           {tab === "wallet" && (
             <form
-              className="search-form"
+              className="search-form w-full sm:w-auto"
               onSubmit={(event) => {
                 event.preventDefault();
                 setPage(1);
@@ -221,7 +225,126 @@ export function Economy({ guild }: { guild: string }) {
           <Notice message={error} error />
         ) : rows(data.rows).length ? (
           <>
-            <div className="table-wrap">
+            {/* Mobile Stacked Frosted Glass Cards (Zero Horizontal Cut-Off) */}
+            <div className="grid gap-3 md:hidden">
+              {rows(data.rows).map((row) => {
+                if (tab === "wallet") {
+                  const uid = label(row.id);
+                  const dName = label(row.display_name, `Thành viên #${uid.slice(-4)}`);
+                  const uName = label(row.username, "");
+                  const av = typeof row.avatar_url === "string" ? row.avatar_url : "";
+                  const isInf = Boolean(row.infinite_balance);
+                  const walletVal = isInf
+                    ? "∞ Vô hạn"
+                    : `${formatNumber(row.balance ?? row.wallet)} MC`;
+                  const bankVal = `${formatNumber(row.bank)} MC`;
+                  const levelVal = formatNumber(obj(row.levelData).level ?? row.level);
+                  const xpVal = formatNumber(obj(row.levelData).xp ?? row.xp);
+
+                  return (
+                    <article
+                      key={`mob-${uid}`}
+                      className="rounded-2xl border border-purple-300/20 bg-[#1a0d30]/75 p-4 shadow-lg backdrop-blur-xl"
+                    >
+                      <div className="flex items-center gap-3">
+                        {av ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={av}
+                            alt=""
+                            width={38}
+                            height={38}
+                            className="h-9 w-9 shrink-0 rounded-full border border-purple-200/25 object-cover"
+                          />
+                        ) : null}
+                        <div className="min-w-0 flex-1">
+                          <strong className="block break-words text-sm text-white">
+                            {dName}
+                          </strong>
+                          <small className="mapp-mono block break-all text-[11px] text-purple-200/70">
+                            {uName ? `@${uName} · ` : ""}
+                            {uid}
+                          </small>
+                        </div>
+                      </div>
+
+                      <div className="mt-3 grid grid-cols-2 gap-2.5 text-xs">
+                        <div className="rounded-xl border border-white/10 bg-black/25 p-2.5">
+                          <span className="block text-[11px] text-purple-200/70">Ví MoonCoin</span>
+                          <strong className="mapp-mono mt-0.5 block break-words text-sm text-white">
+                            {walletVal}
+                          </strong>
+                        </div>
+                        <div className="rounded-xl border border-white/10 bg-black/25 p-2.5">
+                          <span className="block text-[11px] text-purple-200/70">Ngân hàng</span>
+                          <strong className="mapp-mono mt-0.5 block break-words text-sm text-white">
+                            {bankVal}
+                          </strong>
+                        </div>
+                      </div>
+
+                      <div className="mt-2.5 flex items-center justify-between text-[11.5px] text-purple-100/75">
+                        <span>
+                          Chuỗi:{" "}
+                          <strong className="mapp-mono text-white">
+                            {formatNumber(row.streak ?? row.daily_streak)}
+                          </strong>
+                        </span>
+                        <span className="mapp-mono">
+                          Cấp {levelVal} · {xpVal} XP
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="mapp-btn mapp-btn-ghost mt-3 w-full justify-center"
+                        style={{ minBlockSize: 36, fontSize: 12.5 }}
+                        onClick={() => setEditing(row)}
+                      >
+                        Chỉnh ví &amp; điểm
+                      </button>
+                    </article>
+                  );
+                }
+
+                const partnerProfiles = Array.isArray(row.partner_profiles)
+                  ? (row.partner_profiles as Array<Record<string, unknown> | null>)
+                  : [];
+                const rawPartners = Array.isArray(row.partners) ? row.partners.map(String) : [];
+                const p1Name =
+                  label(partnerProfiles[0]?.display_name) || rawPartners[0] || "—";
+                const p2Name =
+                  label(partnerProfiles[1]?.display_name) || rawPartners[1] || "—";
+
+                return (
+                  <article
+                    key={`mob-c-${label(row.id)}`}
+                    className="rounded-2xl border border-purple-300/20 bg-[#1a0d30]/75 p-4 shadow-lg backdrop-blur-xl"
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-white">
+                      <span>{p1Name}</span>
+                      <Heart size={13} strokeWidth={1.5} className="text-purple-300" aria-hidden="true" />
+                      <span>{p2Name}</span>
+                    </div>
+                    <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-xl border border-white/10 bg-black/25 p-2">
+                        <span className="block text-[11px] text-purple-200/70">Quỹ chung</span>
+                        <strong className="mapp-mono text-white">{formatNumber(row.bank)} MC</strong>
+                      </div>
+                      <div className="rounded-xl border border-white/10 bg-black/25 p-2">
+                        <span className="block text-[11px] text-purple-200/70">Điểm gắn kết</span>
+                        <strong className="mapp-mono text-white">
+                          {formatNumber(row.love_points)}
+                        </strong>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Desktop Full Table */}
+            <div className="table-wrap hidden w-full overflow-x-auto md:block">
               <table>
                 <thead>
                   {tab === "wallet" ? (
@@ -279,13 +402,13 @@ export function Economy({ guild }: { guild: string }) {
                           </td>
                           <td>
                             {isInf
-                              ? "∞ Vô Cực"
+                              ? "∞ Vô hạn"
                               : formatNumber(row.balance ?? row.wallet)}
                           </td>
                           <td>{formatNumber(row.bank)}</td>
                           <td>
                             {isInf
-                              ? "∞ Vô Cực"
+                              ? "∞ Vô hạn"
                               : formatNumber(total(row.balance ?? row.wallet, row.bank))}
                           </td>
                           <td>{formatNumber(row.streak ?? row.daily_streak)}</td>

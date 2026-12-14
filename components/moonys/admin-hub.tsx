@@ -293,28 +293,19 @@ export function AdminHub({
   const securityObj = obj(overview?.security);
 
   return (
-    <div>
-      <header
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-          gap: 14,
-          marginBottom: 20,
-        }}
-      >
-        <div>
+    <div className="min-w-0 max-w-full overflow-x-hidden">
+      <header className="mb-5 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
+        <div className="min-w-0 max-w-full">
           <span className="eyebrow">MOONYS CONTROL CONSOLE</span>
-          <h1 style={{ fontSize: 28, margin: "6px 0 6px" }}>
+          <h1 className="break-words whitespace-normal" style={{ fontSize: "clamp(22px, 5vw, 28px)", margin: "6px 0 6px" }}>
             Trung tâm Quản trị
           </h1>
-          <p className="muted" style={{ margin: 0 }}>
+          <p className="muted break-words whitespace-normal" style={{ margin: 0 }}>
             Điều hành cấu hình máy chủ, ví MoonCoin, kho giftcode và cộng đồng theo thời gian thực.
           </p>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto sm:justify-end">
           <span className="mapp-sync-pill">
             <span className="mapp-sync-dot" aria-hidden="true" />
             <span>MongoDB Live Sync</span>
@@ -525,11 +516,11 @@ export function AdminHub({
       {tab === "setbal" ? (
         <div style={{ display: "grid", gap: 18 }}>
           <SpotlightGlassCard>
-            <span className="eyebrow">CÔNG CỤ VÍ & NỢ (/SETBAL)</span>
-            <h2 style={{ fontSize: 19, margin: "6px 0 6px" }}>
-              Điều chỉnh Ví MoonCoin (Số dư hữu hạn, ∞ Vô Cực & Ghi nợ âm)
+            <span className="eyebrow">CÔNG CỤ VÍ &amp; NỢ (/SETBAL)</span>
+            <h2 className="break-words whitespace-normal" style={{ fontSize: 18, margin: "6px 0 6px", lineHeight: 1.35 }}>
+              Điều chỉnh Ví MoonCoin (Số dư hữu hạn, ∞ Vô Cực &amp; Ghi nợ âm)
             </h2>
-            <p className="muted" style={{ margin: "0 0 18px", fontSize: 13 }}>
+            <p className="muted break-words whitespace-normal" style={{ margin: "0 0 18px", fontSize: 13 }}>
               Đồng bộ trực tiếp với lệnh <code>/setbal</code> trên Discord. Đặt số âm (ví dụ{" "}
               <code>-50000</code>) sẽ kích hoạt Khóa Nợ tự động cho tới khi thành viên cày đủ{" "}
               <code>&ge; 0</code>.
