@@ -24,6 +24,7 @@ const VALID_ROLES = new Set([
   "OWNER_SERVER",
   "BOT_ADMIN",
   "EVENT_MANAGER",
+  "TESTER",
   "MEMBER",
 ]);
 const ADMIN_ROLES = new Set([
