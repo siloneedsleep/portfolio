@@ -138,6 +138,16 @@ function GameEmblem({ id }: { id: GameSpec["id"] }) {
   );
 }
 
+const PILL_CLASS =
+  "inline-flex items-center gap-1.5 leading-none not-italic font-sans";
+const PILL_STYLE = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 6,
+  lineHeight: 1,
+  fontStyle: "normal",
+} as const;
+
 export function GamesHub({
   inDebt,
   economyBanned = false,
@@ -201,27 +211,39 @@ export function GamesHub({
             gap: 12,
           }}
         >
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <span className="badge badge-good" style={{ fontSize: 11.5, padding: "5px 11px" }}>
-              <ShieldCheck size={13} strokeWidth={1.5} aria-hidden="true" />
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+            <span
+              className={`badge badge-good ${PILL_CLASS}`}
+              style={{ ...PILL_STYLE, fontSize: 11.5, padding: "6px 11px" }}
+            >
+              <ShieldCheck size={13} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
               <span>Giao hữu 0đ: Mở cho mọi thành viên</span>
             </span>
 
             {economyBanned ? (
-              <span className="badge badge-bad" style={{ fontSize: 11.5, padding: "5px 11px" }}>
-                <Lock size={13} strokeWidth={1.5} aria-hidden="true" />
+              <span
+                className={`badge badge-bad ${PILL_CLASS}`}
+                style={{ ...PILL_STYLE, fontSize: 11.5, padding: "6px 11px" }}
+              >
+                <Lock size={13} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
                 <span>Kèo MoonCoin: Tạm khóa (Ban Economy)</span>
               </span>
             ) : inDebt ? (
-              <span className="badge badge-bad" style={{ fontSize: 11.5, padding: "5px 11px" }}>
-                <Lock size={13} strokeWidth={1.5} aria-hidden="true" />
+              <span
+                className={`badge badge-bad ${PILL_CLASS}`}
+                style={{ ...PILL_STYLE, fontSize: 11.5, padding: "6px 11px" }}
+              >
+                <Lock size={13} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
                 <span>
                   Kèo MoonCoin: Tạm khóa do âm ví (<span className="mapp-mono">{cleanWallet}</span>)
                 </span>
               </span>
             ) : (
-              <span className="badge badge-aurora" style={{ fontSize: 11.5, padding: "5px 11px" }}>
-                <Coins size={13} strokeWidth={1.5} aria-hidden="true" />
+              <span
+                className={`badge badge-aurora ${PILL_CLASS}`}
+                style={{ ...PILL_STYLE, fontSize: 11.5, padding: "6px 11px" }}
+              >
+                <Coins size={13} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
                 <span>
                   Ví khả dụng: <span className="mapp-mono">{cleanWallet}</span>
                 </span>
@@ -251,10 +273,13 @@ export function GamesHub({
             <div style={{ display: "flex", alignItems: "center", gap: 15 }}>
               <GameEmblem id={flagship.id} />
               <div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                  <h2 style={{ fontSize: 21, margin: 0 }}>{flagship.title}</h2>
-                  <span className="mapp-sync-pill">
-                    <span className="mapp-sync-dot" aria-hidden="true" />
+                <div className="flex flex-wrap items-center gap-2" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <h2 style={{ fontSize: 21, margin: 0, lineHeight: 1.2 }}>{flagship.title}</h2>
+                  <span
+                    className={`mapp-sync-pill ${PILL_CLASS}`}
+                    style={{ ...PILL_STYLE, padding: "5px 10px" }}
+                  >
+                    <span className="mapp-sync-dot shrink-0" aria-hidden="true" />
                     <span>{flagship.badge}</span>
                   </span>
                 </div>
@@ -262,25 +287,32 @@ export function GamesHub({
                   {flagship.subtitle}
                 </div>
                 <span
+                  className={PILL_CLASS}
                   style={{
+                    ...PILL_STYLE,
                     fontSize: 12,
                     color: "#8A8F98",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 5,
-                    marginTop: 4,
+                    marginTop: 6,
                   }}
                 >
-                  <Users size={13} strokeWidth={1.5} aria-hidden="true" />
+                  <Users size={13} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
                   <span>{flagship.players}</span>
                 </span>
               </div>
             </div>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              <span className="badge badge-neutral">Giao hữu 0đ</span>
-              <span className={`badge ${inDebt ? "badge-bad" : "badge-aurora"}`}>
-                <Swords size={12} strokeWidth={1.5} aria-hidden="true" />
+            <div className="flex flex-wrap items-center gap-1.5" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+              <span
+                className={`badge badge-neutral ${PILL_CLASS}`}
+                style={{ ...PILL_STYLE, padding: "6px 10px" }}
+              >
+                Giao hữu 0đ
+              </span>
+              <span
+                className={`badge ${inDebt ? "badge-bad" : "badge-aurora"} ${PILL_CLASS}`}
+                style={{ ...PILL_STYLE, padding: "6px 10px" }}
+              >
+                <Swords size={12} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
                 <span>{inDebt ? "Kèo MoonCoin (Tạm khóa)" : "Kèo MoonCoin"}</span>
               </span>
             </div>
@@ -294,21 +326,33 @@ export function GamesHub({
             {flagship.highlights.map((chip) => (
               <span
                 key={chip}
-                className="badge badge-neutral"
-                style={{ padding: "5px 10px", fontSize: 11.5 }}
+                className={`badge badge-neutral ${PILL_CLASS}`}
+                style={{ ...PILL_STYLE, padding: "6px 10px", fontSize: 11.5 }}
               >
                 {chip}
               </span>
             ))}
           </div>
 
-          <div className="uno-hub-cta">
+          <div
+            className="uno-hub-cta flex flex-wrap items-center gap-3"
+            style={{
+              marginTop: 20,
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 12,
+            }}
+          >
             <Link href={flagship.href} className="mapp-btn mapp-cta-btn">
               <span>{flagship.ctaLabel}</span>
               <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
             </Link>
-            <span className="badge badge-neutral">
-              <Users size={12} strokeWidth={1.5} aria-hidden="true" />
+            <span
+              className={`badge badge-neutral ${PILL_CLASS}`}
+              style={{ ...PILL_STYLE, padding: "7px 11px" }}
+            >
+              <Users size={12} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
               <span>{unoActiveRooms.toLocaleString("vi-VN")} bàn đang mở</span>
             </span>
           </div>
@@ -343,24 +387,26 @@ export function GamesHub({
                     <div style={{ display: "flex", alignItems: "center", gap: 13 }}>
                       <GameEmblem id={game.id} />
                       <div>
-                        <h2 style={{ fontSize: 18, margin: 0 }}>{game.title}</h2>
+                        <h2 style={{ fontSize: 18, margin: 0, lineHeight: 1.25 }}>{game.title}</h2>
                         <span
+                          className={PILL_CLASS}
                           style={{
+                            ...PILL_STYLE,
                             fontSize: 12,
                             color: "#8A8F98",
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 5,
-                            marginTop: 3,
+                            marginTop: 5,
                           }}
                         >
-                          <Users size={13} strokeWidth={1.5} aria-hidden="true" />
+                          <Users size={13} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
                           <span>{game.players}</span>
                         </span>
                       </div>
                     </div>
-                    <span className="mapp-sync-pill">
-                      <span className="mapp-sync-dot" aria-hidden="true" />
+                    <span
+                      className={`mapp-sync-pill ${PILL_CLASS}`}
+                      style={{ ...PILL_STYLE, padding: "5px 10px" }}
+                    >
+                      <span className="mapp-sync-dot shrink-0" aria-hidden="true" />
                       <span>{game.badge}</span>
                     </span>
                   </div>
@@ -373,8 +419,8 @@ export function GamesHub({
                     {game.highlights.map((chip) => (
                       <span
                         key={chip}
-                        className="badge badge-neutral"
-                        style={{ padding: "5px 10px", fontSize: 11 }}
+                        className={`badge badge-neutral ${PILL_CLASS}`}
+                        style={{ ...PILL_STYLE, padding: "6px 10px", fontSize: 11 }}
                       >
                         {chip}
                       </span>
@@ -383,6 +429,7 @@ export function GamesHub({
                 </div>
 
                 <div
+                  className="flex flex-wrap items-center justify-between gap-3"
                   style={{
                     marginTop: 20,
                     paddingTop: 15,
@@ -391,7 +438,7 @@ export function GamesHub({
                     flexWrap: "wrap",
                     justifyContent: "space-between",
                     alignItems: "center",
-                    gap: 10,
+                    gap: 12,
                   }}
                 >
                   <Link href={game.href} className="mapp-btn mapp-btn-ghost">
@@ -399,19 +446,34 @@ export function GamesHub({
                     <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
                   </Link>
 
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                  <div className="flex flex-wrap items-center gap-1.5" style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
                     {game.id === "2048" ? (
-                      <span className="badge badge-neutral mapp-mono">
-                        <Trophy size={12} strokeWidth={1.5} aria-hidden="true" />
-                        <span>Cao nhất: {best2048.toLocaleString("vi-VN")}</span>
+                      <span
+                        className={`badge badge-neutral ${PILL_CLASS}`}
+                        style={{ ...PILL_STYLE, padding: "6px 10px" }}
+                      >
+                        <Trophy size={12} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
+                        <span>
+                          Cao nhất: <span className="mapp-mono">{best2048.toLocaleString("vi-VN")}</span>
+                        </span>
                       </span>
                     ) : (
                       <>
                         {game.id === "chess" ? (
-                          <span className="badge badge-aurora mapp-mono">Elo {chessElo}</span>
+                          <span
+                            className={`badge badge-aurora ${PILL_CLASS}`}
+                            style={{ ...PILL_STYLE, padding: "6px 10px" }}
+                          >
+                            <span>
+                              Elo <span className="mapp-mono">{chessElo}</span>
+                            </span>
+                          </span>
                         ) : null}
-                        <span className="badge badge-neutral">
-                          <Users size={12} strokeWidth={1.5} aria-hidden="true" />
+                        <span
+                          className={`badge badge-neutral ${PILL_CLASS}`}
+                          style={{ ...PILL_STYLE, padding: "6px 10px" }}
+                        >
+                          <Users size={12} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
                           <span>{activeRooms} bàn mở</span>
                         </span>
                       </>
