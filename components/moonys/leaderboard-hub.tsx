@@ -29,6 +29,21 @@ type LeaderboardRoleBadge = {
   tone: RoleBadgeTone;
 } | null;
 
+type LeaderboardOwnerEntry = {
+  rank: number;
+  userId: string;
+  displayName: string;
+  avatarUrl: string;
+  roleBadge?: LeaderboardRoleBadge;
+  roleLabel?: string;
+  wallet: number;
+  bank: number;
+  infiniteBalance: boolean;
+  formattedWallet: string;
+  level: number;
+  infiniteExp?: boolean;
+};
+
 type LeaderboardPayload = {
   guildId: string;
   mooncoin: Array<{
@@ -44,6 +59,7 @@ type LeaderboardPayload = {
     level: number;
     infiniteExp?: boolean;
   }>;
+  ownerEntries?: LeaderboardOwnerEntry[];
   level: Array<{
     rank: number;
     userId: string;
@@ -350,6 +366,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                       ),
                     }));
 
+  const ownerEntries = data.ownerEntries ?? [];
   const top3 = entries.slice(0, 3);
   const rest = entries.slice(3);
   const maxFiniteMetric = Math.max(
@@ -419,6 +436,22 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
           );
         })}
       </div>
+
+      {tab === "mooncoin" ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-xl border border-purple-300/30 bg-purple-500/15 text-purple-200">
+              <Trophy size={14} strokeWidth={1.7} aria-hidden="true" />
+            </span>
+            <h2 className="m-0 text-base font-bold tracking-tight text-white">
+              Bảng Thành Viên
+            </h2>
+          </div>
+          <span className="badge badge-neutral">
+            Top {entries.length} thành viên
+          </span>
+        </div>
+      ) : null}
 
       {entries.length === 0 ? (
         <SpotlightGlassCard>
@@ -574,6 +607,99 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
           ) : null}
         </>
       )}
+
+      {tab === "mooncoin" && ownerEntries.length > 0 ? (
+        <section
+          aria-label="Bảng Owner"
+          className="mt-6 rounded-3xl border border-[#F1C40F]/35 bg-gradient-to-br from-[#F1C40F]/10 via-[#121629]/70 to-[#121629]/80 p-4 shadow-[0_18px_46px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(253,224,71,0.22)] backdrop-blur-xl sm:p-5"
+        >
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-[#F1C40F]/45 bg-[#F1C40F]/15 text-[#FDE047]"
+                style={{ boxShadow: "0 0 18px rgba(241, 196, 15, 0.25)" }}
+              >
+                <Crown size={15} strokeWidth={1.8} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="m-0 text-base font-bold tracking-tight text-[#FEF08A]">
+                  Bảng Owner
+                </h2>
+                <p className="m-0 mt-0.5 text-xs text-amber-100/75">
+                  Tài khoản vận hành &amp; Số dư vô cực — Tách riêng khỏi BXH thành viên
+                </p>
+              </div>
+            </div>
+
+            <span className="mapp-role-pill shrink-0" data-tone="gold">
+              <Crown size={11} strokeWidth={1.8} aria-hidden="true" />
+              <span>{ownerEntries.length} Owner</span>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {ownerEntries.map((owner) => {
+              const badgeLabel = owner.roleBadge
+                ? stripEmoji(owner.roleBadge.label)
+                : owner.roleLabel || "Owner";
+
+              return (
+                <Link
+                  key={owner.userId}
+                  href={`/moonys/u/${owner.userId}`}
+                  className="group flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-[#F1C40F]/25 bg-[#0C0F1D]/65 px-3.5 py-3 transition hover:border-[#F1C40F]/55 hover:bg-[#141930]/80"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="mapp-avatar-ring shrink-0" data-gold="true">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={owner.avatarUrl}
+                        alt={owner.displayName}
+                        width={42}
+                        height={42}
+                        style={{ width: 42, height: 42 }}
+                      />
+                    </span>
+
+                    <div className="min-w-0">
+                      <strong className="block truncate text-sm font-semibold text-[#FEF08A] group-hover:text-white">
+                        {owner.displayName}
+                      </strong>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span
+                          className="mapp-role-pill max-w-full truncate"
+                          data-tone={owner.roleBadge?.tone ?? "gold"}
+                          style={{ fontSize: 10.5, padding: "2px 7px" }}
+                        >
+                          {owner.roleBadge ? (
+                            <RoleTierIcon tier={owner.roleBadge.tier} size={10.5} />
+                          ) : (
+                            <Crown size={10.5} strokeWidth={1.8} aria-hidden="true" />
+                          )}
+                          <span className="truncate">{badgeLabel}</span>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="shrink-0 text-right">
+                    {owner.infiniteBalance ? (
+                      <span className="mapp-mono inline-flex items-center gap-1 rounded-full border border-[#F1C40F]/40 bg-[#F1C40F]/15 px-2.5 py-1 text-xs font-bold text-[#FDE047]">
+                        <InfinityIcon size={14} strokeWidth={1.9} aria-hidden="true" />
+                        <span>Vô hạn</span>
+                      </span>
+                    ) : (
+                      <span className="mapp-mono inline-flex items-center gap-1 rounded-full border border-[#F1C40F]/35 bg-[#F1C40F]/12 px-2.5 py-1 text-xs font-semibold text-[#FEF08A]">
+                        <span>{owner.wallet.toLocaleString("vi-VN")} MC</span>
+                      </span>
+                    )}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

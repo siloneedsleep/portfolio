@@ -20,19 +20,26 @@ export interface MoonysDynamicIslandProps {
   onOpenSpotlight: () => void;
 }
 
-const CLOSE_GRACE_DELAY_MS = 220;
+const CLOSE_GRACE_DELAY_MS = 140;
 
-const ORGANIC_SPRING = {
+const EXPAND_SPRING = {
   type: "spring" as const,
-  stiffness: 360,
-  damping: 28,
+  stiffness: 400,
+  damping: 21,
+  mass: 0.85,
+};
+
+const COLLAPSE_SPRING = {
+  type: "spring" as const,
+  stiffness: 420,
+  damping: 26,
   mass: 0.75,
 };
 
 /**
- * MoonysDynamicIsland — Organic iOS/macOS-style hover-to-expand Dynamic Island pill.
- * Morphs width, height, border-radius (9999px -> 26px), and ambient violet-cyan glow
- * with a 220ms hover-leave grace delay on desktop and tap + outside-click / Esc on touch.
+ * MoonysDynamicIsland — Top-center floating elastic Dynamic Island pill.
+ * Uses an underdamped spring (overshoot & settle) to morph from a 36px pill into
+ * a frosted obsidian squircle without shifting page layout underneath.
  */
 export function MoonysDynamicIsland({
   profile,
@@ -139,43 +146,49 @@ export function MoonysDynamicIsland({
     (profile?.displayName || profile?.username || "Thành viên").trim() || "Thành viên";
   const monogram = (displayName.charAt(0) || "M").toUpperCase();
 
+  const activeSpring = prefersReduced
+    ? { duration: 0.12 }
+    : expanded
+      ? EXPAND_SPRING
+      : COLLAPSE_SPRING;
+
   return (
     <div
-      className="pointer-events-none sticky top-7 z-30 mb-4 flex justify-center px-2"
+      className="pointer-events-none sticky top-7 z-30 mb-4 h-9 w-full"
       style={{ marginTop: 4 }}
     >
-      <motion.div
-        ref={containerRef}
-        layout={!prefersReduced}
-        onPointerEnter={handlePointerEnter}
-        onPointerLeave={handlePointerLeave}
-        animate={{
-          borderRadius: expanded ? 26 : 9999,
-          boxShadow: expanded
-            ? "inset 0 1px 0 rgba(233, 213, 255, 0.28), 0 22px 54px rgba(6, 2, 18, 0.72), 0 0 28px rgba(168, 85, 247, 0.24), 0 0 18px rgba(56, 189, 248, 0.14)"
-            : "inset 0 1px 0 rgba(233, 213, 255, 0.2), 0 10px 28px rgba(6, 2, 18, 0.55)",
-        }}
-        transition={prefersReduced ? { duration: 0.12 } : ORGANIC_SPRING}
-        className={`pointer-events-auto overflow-hidden border border-white/15 backdrop-blur-xl ${
-          expanded ? "w-[min(92vw,380px)]" : "max-w-[92vw]"
-        }`}
-        style={{
-          background: expanded
-            ? "linear-gradient(155deg, rgba(24, 12, 46, 0.9) 0%, rgba(15, 9, 32, 0.88) 100%)"
-            : "rgba(16, 11, 32, 0.82)",
-        }}
-      >
-        <AnimatePresence mode="wait" initial={false}>
-          {!expanded ? (
-            /* ==================== COMPACT IDLE PILL ==================== */
-            <motion.div
-              key="island-idle"
-              initial={prefersReduced ? false : { opacity: 0, filter: "blur(4px)", scale: 0.96 }}
-              animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
-              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, filter: "blur(4px)", scale: 0.96 }}
-              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="flex items-center gap-2 px-3 py-1.5"
-            >
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center px-2">
+        <motion.div
+          ref={containerRef}
+          layout={!prefersReduced}
+          onPointerEnter={handlePointerEnter}
+          onPointerLeave={handlePointerLeave}
+          whileTap={prefersReduced ? undefined : { scale: 0.975 }}
+          animate={{
+            borderRadius: expanded ? 28 : 9999,
+          }}
+          transition={activeSpring}
+          className={`pointer-events-auto origin-top overflow-hidden border border-white/15 bg-[#101116]/82 shadow-[0_20px_50px_rgba(0,0,0,0.65)] backdrop-blur-2xl ${
+            expanded ? "w-[min(92vw,390px)]" : "h-9 max-w-[92vw]"
+          }`}
+          style={{
+            transformOrigin: "top center",
+            boxShadow: expanded
+              ? "inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 20px 50px rgba(0, 0, 0, 0.65)"
+              : "inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 32px rgba(0, 0, 0, 0.55)",
+          }}
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            {!expanded ? (
+              /* ==================== COMPACT IDLE PILL (36px) ==================== */
+              <motion.div
+                key="island-idle"
+                initial={prefersReduced ? false : { opacity: 0, filter: "blur(4px)", scale: 0.96 }}
+                animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, filter: "blur(4px)", scale: 0.96 }}
+                transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                className="flex h-9 items-center gap-2 px-3"
+              >
               <button
                 type="button"
                 onPointerUp={handleTapToggle}
@@ -355,7 +368,8 @@ export function MoonysDynamicIsland({
             </motion.div>
           )}
         </AnimatePresence>
-      </motion.div>
+        </motion.div>
+      </div>
     </div>
   );
 }

@@ -2397,7 +2397,7 @@ export async function getLeaderboards(params: {
         },
       )
       .sort({ score: -1, key: 1 })
-      .limit(limit)
+      .limit(limit + 10)
       .toArray(),
     records
       .find(
@@ -2415,7 +2415,7 @@ export async function getLeaderboards(params: {
         },
       )
       .sort({ score: -1, key: 1 })
-      .limit(limit)
+      .limit(limit + 10)
       .toArray(),
     records
       .find(
@@ -2436,7 +2436,7 @@ export async function getLeaderboards(params: {
         },
       )
       .sort({ score: -1, key: 1 })
-      .limit(limit)
+      .limit(limit + 10)
       .toArray(),
     records
       .find(
@@ -2454,7 +2454,7 @@ export async function getLeaderboards(params: {
         },
       )
       .sort({ score: -1, key: 1 })
-      .limit(limit)
+      .limit(limit + 10)
       .toArray(),
     statsCollection
       .find({ guild_id: guildLong, uno_games: { $gt: 0 } })
@@ -2570,16 +2570,39 @@ export async function getLeaderboards(params: {
     return tier === "MEMBER" ? null : roleBadgeMeta(tier);
   };
 
-  const mooncoin = walletDocs.map((doc, idx) => {
+  const rawMooncoin = walletDocs.map((doc) => {
     const uid = longToString(doc.key);
     const prof = profiles.get(uid);
     const w = decodeWalletState(doc);
+    const badge = resolveLeaderboardBadge(uid);
+    const isOwnerOrInfinite =
+      uid === ownerBotId ||
+      uid === "914831312295165982" ||
+      Boolean(prof?.isGuildOwner) ||
+      w.infiniteBalance ||
+      badge?.tier === "OWNER_BOT" ||
+      badge?.tier === "OWNER_SERVER";
+    const ownerPriority =
+      uid === ownerBotId || uid === "914831312295165982" || badge?.tier === "OWNER_BOT"
+        ? 0
+        : prof?.isGuildOwner || badge?.tier === "OWNER_SERVER"
+          ? 1
+          : 2;
     return {
-      rank: idx + 1,
+      isOwnerOrInfinite,
+      ownerPriority,
       userId: uid,
       displayName: prof?.displayName || `Thành viên #${uid.slice(-4)}`,
       avatarUrl: prof?.avatarUrl || discordAvatarUrl(uid, null),
-      roleBadge: resolveLeaderboardBadge(uid),
+      roleBadge: badge,
+      roleLabel:
+        badge?.tier === "OWNER_BOT"
+          ? "Owner BOT"
+          : badge?.tier === "OWNER_SERVER"
+            ? "Owner Server"
+            : w.infiniteBalance
+              ? "Số dư vô cực"
+              : "Owner",
       wallet: w.wallet,
       bank: w.bank,
       infiniteBalance: w.infiniteBalance,
@@ -2588,6 +2611,31 @@ export async function getLeaderboards(params: {
       infiniteExp: w.infiniteExp,
     };
   });
+
+  const mooncoin = rawMooncoin
+    .filter((entry) => !entry.isOwnerOrInfinite)
+    .sort((a, b) => {
+      if (b.wallet !== a.wallet) return b.wallet - a.wallet;
+      if (b.bank !== a.bank) return b.bank - a.bank;
+      return a.userId.localeCompare(b.userId);
+    })
+    .slice(0, limit)
+    .map(({ isOwnerOrInfinite: _io, ownerPriority: _op, roleLabel: _rl, ...rest }, idx) => ({
+      rank: idx + 1,
+      ...rest,
+    }));
+
+  const ownerEntries = rawMooncoin
+    .filter((entry) => entry.isOwnerOrInfinite)
+    .sort((a, b) => {
+      if (a.ownerPriority !== b.ownerPriority) return a.ownerPriority - b.ownerPriority;
+      if (b.wallet !== a.wallet) return b.wallet - a.wallet;
+      return a.userId.localeCompare(b.userId);
+    })
+    .map(({ isOwnerOrInfinite: _io, ownerPriority: _op, ...rest }, idx) => ({
+      rank: idx + 1,
+      ...rest,
+    }));
 
   const level = levelSourceDocs.map((doc, idx) => {
     const uid = longToString(doc.key);
@@ -2747,6 +2795,7 @@ export async function getLeaderboards(params: {
   return {
     guildId,
     mooncoin,
+    ownerEntries,
     level,
     couples,
     winter,
