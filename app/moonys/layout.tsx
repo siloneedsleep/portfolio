@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { DiscordActivityProvider } from "@/components/moonys/discord-activity-provider";
-import { AuroraBackdrop } from "@/src/components/moonys/ui/aurora-backdrop";
+import { CosmicGlassBackdrop } from "@/src/components/moonys/ui/CosmicGlassBackdrop";
 import "./style.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -73,13 +73,13 @@ export default async function Layout({
     <html
       lang="vi"
       className={`${beVietnamPro.variable} ${jetBrainsMono.variable} dark moonys-html`}
-      style={{ backgroundColor: "#060814", minHeight: "100vh" }}
+      style={{ backgroundColor: "#030510", minHeight: "100vh" }}
     >
       <body
         className="moonys-body min-h-screen"
-        style={{ backgroundColor: "#060814", minHeight: "100vh" }}
+        style={{ backgroundColor: "#030510", minHeight: "100vh" }}
       >
-        <AuroraBackdrop />
+        <CosmicGlassBackdrop />
         <div className="mapp-root-layer">
           <DiscordActivityProvider clientId={clientId}>
             {children}

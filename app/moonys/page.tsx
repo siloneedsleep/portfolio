@@ -26,6 +26,7 @@ export default async function MoonysHomePage({
       roleBadge={ctx.profile.roleBadge}
       isAdmin={ctx.isAdmin}
       botBan={ctx.profile.botBan}
+      initialProfile={ctx.profile}
     >
       <HomeHub initialProfile={ctx.profile} adminDenied={adminDenied} />
     </MoonysAppShell>
