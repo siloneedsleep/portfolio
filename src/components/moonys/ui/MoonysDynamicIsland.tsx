@@ -20,26 +20,32 @@ export interface MoonysDynamicIslandProps {
   onOpenSpotlight: () => void;
 }
 
-const CLOSE_GRACE_DELAY_MS = 140;
+const CLOSE_GRACE_DELAY_MS = 55;
+
+const IDLE_WIDTH = 178;
+const IDLE_HEIGHT = 38;
+const EXPANDED_WIDTH = 390;
+const EXPANDED_HEIGHT = 178;
 
 const EXPAND_SPRING = {
   type: "spring" as const,
-  stiffness: 400,
-  damping: 21,
-  mass: 0.85,
+  stiffness: 320,
+  damping: 18,
+  mass: 0.9,
 };
 
 const COLLAPSE_SPRING = {
   type: "spring" as const,
-  stiffness: 420,
-  damping: 26,
-  mass: 0.75,
+  stiffness: 380,
+  damping: 23,
+  mass: 0.8,
 };
 
 /**
  * MoonysDynamicIsland — Top-center floating elastic Dynamic Island pill.
- * Uses an underdamped spring (overshoot & settle) to morph from a 36px pill into
- * a frosted obsidian squircle without shifting page layout underneath.
+ * Animates explicit width, height, and borderRadius simultaneously on a single
+ * underdamped spring (visible rubbery overshoot & settle) with zero layout shift
+ * and cross-fading absolute inner layers (no mode="wait" stutter).
  */
 export function MoonysDynamicIsland({
   profile,
@@ -154,89 +160,120 @@ export function MoonysDynamicIsland({
 
   return (
     <div
-      className="pointer-events-none sticky top-7 z-30 mb-4 h-9 w-full"
-      style={{ marginTop: 4 }}
+      className="pointer-events-none sticky top-7 z-30 mb-4 w-full"
+      style={{ height: IDLE_HEIGHT, marginTop: 4 }}
     >
       <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center px-2">
         <motion.div
           ref={containerRef}
-          layout={!prefersReduced}
           onPointerEnter={handlePointerEnter}
           onPointerLeave={handlePointerLeave}
           whileTap={prefersReduced ? undefined : { scale: 0.975 }}
+          initial={false}
           animate={{
-            borderRadius: expanded ? 28 : 9999,
+            width: expanded ? EXPANDED_WIDTH : IDLE_WIDTH,
+            height: expanded ? EXPANDED_HEIGHT : IDLE_HEIGHT,
+            borderRadius: expanded ? 30 : 999,
           }}
           transition={activeSpring}
-          className={`pointer-events-auto origin-top overflow-hidden border border-white/15 bg-[#101116]/82 shadow-[0_20px_50px_rgba(0,0,0,0.65)] backdrop-blur-2xl ${
-            expanded ? "w-[min(92vw,390px)]" : "h-9 max-w-[92vw]"
-          }`}
+          className="pointer-events-auto relative origin-top overflow-hidden"
           style={{
+            maxWidth: "92vw",
             transformOrigin: "top center",
+            background: "rgba(18, 19, 24, 0.74)",
+            backdropFilter: "blur(28px) saturate(165%)",
+            WebkitBackdropFilter: "blur(28px) saturate(165%)",
+            border: "1px solid rgba(255, 255, 255, 0.11)",
             boxShadow: expanded
-              ? "inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 20px 50px rgba(0, 0, 0, 0.65)"
-              : "inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 32px rgba(0, 0, 0, 0.55)",
+              ? "inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 24px 60px rgba(0, 0, 0, 0.58)"
+              : "inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 10px 28px rgba(0, 0, 0, 0.48)",
+            willChange: "width, height, border-radius, transform",
           }}
         >
-          <AnimatePresence mode="wait" initial={false}>
+          <AnimatePresence initial={false}>
             {!expanded ? (
-              /* ==================== COMPACT IDLE PILL (36px) ==================== */
+              /* ==================== COMPACT IDLE PILL (178 × 38) ==================== */
               <motion.div
                 key="island-idle"
-                initial={prefersReduced ? false : { opacity: 0, filter: "blur(4px)", scale: 0.96 }}
-                animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
-                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, filter: "blur(4px)", scale: 0.96 }}
-                transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                className="flex h-9 items-center gap-2 px-3"
+                initial={
+                  prefersReduced
+                    ? { opacity: 0 }
+                    : { opacity: 0, scale: 0.9, filter: "blur(5px)" }
+                }
+                animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+                exit={
+                  prefersReduced
+                    ? { opacity: 0 }
+                    : { opacity: 0, scale: 0.88, filter: "blur(5px)" }
+                }
+                transition={{
+                  duration: prefersReduced ? 0.1 : 0.16,
+                  delay: expanded ? 0 : 0.04,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                className="absolute inset-0 flex items-center justify-center gap-2 px-3"
               >
-              <button
-                type="button"
-                onPointerUp={handleTapToggle}
-                aria-expanded={false}
-                aria-label="Mở rộng thanh trạng thái Moonys Hub"
-                className="flex min-w-0 items-center gap-2 border-0 bg-transparent p-0 text-left text-xs text-white"
-              >
-                <motion.span
-                  aria-hidden="true"
-                  animate={
-                    prefersReduced
-                      ? undefined
-                      : { scale: [1, 1.28, 1], opacity: [0.78, 1, 0.78] }
-                  }
-                  transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{
-                    background: priorityNotice.dotColor,
-                    boxShadow: `0 0 8px ${priorityNotice.dotColor}`,
-                  }}
-                />
-                <span className="whitespace-nowrap font-semibold tracking-tight text-purple-50">
-                  Moonys Hub
-                </span>
-              </button>
+                <button
+                  type="button"
+                  onPointerUp={handleTapToggle}
+                  aria-expanded={false}
+                  aria-label="Mở rộng thanh trạng thái Moonys Hub"
+                  className="flex min-w-0 items-center gap-2 border-0 bg-transparent p-0 text-left text-xs text-white"
+                >
+                  <motion.span
+                    aria-hidden="true"
+                    animate={
+                      prefersReduced
+                        ? undefined
+                        : { scale: [1, 1.28, 1], opacity: [0.78, 1, 0.78] }
+                    }
+                    transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{
+                      background: priorityNotice.dotColor,
+                      boxShadow: `0 0 8px ${priorityNotice.dotColor}`,
+                    }}
+                  />
+                  <span className="whitespace-nowrap font-semibold tracking-tight text-purple-50">
+                    Moonys Hub
+                  </span>
+                </button>
 
-              <span className="h-3.5 w-px shrink-0 bg-white/15" aria-hidden="true" />
+                <span className="h-3.5 w-px shrink-0 bg-white/15" aria-hidden="true" />
 
-              <button
-                type="button"
-                onClick={onOpenSpotlight}
-                aria-label="Mở tìm kiếm nhanh Spotlight (Cmd+K)"
-                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-purple-300/20 bg-purple-500/15 px-2 py-0.5 text-[11px] font-medium text-purple-100 transition hover:bg-purple-500/25"
+                <button
+                  type="button"
+                  onClick={onOpenSpotlight}
+                  aria-label="Mở tìm kiếm nhanh Spotlight (Cmd+K)"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-purple-300/20 bg-purple-500/15 px-2 py-0.5 text-[11px] font-medium text-purple-100 transition hover:bg-purple-500/25"
+                >
+                  <Search size={11} strokeWidth={1.7} aria-hidden="true" />
+                  <kbd className="mapp-mono text-[10px]">⌘K</kbd>
+                </button>
+              </motion.div>
+            ) : (
+              /* ==================== EXPANDED ELASTIC SQUIRCLE (390 × 178) ==================== */
+              <motion.div
+                key="island-expanded"
+                initial={
+                  prefersReduced
+                    ? { opacity: 0 }
+                    : { opacity: 0, scale: 0.92, filter: "blur(8px)" }
+                }
+                animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+                exit={
+                  prefersReduced
+                    ? { opacity: 0 }
+                    : { opacity: 0, scale: 0.92, filter: "blur(6px)" }
+                }
+                transition={{
+                  duration: prefersReduced ? 0.1 : 0.22,
+                  delay: expanded ? 0.05 : 0,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                className="absolute inset-0 flex flex-col justify-between p-4"
+                style={{ width: EXPANDED_WIDTH, maxWidth: "92vw" }}
               >
-                <Search size={11} strokeWidth={1.7} aria-hidden="true" />
-                <kbd className="mapp-mono text-[10px]">⌘K</kbd>
-              </button>
-            </motion.div>
-          ) : (
-            /* ==================== EXPANDED ORGANIC ISLAND ==================== */
-            <motion.div
-              key="island-expanded"
-              initial={prefersReduced ? false : { opacity: 0, filter: "blur(6px)", scale: 0.96 }}
-              animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
-              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, filter: "blur(4px)", scale: 0.97 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              className="grid gap-3 p-3.5"
-            >
               {/* Top Row: Live Session User + Role Pill + Live Balance */}
               <div className="flex items-center justify-between gap-2.5">
                 <Link
