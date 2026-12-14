@@ -12,6 +12,8 @@ import { RoleTierIcon, stripEmoji } from "@/components/nocturne";
 import type { MoonysRole, RoleBadgeTone } from "@/src/lib/moonys-db";
 import { FloatingTooltip } from "./FloatingTooltip";
 import { LevelProgressWidget } from "./LevelProgressWidget";
+import { NoelSantaHat } from "./NoelSantaHat";
+import { NoelToggleButton } from "./NoelToggleButton";
 
 const COLLAPSED_WIDTH = 68;
 const EXPANDED_WIDTH = 256;
@@ -409,6 +411,7 @@ export function MoonysGlassSidebar({
             >
               <span
                 style={{
+                  position: "relative",
                   width: 36,
                   height: 36,
                   borderRadius: 999,
@@ -428,6 +431,7 @@ export function MoonysGlassSidebar({
                       : "0 0 14px rgba(139, 92, 246, 0.35)",
                 }}
               >
+                <NoelSantaHat size={20} />
                 {user.avatarUrl && !avatarFailed ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -819,6 +823,8 @@ export function MoonysGlassSidebar({
             infiniteExp={user.infiniteExp}
             collapsed={!showLabels}
           />
+
+          <NoelToggleButton collapsed={!showLabels} />
 
           <div
             style={{

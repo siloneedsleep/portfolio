@@ -4662,3 +4662,92 @@ dialog.mgame-dialog::backdrop {
 .mapp-v2-tf-btn:active {
   transform: scale(0.97);
 }
+
+
+/* ==========================================================================
+   LIGHTWEIGHT GLASSY NOEL FAIRY LIGHTS (TOP EDGE, 24PX, GPU-COMPOSITED)
+   ========================================================================== */
+
+.mapp-noel-lights {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 24px;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+  user-select: none;
+}
+
+.mapp-noel-wire {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 24px;
+}
+
+.mapp-noel-bulbs {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0 18px;
+  width: 100%;
+  height: 24px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.mapp-noel-bulb-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 2px;
+}
+
+.mapp-noel-bulb-wrap:nth-child(even) {
+  padding-top: 5px;
+}
+
+.mapp-noel-socket {
+  width: 4px;
+  height: 3px;
+  border-radius: 1px 1px 0 0;
+  background: rgba(148, 163, 184, 0.55);
+}
+
+.mapp-noel-bulb {
+  width: 7px;
+  height: 11px;
+  border-radius: 50% 50% 55% 55%;
+  background: var(--bulb-color, #fde047);
+  box-shadow:
+    0 0 8px var(--bulb-glow, rgba(253, 224, 71, 0.72)),
+    0 0 16px var(--bulb-glow, rgba(253, 224, 71, 0.45));
+  opacity: 0.78;
+  will-change: opacity, transform;
+}
+
+@keyframes mappNoelBulbPulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mapp-noel-bulb {
+    animation: mappNoelBulbPulse var(--bulb-duration, 2.8s) ease-in-out var(--bulb-delay, 0s) infinite;
+  }
+}
+
+@media (max-width: 768px) {
+  .mapp-noel-bulb-wrap:nth-child(odd) {
+    display: none;
+  }
+}

@@ -24,6 +24,8 @@ import { useDiscordActivity } from "@/components/moonys/discord-activity-provide
 import type { BotBanInfo } from "@/src/lib/bot-ban";
 import type { LiveUserProfile, MoonysRole, RoleBadgeTone } from "@/src/lib/moonys-db";
 import { MoonysGlassSidebar, type SidebarNavItem } from "./MoonysGlassSidebar";
+import { NoelSantaHat } from "./NoelSantaHat";
+import { NoelToggleButton } from "./NoelToggleButton";
 import { SpotlightGlassCard } from "./spotlight-glass-card";
 
 export type NavKey =
@@ -292,7 +294,12 @@ export function MoonysAppShell({
             href="/moonys"
             style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}
           >
-            <span className="mapp-brand-avatar xs" aria-hidden="true">
+            <span
+              className="mapp-brand-avatar xs"
+              aria-hidden="true"
+              style={{ position: "relative", overflow: "visible" }}
+            >
+              <NoelSantaHat size={18} style={{ top: -8, right: -6 }} />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/moonys/moonys-avatar.jpg" alt="" width={30} height={30} />
             </span>
@@ -304,24 +311,27 @@ export function MoonysAppShell({
             </strong>
           </Link>
 
-          <Link
-            href={`/moonys/u/${userId}`}
-            style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
-            title="Hồ sơ của bạn"
-          >
-            <span className="mapp-role-pill" data-tone={effectiveBadge.tone}>
-              <RoleTierIcon tier={effectiveBadge.tier} size={12} />
-              <span>{stripEmoji(effectiveBadge.label)}</span>
-            </span>
-            <span
-              className="mapp-avatar-ring"
-              data-gold={isGold || effectiveBadge.tone === "gold" ? "true" : "false"}
-              data-cyan={isCyan || effectiveBadge.tone === "cyan" ? "true" : "false"}
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <NoelToggleButton compact />
+            <Link
+              href={`/moonys/u/${userId}`}
+              style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
+              title="Hồ sơ của bạn"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={resolvedAvatarUrl} alt="" width={28} height={28} />
-            </span>
-          </Link>
+              <span className="mapp-role-pill" data-tone={effectiveBadge.tone}>
+                <RoleTierIcon tier={effectiveBadge.tier} size={12} />
+                <span>{stripEmoji(effectiveBadge.label)}</span>
+              </span>
+              <span
+                className="mapp-avatar-ring"
+                data-gold={isGold || effectiveBadge.tone === "gold" ? "true" : "false"}
+                data-cyan={isCyan || effectiveBadge.tone === "cyan" ? "true" : "false"}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={resolvedAvatarUrl} alt="" width={28} height={28} />
+              </span>
+            </Link>
+          </div>
         </div>
 
         {showFullBanLock && effectiveBan ? (

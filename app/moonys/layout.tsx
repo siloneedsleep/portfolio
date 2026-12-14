@@ -3,6 +3,9 @@ import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { DiscordActivityProvider } from "@/components/moonys/discord-activity-provider";
 import { CosmicGlassBackdrop } from "@/src/components/moonys/ui/CosmicGlassBackdrop";
+import { NoelFairyLights } from "@/src/components/moonys/ui/NoelFairyLights";
+import { NoelSnowfallOverlay } from "@/src/components/moonys/ui/NoelSnowfallOverlay";
+import { NoelThemeProvider } from "@/src/components/moonys/ui/NoelThemeProvider";
 import "./style.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -79,12 +82,16 @@ export default async function Layout({
         className="moonys-body min-h-screen"
         style={{ backgroundColor: "#030510", minHeight: "100vh" }}
       >
-        <CosmicGlassBackdrop />
-        <div className="mapp-root-layer">
-          <DiscordActivityProvider clientId={clientId}>
-            {children}
-          </DiscordActivityProvider>
-        </div>
+        <NoelThemeProvider>
+          <CosmicGlassBackdrop />
+          <NoelFairyLights />
+          <NoelSnowfallOverlay />
+          <div className="mapp-root-layer">
+            <DiscordActivityProvider clientId={clientId}>
+              {children}
+            </DiscordActivityProvider>
+          </div>
+        </NoelThemeProvider>
       </body>
     </html>
   );
