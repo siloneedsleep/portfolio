@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
   Award,
+  BookOpen,
   Check,
   Coins,
   Copy,
@@ -18,11 +19,14 @@ import {
   Moon,
   Snowflake,
   Sparkles,
+  Ticket,
 } from "lucide-react";
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { RingTierIcon, RoleTierIcon, stripEmoji } from "@/components/nocturne";
+import type { AlbumCardDefinition } from "@/src/lib/album-catalog";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
+import { AlbumCardArtwork } from "@/src/components/moonys/ui/AlbumCardArtwork";
 import { HolographicFoilCard } from "@/src/components/moonys/ui/HolographicFoilCard";
 import {
   CONSTELLATION_BY_ID,
@@ -90,9 +94,21 @@ function ProfileSkeleton() {
 export function PublicProfileShowcase({
   profile,
   constellationPrestige,
+  pinnedAlbumCards = [],
+  albumUniqueCount = 0,
+  seasonPassShowcase = null,
 }: {
   profile: LiveUserProfile;
   constellationPrestige?: UserConstellationPublicBadge | null;
+  pinnedAlbumCards?: Array<{ card: AlbumCardDefinition; quantity: number }>;
+  albumUniqueCount?: number;
+  seasonPassShowcase?: {
+    seasonTitle: string;
+    isVip: boolean;
+    currentTier: number;
+    hasWinterTitle: boolean;
+    hasSeason1Badge: boolean;
+  } | null;
 }) {
   const prefersReduced = useReducedMotion();
   const [hydrated, setHydrated] = useState(false);
@@ -197,6 +213,24 @@ export function PublicProfileShowcase({
                 </span>
 
                 <div className="flex flex-wrap gap-2">
+                  {seasonPassShowcase?.isVip ? (
+                    <Link
+                      href="/moonys/pass"
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-300/45 bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-100 transition hover:bg-amber-500/30"
+                    >
+                      <Ticket size={11} />
+                      <span>VIP Pass Cấp {seasonPassShowcase.currentTier}</span>
+                    </Link>
+                  ) : null}
+                  {seasonPassShowcase?.hasSeason1Badge ? (
+                    <Link
+                      href="/moonys/pass"
+                      className="inline-flex items-center gap-1 rounded-full border border-pink-300/45 bg-pink-500/20 px-2.5 py-0.5 text-[11px] font-bold text-pink-100 transition hover:bg-pink-500/30"
+                    >
+                      <Sparkles size={11} />
+                      <span>Huy Hiệu Hologram Mùa 1</span>
+                    </Link>
+                  ) : null}
                   {profile.winter.vipFrostFrame ? (
                     <span className="badge badge-aurora">
                       <Snowflake size={11} strokeWidth={1.5} aria-hidden="true" />
@@ -232,6 +266,14 @@ export function PublicProfileShowcase({
                         <RoleTierIcon tier={profile.roleBadge.tier} size={12} />
                         <span>{stripEmoji(profile.roleBadge.label)}</span>
                       </span>
+                      {seasonPassShowcase?.hasWinterTitle ? (
+                        <Link
+                          href="/moonys/pass"
+                          className="inline-flex items-center gap-1 rounded-full border border-sky-300/50 bg-sky-500/20 px-2.5 py-0.5 text-xs font-bold text-sky-100 shadow-[0_0_12px_rgba(56,189,248,0.28)] transition hover:brightness-110"
+                        >
+                          <span>❄️ Kẻ Gác Đêm Tháng 12</span>
+                        </Link>
+                      ) : null}
                       {constellationPrestige?.equippedBadge ? (() => {
                         const emblem =
                           CONSTELLATION_BY_ID[constellationPrestige.equippedBadge];
@@ -468,6 +510,51 @@ export function PublicProfileShowcase({
                 />
               </div>
             </motion.section>
+
+            {/* 3b. Pinned Collectible Holographic Card Showcase (Up to 3 Cards) */}
+            {pinnedAlbumCards.length > 0 ? (
+              <motion.section
+                variants={prefersReduced ? undefined : PROFILE_CARD_DEBLUR}
+                className="mapp-v2-glass-panel grid gap-3.5 p-5"
+                aria-label="Bộ sưu tập thẻ bài ghim"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="eyebrow">SỔ THẺ BÀI HOLOGRAM</span>
+                    <h2 className="m-0 mt-1 inline-flex items-center gap-2 text-base font-semibold text-white">
+                      <BookOpen
+                        size={16}
+                        strokeWidth={1.6}
+                        className="text-amber-300"
+                        aria-hidden="true"
+                      />
+                      <span>Kệ Trưng Bày Thẻ Bài Ghim</span>
+                      <span className="mapp-mono rounded-full border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[11px] font-bold text-purple-100">
+                        {albumUniqueCount}/24 lá
+                      </span>
+                    </h2>
+                  </div>
+                  <Link
+                    href="/moonys/album"
+                    className="text-xs font-medium text-amber-200/90 transition hover:text-white"
+                  >
+                    Mở Sổ Thẻ Bài →
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                  {pinnedAlbumCards.map((entry) => (
+                    <div key={entry.card.id} className="h-[224px]">
+                      <AlbumCardArtwork
+                        card={entry.card}
+                        quantity={entry.quantity}
+                        compact
+                      />
+                    </div>
+                  ))}
+                </div>
+              </motion.section>
+            ) : null}
 
             {/* 4. Marriage Certificate Glassy V2 Card (Holographic Foil) */}
             <motion.div variants={prefersReduced ? undefined : PROFILE_CARD_DEBLUR}>

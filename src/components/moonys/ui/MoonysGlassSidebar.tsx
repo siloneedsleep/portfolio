@@ -182,6 +182,18 @@ export function MoonysGlassSidebar({
       color: "#f43f5e",
     },
     {
+      key: "space-pass",
+      label: "Season Pass",
+      href: "/moonys/pass",
+      color: "#38bdf8",
+    },
+    {
+      key: "space-album",
+      label: "Sổ Thẻ Bài",
+      href: "/moonys/album",
+      color: "#f472b6",
+    },
+    {
       key: "space-constellation",
       label: "Chòm Sao",
       href: "/moonys/constellation",

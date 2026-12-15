@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
+  BookOpen,
   CircleDot,
   Compass,
   CornerDownLeft,
@@ -17,6 +18,7 @@ import {
   Search,
   Shield,
   Sparkles,
+  Ticket,
   Trophy,
   UserRound,
   X,
@@ -125,6 +127,8 @@ export function MoonysSpotlightSearch({
       { id: "games", group: "pages", label: "Kho Trò Chơi", sub: "Tất cả phòng game Moonys", href: "/moonys/games", icon: Gamepad2 },
       { id: "tet", group: "pages", label: "Sự Kiện Tết", sub: "Lì xì, Gieo quẻ & Lời chúc", href: "/moonys/tet", icon: Sparkles },
       { id: "redeem", group: "pages", label: "Kho Giftcode", sub: "Mở két sắt nhập mã & vòng quay Gacha", href: "/moonys/redeem", icon: Gift },
+      { id: "pass", group: "pages", label: "Season Pass", sub: "Mùa 1 Đêm Đông Ánh Trăng · 30 cấp Miễn phí & VIP Cosmic", href: "/moonys/pass", icon: Ticket },
+      { id: "album", group: "pages", label: "Sổ Thẻ Bài", sub: "Xé gói thẻ 3D Hologram, ghép 3 lá trùng & ghim Hồ sơ", href: "/moonys/album", icon: BookOpen },
       { id: "constellation", group: "pages", label: "Chòm Sao", sub: "Thắp sao thiên hà & mở khóa Tinh Ấn hồ sơ", href: "/moonys/constellation", icon: Compass },
       { id: "jukebox", group: "pages", label: "Đĩa Than", sub: "Nhạc Lo-Fi, Loa Toàn Web & Pháo Hoa server", href: "/moonys/jukebox", icon: Disc3 },
       { id: "monument", group: "pages", label: "Tường Danh Vọng", sub: "100 ô pha lê vĩnh cửu & chiếm lĩnh 1.5×", href: "/moonys/monument", icon: Gem },

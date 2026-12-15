@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import {
+  BookOpen,
   Compass,
   Disc3,
   Gamepad2,
@@ -11,6 +12,7 @@ import {
   RefreshCw,
   Shield,
   Sparkles,
+  Ticket,
   Trophy,
   UserRound,
   type LucideIcon,
@@ -39,6 +41,8 @@ export type NavKey =
   | "games"
   | "tet"
   | "redeem"
+  | "pass"
+  | "album"
   | "constellation"
   | "jukebox"
   | "monument"
@@ -222,6 +226,18 @@ export function MoonysAppShell({
     { key: "games", label: "Game Hub", href: "/moonys/games", icon: Gamepad2 },
     { key: "tet", label: "Sự Kiện Tết", href: "/moonys/tet", icon: Sparkles },
     { key: "redeem", label: "Giftcode", href: "/moonys/redeem", icon: Gift },
+    {
+      key: "pass",
+      label: "Season Pass",
+      href: "/moonys/pass",
+      icon: Ticket,
+    },
+    {
+      key: "album",
+      label: "Sổ Thẻ Bài",
+      href: "/moonys/album",
+      icon: BookOpen,
+    },
     {
       key: "constellation",
       label: "Chòm Sao",
