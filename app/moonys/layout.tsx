@@ -3,6 +3,7 @@ import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { DiscordActivityProvider } from "@/components/moonys/discord-activity-provider";
 import { CosmicGlassBackdrop } from "@/src/components/moonys/ui/CosmicGlassBackdrop";
+import { MoonysBroadcastOverlay } from "@/src/components/moonys/ui/MoonysBroadcastOverlay";
 import { NoelFairyLights } from "@/src/components/moonys/ui/NoelFairyLights";
 import { NoelSnowfallOverlay } from "@/src/components/moonys/ui/NoelSnowfallOverlay";
 import { NoelThemeProvider } from "@/src/components/moonys/ui/NoelThemeProvider";
@@ -87,6 +88,7 @@ export default async function Layout({
             <CosmicGlassBackdrop />
             <NoelFairyLights />
             <NoelSnowfallOverlay />
+            <MoonysBroadcastOverlay />
             <div className="mapp-root-layer">{children}</div>
           </DiscordActivityProvider>
         </NoelThemeProvider>

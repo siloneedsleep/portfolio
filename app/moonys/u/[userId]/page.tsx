@@ -1,9 +1,15 @@
 import Link from "next/link";
 import { PublicProfileShowcase } from "@/components/moonys/public-profile-showcase";
+import {
+  CONSTELLATION_CATALOG,
+  isConstellationId,
+  type UserConstellationPublicBadge,
+} from "@/src/components/moonys/ui/constellation-catalog";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 import {
   getLiveUserProfile,
   isValidSnowflake,
+  moonysDb,
   type LiveUserProfile,
 } from "@/src/lib/moonys-db";
 
@@ -57,5 +63,55 @@ export default async function PublicProfilePage({
     );
   }
 
-  return <PublicProfileShowcase profile={profile} />;
+  let constellationPrestige: UserConstellationPublicBadge | null = null;
+  try {
+    const db = await moonysDb();
+    const cDoc = await db
+      .collection<{
+        _id: string;
+        completed_constellations?: string[];
+        equipped_badge?: string | null;
+        progress?: Record<string, unknown>;
+        total_spent?: number;
+      }>("moonys_constellations")
+      .findOne({ _id: `${profile.guildId}:${userId}` });
+    if (cDoc) {
+      const completed = Array.isArray(cDoc.completed_constellations)
+        ? cDoc.completed_constellations.filter(isConstellationId)
+        : [];
+      const equipped =
+        cDoc.equipped_badge &&
+        isConstellationId(cDoc.equipped_badge) &&
+        completed.includes(cDoc.equipped_badge)
+          ? cDoc.equipped_badge
+          : completed[0] ?? null;
+      let totalStarsLit = 0;
+      if (cDoc.progress && typeof cDoc.progress === "object") {
+        const prog = cDoc.progress as Record<string, unknown>;
+        for (const def of CONSTELLATION_CATALOG) {
+          totalStarsLit += Math.max(
+            0,
+            Math.min(def.stars.length, Math.trunc(Number(prog[def.id] ?? 0))),
+          );
+        }
+      }
+      if (totalStarsLit > 0 || completed.length > 0) {
+        constellationPrestige = {
+          equippedBadge: equipped,
+          completedConstellations: completed,
+          totalStarsLit,
+          totalSpent: Math.max(0, Math.trunc(Number(cDoc.total_spent ?? 0))),
+        };
+      }
+    }
+  } catch {
+    constellationPrestige = null;
+  }
+
+  return (
+    <PublicProfileShowcase
+      profile={profile}
+      constellationPrestige={constellationPrestige}
+    />
+  );
 }

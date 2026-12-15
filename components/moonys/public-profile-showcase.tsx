@@ -24,6 +24,10 @@ import React, { useEffect, useState } from "react";
 import { RingTierIcon, RoleTierIcon, stripEmoji } from "@/components/nocturne";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
 import { HolographicFoilCard } from "@/src/components/moonys/ui/HolographicFoilCard";
+import {
+  CONSTELLATION_BY_ID,
+  type UserConstellationPublicBadge,
+} from "@/src/components/moonys/ui/constellation-catalog";
 import { SkeletonShimmer } from "@/src/components/moonys/ui/SkeletonShimmer";
 import { StatCard } from "@/src/components/moonys/ui/StatCard";
 import { useCountUp } from "@/src/components/moonys/ui/useCountUp";
@@ -83,7 +87,13 @@ function ProfileSkeleton() {
   );
 }
 
-export function PublicProfileShowcase({ profile }: { profile: LiveUserProfile }) {
+export function PublicProfileShowcase({
+  profile,
+  constellationPrestige,
+}: {
+  profile: LiveUserProfile;
+  constellationPrestige?: UserConstellationPublicBadge | null;
+}) {
   const prefersReduced = useReducedMotion();
   const [hydrated, setHydrated] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
@@ -222,6 +232,25 @@ export function PublicProfileShowcase({ profile }: { profile: LiveUserProfile })
                         <RoleTierIcon tier={profile.roleBadge.tier} size={12} />
                         <span>{stripEmoji(profile.roleBadge.label)}</span>
                       </span>
+                      {constellationPrestige?.equippedBadge ? (() => {
+                        const emblem =
+                          CONSTELLATION_BY_ID[constellationPrestige.equippedBadge];
+                        return (
+                          <Link
+                            href="/moonys/constellation"
+                            title={`Chòm sao đã hoàn tất: ${emblem.name}`}
+                            className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold text-white transition hover:brightness-110"
+                            style={{
+                              borderColor: `${emblem.accentHex}99`,
+                              background: `${emblem.accentHex}26`,
+                              boxShadow: `0 0 14px ${emblem.glowRgba.replace("0.65", "0.38")}`,
+                            }}
+                          >
+                            <span>{emblem.symbol}</span>
+                            <span>{emblem.badgeLabel}</span>
+                          </Link>
+                        );
+                      })() : null}
                     </div>
 
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-purple-200/75">
@@ -240,6 +269,26 @@ export function PublicProfileShowcase({ profile }: { profile: LiveUserProfile })
                         <span>{copiedId ? "Đã chép ID" : `ID: ${profile.userId}`}</span>
                       </button>
                     </div>
+
+                    {constellationPrestige &&
+                    constellationPrestige.completedConstellations.length > 0 ? (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        {constellationPrestige.completedConstellations.map(
+                          (cid) => {
+                            const cDef = CONSTELLATION_BY_ID[cid];
+                            return (
+                              <span
+                                key={cid}
+                                className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-purple-100"
+                              >
+                                <span>{cDef.symbol}</span>
+                                <span>{cDef.name}</span>
+                              </span>
+                            );
+                          },
+                        )}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
 

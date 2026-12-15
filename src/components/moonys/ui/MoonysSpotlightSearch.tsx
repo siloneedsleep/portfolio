@@ -3,9 +3,12 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   CircleDot,
+  Compass,
   CornerDownLeft,
   Crown,
+  Disc3,
   Gamepad2,
+  Gem,
   Gift,
   Grid3x3,
   Hash,
@@ -121,7 +124,10 @@ export function MoonysSpotlightSearch({
       { id: "2048", group: "pages", label: "2048", sub: "Ghép ô nhận thưởng MoonCoin", href: "/moonys/games/2048", icon: Hash },
       { id: "games", group: "pages", label: "Kho Trò Chơi", sub: "Tất cả phòng game Moonys", href: "/moonys/games", icon: Gamepad2 },
       { id: "tet", group: "pages", label: "Sự Kiện Tết", sub: "Lì xì, Gieo quẻ & Lời chúc", href: "/moonys/tet", icon: Sparkles },
-      { id: "redeem", group: "pages", label: "Kho Giftcode", sub: "Mở két sắt nhập mã nhận quà", href: "/moonys/redeem", icon: Gift },
+      { id: "redeem", group: "pages", label: "Kho Giftcode", sub: "Mở két sắt nhập mã & vòng quay Gacha", href: "/moonys/redeem", icon: Gift },
+      { id: "constellation", group: "pages", label: "Chòm Sao", sub: "Thắp sao thiên hà & mở khóa Tinh Ấn hồ sơ", href: "/moonys/constellation", icon: Compass },
+      { id: "jukebox", group: "pages", label: "Đĩa Than", sub: "Nhạc Lo-Fi, Loa Toàn Web & Pháo Hoa server", href: "/moonys/jukebox", icon: Disc3 },
+      { id: "monument", group: "pages", label: "Tường Danh Vọng", sub: "100 ô pha lê vĩnh cửu & chiếm lĩnh 1.5×", href: "/moonys/monument", icon: Gem },
       { id: "lb", group: "pages", label: "Bảng Xếp Hạng", sub: "Bục Top 3 & bảng điểm toàn server", href: "/moonys/leaderboard", icon: Trophy },
       { id: "me", group: "pages", label: "Hồ Sơ Của Tôi", sub: `Xem thẻ công khai ID ${userId}`, href: `/moonys/u/${userId}`, icon: UserRound },
       ...(isAdmin

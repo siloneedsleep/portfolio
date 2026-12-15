@@ -182,10 +182,22 @@ export function MoonysGlassSidebar({
       color: "#f43f5e",
     },
     {
-      key: "space-chess",
-      label: "Cờ Vua & Caro",
-      href: "/moonys/games/chess",
-      color: "#f59e0b",
+      key: "space-constellation",
+      label: "Chòm Sao",
+      href: "/moonys/constellation",
+      color: "#c084fc",
+    },
+    {
+      key: "space-jukebox",
+      label: "Đĩa Than",
+      href: "/moonys/jukebox",
+      color: "#38bdf8",
+    },
+    {
+      key: "space-monument",
+      label: "Tường Danh Vọng",
+      href: "/moonys/monument",
+      color: "#facc15",
     },
     {
       key: "space-profile",
