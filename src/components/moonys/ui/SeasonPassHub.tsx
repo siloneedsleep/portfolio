@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
 import {
   getActiveSeason,
@@ -34,6 +35,8 @@ import {
   type SeasonDefinition,
 } from "@/src/lib/season-pass-catalog";
 import { AnimatedNumber } from "./animated-number";
+import { BorderBeam } from "./border-beam";
+import { SlideToConfirm } from "./SlideToConfirm";
 
 function formatCountdownVi(endsAtIso: string, nowMs: number): string {
   const endMs = new Date(endsAtIso).getTime();
@@ -195,7 +198,9 @@ export function SeasonPassHub({
         infiniteBalance?: boolean;
       };
       if (!res.ok || !data.ok) {
-        setError(data.error || "Không thể mở khóa VIP Cosmic Pass.");
+        const msg = data.error || "Không thể mở khóa VIP Cosmic Pass.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
       setIsVip(true);
@@ -207,11 +212,13 @@ export function SeasonPassHub({
         setInfiniteBalance(data.infiniteBalance);
       }
       fireGoldConfetti();
-      setNotice(
-        "Chúc mừng! Bạn đã kích hoạt Nhánh VIP Cosmic Pass Mùa 1 (Đêm Đông Ánh Trăng)!",
-      );
+      const okMsg = "Đã kích hoạt nhánh VIP Cosmic Pass Mùa 1.";
+      setNotice(okMsg);
+      toast.success(okMsg);
     } catch {
-      setError("Lỗi kết nối máy chủ Moonys.");
+      const msg = "Lỗi kết nối máy chủ Moonys.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setBusyAction(null);
     }
@@ -240,7 +247,9 @@ export function SeasonPassHub({
         infiniteBalance?: boolean;
       };
       if (!res.ok || !data.ok) {
-        setError(data.error || "Không thể mua cấp Season Pass.");
+        const msg = data.error || "Không thể mua cấp Season Pass.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
       if (typeof data.passXp === "number") setPassXp(data.passXp);
@@ -254,9 +263,13 @@ export function SeasonPassHub({
       if (typeof data.infiniteBalance === "boolean") {
         setInfiniteBalance(data.infiniteBalance);
       }
-      setNotice(`Đã tăng nhanh +${count} cấp Season Pass thành công!`);
+      const okMsg = `Đã tăng +${count} cấp Season Pass.`;
+      setNotice(okMsg);
+      toast.success(okMsg);
     } catch {
-      setError("Lỗi kết nối khi mua cấp Season Pass.");
+      const msg = "Lỗi kết nối khi mua cấp Season Pass.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setBusyAction(null);
     }
@@ -285,7 +298,9 @@ export function SeasonPassHub({
         claimedVipTiers?: number[];
       };
       if (!res.ok || !data.ok) {
-        setError(data.error || "Không thể nhận mốc thưởng này.");
+        const msg = data.error || "Không thể nhận mốc thưởng này.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
       if (Array.isArray(data.claimedFreeTiers)) {
@@ -302,9 +317,13 @@ export function SeasonPassHub({
       if (tier === 30) {
         fireGoldConfetti();
       }
-      setNotice(data.message || `Đã nhận thưởng Cấp ${tier} thành công!`);
+      const okMsg = data.message || `Đã nhận thưởng Cấp ${tier}.`;
+      setNotice(okMsg);
+      toast.success(okMsg);
     } catch {
-      setError("Lỗi kết nối khi nhận thưởng.");
+      const msg = "Lỗi kết nối khi nhận thưởng.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setBusyAction(null);
     }
@@ -358,16 +377,22 @@ export function SeasonPassHub({
         }}
       >
         <div>
-          <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider">
+          <div className="flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider">
             <span
+              className="inline-flex items-center gap-1 leading-none"
               style={{
-                color: track === "vip" ? "#FDE047" : "#C4B5FD",
+                color: track === "vip" ? "#E5C158" : "#B8A9FF",
               }}
             >
-              {track === "vip" ? "👑 VIP Cosmic" : "❄️ Miễn Phí"}
+              {track === "vip" ? (
+                <Crown size={11} strokeWidth={1.6} />
+              ) : (
+                <Snowflake size={11} strokeWidth={1.6} />
+              )}
+              <span>{track === "vip" ? "VIP Cosmic" : "Miễn Phí"}</span>
             </span>
             {track === "vip" && !isVip ? (
-              <Lock size={11} className="text-amber-300/75" />
+              <Lock size={11} strokeWidth={1.6} className="text-[#E5C158]/70" />
             ) : null}
           </div>
 
@@ -422,60 +447,57 @@ export function SeasonPassHub({
     <div className="mx-auto w-full max-w-[1200px] pb-8">
       {/* Season 1 Winter / Noel Cosmic Hero Banner */}
       <section
-        className="mapp-v2-glass-panel relative mb-5 overflow-hidden p-5 sm:p-7"
-        style={{
-          background:
-            "radial-gradient(ellipse at 85% 10%, rgba(56, 189, 248, 0.22), transparent 55%), radial-gradient(ellipse at 15% 90%, rgba(250, 204, 21, 0.16), transparent 55%), rgba(18, 9, 38, 0.86)",
-        }}
+        className="relative mb-5 overflow-hidden rounded-2xl border border-white/[0.07] border-t-white/[0.15] bg-[#0F111A]/90 p-5 shadow-[0_20px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-7"
       >
+        {!isVip ? <BorderBeam tone="gold" durationSeconds={11} /> : null}
         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
           <div className="max-w-[680px]">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-300/40 bg-sky-500/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-sky-200">
-                <Snowflake size={12.5} />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#D5D7DE]">
+                <Snowflake size={12.5} strokeWidth={1.6} className="text-[#B8A9FF]" />
                 <span>SEASON {season.seasonNumber} · {season.seasonId}</span>
               </span>
 
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-amber-500/15 px-3 py-1 text-[11.5px] font-bold text-amber-200">
-                <Clock size={12.5} />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5C158]/25 bg-[#E5C158]/10 px-3 py-1 font-mono text-[11.5px] font-medium tabular-nums text-[#E5C158]">
+                <Clock size={12.5} strokeWidth={1.6} />
                 <span>{countdownLabel}</span>
               </span>
 
               {isVip ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/60 bg-amber-500/25 px-3 py-1 text-[11.5px] font-extrabold text-amber-100">
-                  <Crown size={12.5} />
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#E5C158]/40 bg-[#E5C158]/15 px-3 py-1 text-[11.5px] font-semibold text-[#E5C158]">
+                  <Crown size={12.5} strokeWidth={1.6} />
                   <span>ĐÃ KÍCH HOẠT VIP PASS</span>
                 </span>
               ) : null}
             </div>
 
-            <h1 className="m-0 mt-2.5 text-2xl font-extrabold text-white sm:text-3xl">
+            <h1 className="m-0 mt-2.5 text-2xl font-semibold tracking-[-0.02em] text-[#F4F5F7] sm:text-3xl">
               {season.title}
             </h1>
-            <p className="muted m-0 mt-1.5 text-sm leading-relaxed">
+            <p className="m-0 mt-1.5 text-sm leading-relaxed text-[#8A8F98]">
               {season.subtitle}
             </p>
           </div>
 
           {/* Live Wallet & Quick Album Link */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="rounded-2xl border border-purple-300/25 bg-[#120726]/85 px-4 py-2.5">
-              <span className="block text-[11px] text-purple-200/70">
+            <div className="rounded-xl border border-white/[0.07] border-t-white/[0.15] bg-[#0B0C12]/90 px-4 py-2.5">
+              <span className="block text-[11px] text-[#8A8F98]">
                 Số dư ví MoonCoin
               </span>
               <strong
-                className="text-base"
+                className="font-mono text-base tabular-nums"
                 style={{
                   color: inDebt
                     ? "#FDA4AF"
                     : infiniteBalance
-                      ? "#FDE68A"
-                      : "#FFFFFF",
+                      ? "#E5C158"
+                      : "#F4F5F7",
                 }}
               >
                 {infiniteBalance ? (
                   <span className="mapp-mono inline-flex items-center gap-1.5">
-                    <InfinityIcon size={16} />
+                    <InfinityIcon size={16} strokeWidth={1.6} />
                     <span>Vô hạn</span>
                   </span>
                 ) : (
@@ -486,118 +508,104 @@ export function SeasonPassHub({
 
             <Link
               href="/moonys/album"
-              className="inline-flex items-center gap-1.5 rounded-2xl border border-sky-300/30 bg-sky-500/15 px-3.5 py-2.5 text-xs font-bold text-sky-100 transition hover:bg-sky-500/25"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] border-t-white/[0.15] bg-white/[0.04] px-3.5 py-2.5 text-xs font-medium text-[#EDEDEF] transition duration-150 hover:bg-white/[0.08] active:scale-[0.98]"
             >
-              <Gift size={14} />
+              <Gift size={14} strokeWidth={1.6} className="text-[#B8A9FF]" />
               <span>Mở Sổ Thẻ Bài</span>
-              <ExternalLink size={12.5} />
+              <ExternalLink size={12.5} strokeWidth={1.6} className="text-[#8A8F98]" />
             </Link>
           </div>
         </div>
 
         {/* Tier Progress Bar & VIP / Tier-Skip Coin-Sink Actions */}
-        <div className="mt-5 grid grid-cols-1 gap-4 border-t border-white/10 pt-5 lg:grid-cols-[1fr_auto]">
+        <div className="mt-5 grid grid-cols-1 gap-4 border-t border-white/[0.07] pt-5 lg:grid-cols-[1fr_minmax(320px,420px)] lg:items-end">
           <div>
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <strong className="inline-flex items-center gap-1.5 text-sm text-white">
-                <Sparkles size={15} className="text-amber-300" />
+              <strong className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#F4F5F7]">
+                <Sparkles size={15} strokeWidth={1.6} className="text-[#E5C158]" />
                 <span>
                   Cấp hiện tại:{" "}
-                  <span className="mapp-mono text-amber-200">
+                  <span className="mapp-mono tabular-nums text-[#E5C158]">
                     {currentTier} / {season.maxTier}
                   </span>
                 </span>
               </strong>
 
-              <span className="mapp-mono text-purple-200/80">
+              <span className="mapp-mono tabular-nums text-[#8A8F98]">
                 {passXp.toLocaleString("vi-VN")} / {maxXp.toLocaleString("vi-VN")}{" "}
                 Pass XP{" "}
                 {currentTier < season.maxTier
-                  ? `(Tiến độ cấp kế: ${tierRemainderXp}/1.000 XP)`
-                  : "(ĐÃ ĐẠT CẤP TỐI ĐA)"}
+                  ? `(${tierRemainderXp}/1.000 XP)`
+                  : "(Tối đa)"}
               </span>
             </div>
 
-            <div className="h-3 w-full overflow-hidden rounded-full border border-white/10 bg-[#0B0518]">
+            <div className="h-2.5 w-full overflow-hidden rounded-full border border-white/[0.08] bg-[#07080D]">
               <motion.div
                 className="h-full rounded-full"
                 style={{
                   width: springWidthPct,
                   background:
-                    "linear-gradient(90deg, #38bdf8 0%, #a855f7 52%, #facc15 100%)",
-                  boxShadow: "0 0 16px rgba(168, 85, 247, 0.6)",
+                    "linear-gradient(90deg, #B8A9FF 0%, #E5C158 100%)",
                 }}
               />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-2">
             {!isVip ? (
-              <button
-                type="button"
+              <SlideToConfirm
+                tone="gold"
+                label="Kéo để mở khóa VIP Pass"
+                confirmedLabel="Đang kích hoạt VIP Pass..."
+                costLabel="25M MC"
+                loading={busyAction === "vip"}
                 disabled={
                   loading ||
                   Boolean(busyAction) ||
                   inDebt ||
                   isEconomyBanned
                 }
-                onClick={() => void handleUnlockVip()}
-                className="mapp-btn justify-center text-white"
-                style={{
-                  minBlockSize: 44,
-                  fontSize: 13,
-                  fontWeight: 800,
-                  background:
-                    inDebt || isEconomyBanned
-                      ? "rgba(244, 63, 94, 0.22)"
-                      : "linear-gradient(135deg, #d97706 0%, #f59e0b 52%, #ec4899 100%)",
-                  borderColor: "rgba(254, 240, 138, 0.45)",
-                  boxShadow: "0 10px 26px rgba(245, 158, 11, 0.35)",
-                }}
-              >
-                <Crown size={15} />
-                <span>
-                  {busyAction === "vip"
-                    ? "Đang kích hoạt..."
-                    : "👑 Mở Khóa VIP Pass — 25M"}
-                </span>
-              </button>
+                onConfirm={handleUnlockVip}
+              />
             ) : null}
 
-            <button
-              type="button"
-              disabled={
-                loading ||
-                Boolean(busyAction) ||
-                currentTier >= season.maxTier ||
-                inDebt ||
-                isEconomyBanned
-              }
-              onClick={() => void handleBuyTiers(1)}
-              className="mapp-btn justify-center border border-purple-300/35 bg-purple-500/20 text-white hover:bg-purple-500/30"
-              style={{ minBlockSize: 44, fontSize: 12.5, fontWeight: 700 }}
-            >
-              <Zap size={14} className="text-amber-300" />
-              <span>⚡ Mua +1 Cấp — 2M</span>
-            </button>
-
-            {season.maxTier - currentTier >= 5 ? (
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={
                   loading ||
                   Boolean(busyAction) ||
+                  currentTier >= season.maxTier ||
                   inDebt ||
                   isEconomyBanned
                 }
-                onClick={() => void handleBuyTiers(5)}
-                className="mapp-btn justify-center border border-sky-300/35 bg-sky-500/20 text-sky-100 hover:bg-sky-500/30"
-                style={{ minBlockSize: 44, fontSize: 12.5, fontWeight: 700 }}
+                onClick={() => void handleBuyTiers(1)}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/[0.09] border-t-white/[0.16] bg-white/[0.04] px-3 py-2.5 text-xs font-semibold text-[#EDEDEF] transition duration-150 hover:bg-white/[0.08] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <FastForward size={14} />
-                <span>+5 Cấp — 9.5M</span>
+                <Zap size={14} strokeWidth={1.6} className="text-[#E5C158]" />
+                <span>Mua +1 Cấp</span>
+                <span className="font-mono text-[11px] tabular-nums text-[#8A8F98]">2M</span>
               </button>
-            ) : null}
+
+              {season.maxTier - currentTier >= 5 ? (
+                <button
+                  type="button"
+                  disabled={
+                    loading ||
+                    Boolean(busyAction) ||
+                    inDebt ||
+                    isEconomyBanned
+                  }
+                  onClick={() => void handleBuyTiers(5)}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#B8A9FF]/25 bg-[#B8A9FF]/10 px-3 py-2.5 text-xs font-semibold text-[#EDEDEF] transition duration-150 hover:bg-[#B8A9FF]/15 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <FastForward size={14} strokeWidth={1.6} className="text-[#B8A9FF]" />
+                  <span>+5 Cấp</span>
+                  <span className="font-mono text-[11px] tabular-nums text-[#B8A9FF]">9.5M</span>
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
       </section>
@@ -672,6 +680,7 @@ export function SeasonPassHub({
 
         <div
           ref={trackScrollRef}
+          data-lenis-prevent
           className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 pt-1"
         >
           {season.tiers.map((tDef) => {

@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 import { headers } from "next/headers";
+import { Toaster } from "sonner";
 import { DiscordActivityProvider } from "@/components/moonys/discord-activity-provider";
 import { CosmicGlassBackdrop } from "@/src/components/moonys/ui/CosmicGlassBackdrop";
+import { FilmGrainOverlay } from "@/src/components/moonys/ui/FilmGrainOverlay";
 import { MoonysBroadcastOverlay } from "@/src/components/moonys/ui/MoonysBroadcastOverlay";
+import { MoonysSmoothScroll } from "@/src/components/moonys/ui/MoonysSmoothScroll";
 import { NoelFairyLights } from "@/src/components/moonys/ui/NoelFairyLights";
 import { NoelSnowfallOverlay } from "@/src/components/moonys/ui/NoelSnowfallOverlay";
 import { NoelThemeProvider } from "@/src/components/moonys/ui/NoelThemeProvider";
@@ -86,9 +89,27 @@ export default async function Layout({
         <NoelThemeProvider>
           <DiscordActivityProvider clientId={clientId}>
             <CosmicGlassBackdrop />
+            <FilmGrainOverlay />
+            <MoonysSmoothScroll />
             <NoelFairyLights />
             <NoelSnowfallOverlay />
             <MoonysBroadcastOverlay />
+            <Toaster
+              theme="dark"
+              position="top-right"
+              richColors={false}
+              toastOptions={{
+                style: {
+                  background: "rgba(17, 19, 27, 0.92)",
+                  border: "1px solid rgba(255, 255, 255, 0.1)",
+                  borderTopColor: "rgba(255, 255, 255, 0.18)",
+                  color: "#EDEDEF",
+                  backdropFilter: "blur(18px)",
+                  borderRadius: "14px",
+                  boxShadow: "0 16px 40px rgba(0, 0, 0, 0.55)",
+                },
+              }}
+            />
             <div className="mapp-root-layer">{children}</div>
           </DiscordActivityProvider>
         </NoelThemeProvider>

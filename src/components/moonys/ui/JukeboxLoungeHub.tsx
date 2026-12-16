@@ -25,8 +25,10 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { toast } from "sonner";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
 import { AnimatedNumber } from "./animated-number";
+import { SlideToConfirm } from "./SlideToConfirm";
 import {
   type ActiveBroadcastItem,
   AMBIENT_VINYL_TRACKS,
@@ -279,9 +281,14 @@ export function JukeboxLoungeHub({
     };
   }, [stopSynthEngine]);
 
-  async function handleBroadcastSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function executeBroadcast() {
     if (submittingBroadcast || inDebt || isEconomyBanned) return;
+    if (!message.trim()) {
+      const msg = "Hãy nhập nội dung lời nhắn trước khi phát sóng.";
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
 
     setSubmittingBroadcast(true);
     setError("");
@@ -307,7 +314,9 @@ export function JukeboxLoungeHub({
       };
 
       if (!res.ok || !data.ok) {
-        setError(data.error || "Không thể đăng phát thanh toàn web.");
+        const msg = data.error || "Không thể đăng phát thanh toàn web.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
 
@@ -323,15 +332,22 @@ export function JukeboxLoungeHub({
       }
 
       setMessage("");
-      setNotice(
-        `Đã phát sóng thông điệp lên Loa Toàn Web trong ${activePkg.label}!`,
-      );
+      const okMsg = `Đã phát sóng thông điệp lên Loa Toàn Web trong ${activePkg.label}.`;
+      setNotice(okMsg);
+      toast.success(okMsg);
       window.dispatchEvent(new CustomEvent("moonys:jukebox-refresh"));
     } catch {
-      setError("Lỗi kết nối máy chủ Moonys. Vui lòng thử lại.");
+      const msg = "Lỗi kết nối máy chủ Moonys. Vui lòng thử lại.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmittingBroadcast(false);
     }
+  }
+
+  async function handleBroadcastSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await executeBroadcast();
   }
 
   async function handleTriggerEffect(effectType: CelebrationEffectKey) {
@@ -359,7 +375,9 @@ export function JukeboxLoungeHub({
         if (typeof data.cooldownRemainingSec === "number") {
           setCooldownSec(data.cooldownRemainingSec);
         }
-        setError(data.error || "Không thể kích hoạt hiệu ứng toàn server.");
+        const msg = data.error || "Không thể kích hoạt hiệu ứng toàn server.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
 
@@ -371,12 +389,14 @@ export function JukeboxLoungeHub({
         setInfiniteBalance(data.infiniteBalance);
       }
       setCooldownSec(30);
-      setNotice(
-        `Đã kích hoạt ${CELEBRATION_EFFECTS[effectType].label} trên toàn bộ máy chủ web Moonys!`,
-      );
+      const okMsg = `Đã kích hoạt ${CELEBRATION_EFFECTS[effectType].label} trên toàn web Moonys.`;
+      setNotice(okMsg);
+      toast.success(okMsg);
       window.dispatchEvent(new CustomEvent("moonys:jukebox-refresh"));
     } catch {
-      setError("Lỗi kết nối khi bắn hiệu ứng.");
+      const msg = "Lỗi kết nối khi bắn hiệu ứng.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setFiringEffect(null);
     }
@@ -680,9 +700,9 @@ export function JukeboxLoungeHub({
           <section className="mapp-v2-glass-panel p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Radio size={18} className="text-purple-300" />
-                <h2 className="m-0 text-lg font-bold text-white">
-                  📻 Loa Phát Thanh Toàn Web
+                <Radio size={18} strokeWidth={1.6} className="text-[#B8A9FF]" />
+                <h2 className="m-0 text-lg font-semibold tracking-[-0.02em] text-[#F4F5F7]">
+                  Loa Phát Thanh Toàn Web
                 </h2>
               </div>
               <span className="text-xs text-purple-200/75">
@@ -807,42 +827,28 @@ export function JukeboxLoungeHub({
                 />
               </div>
 
-              <button
-                type="submit"
+              <SlideToConfirm
+                tone="lavender"
+                label={
+                  inDebt
+                    ? "Đang âm nợ — Không thể phát loa"
+                    : "Kéo để phát sóng lên Loa Toàn Web"
+                }
+                confirmedLabel="Đang phát sóng..."
+                costLabel={
+                  infiniteBalance
+                    ? "Owner"
+                    : `${(activePkg.cost / 1_000_000).toFixed(activePkg.cost % 1_000_000 === 0 ? 0 : 1)}M MC`
+                }
+                loading={submittingBroadcast}
                 disabled={
                   submittingBroadcast ||
                   !message.trim() ||
                   inDebt ||
                   isEconomyBanned
                 }
-                className="mapp-btn w-full justify-center text-white"
-                style={{
-                  minBlockSize: 48,
-                  fontSize: 14,
-                  fontWeight: 700,
-                  background:
-                    inDebt || isEconomyBanned
-                      ? "rgba(244, 63, 94, 0.22)"
-                      : "linear-gradient(135deg, #7c3aed 0%, #a855f7 50%, #ec4899 100%)",
-                  borderColor: "rgba(255, 255, 255, 0.3)",
-                }}
-              >
-                {inDebt ? (
-                  <>
-                    <Coins size={15} />
-                    <span>Đang âm nợ — Không thể phát loa</span>
-                  </>
-                ) : (
-                  <>
-                    <Send size={15} />
-                    <span>
-                      {submittingBroadcast
-                        ? "Đang phát sóng..."
-                        : `Phát Lên Loa Toàn Web (${activePkg.cost.toLocaleString("vi-VN")} MC)`}
-                    </span>
-                  </>
-                )}
-              </button>
+                onConfirm={executeBroadcast}
+              />
             </form>
           </section>
 
@@ -850,9 +856,9 @@ export function JukeboxLoungeHub({
           <section className="mapp-v2-glass-panel p-5 sm:p-6">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Sparkles size={17} className="text-amber-300" />
-                <h2 className="m-0 text-base font-bold text-white">
-                  🎆 Hiệu Ứng Ăn Mừng Toàn Màn Hình
+                <Sparkles size={17} strokeWidth={1.6} className="text-[#E5C158]" />
+                <h2 className="m-0 text-base font-semibold tracking-[-0.02em] text-[#F4F5F7]">
+                  Hiệu Ứng Toàn Màn Hình
                 </h2>
               </div>
               {cooldownSec > 0 ? (

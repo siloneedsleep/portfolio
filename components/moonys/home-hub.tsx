@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import {
   RingTierIcon,
   RoleTierIcon,
@@ -349,10 +350,13 @@ export function HomeHub({
       };
 
       if (!response.ok || !data.ok) {
+        const msg =
+          data.error || "Chưa thực hiện được thao tác lúc này. Bạn thử lại sau nhé.";
         setFeedback({
-          text: data.error || "Chưa thực hiện được thao tác lúc này. Bạn thử lại sau nhé.",
+          text: msg,
           tone: "error",
         });
+        toast.error(msg);
         return;
       }
 
@@ -363,27 +367,33 @@ export function HomeHub({
       if (kind === "daily" && data.result) {
         const added = Number(data.result.totalCoinsAdded ?? 0).toLocaleString("vi-VN");
         const streak = Number(data.result.streak ?? 1);
+        const msg = `Đã điểm danh ngày: +${added} MoonCoin · +${String(data.result.xpAdded ?? 100)} EXP · Chuỗi ${streak} ngày`;
         setFeedback({
-          text: `Đã điểm danh ngày: +${added} MoonCoin · +${String(data.result.xpAdded ?? 100)} EXP · Chuỗi ${streak} ngày`,
+          text: msg,
           tone: "good",
         });
+        toast.success(msg);
       } else if (kind === "work" && data.result) {
         const added = Number(data.result.totalCoinsAdded ?? 0).toLocaleString("vi-VN");
         const job = stripEmoji(String(data.result.jobTitle ?? profile.workTierTitle));
+        const msg = `Hoàn thành ca làm (${job}): +${added} MoonCoin`;
         setFeedback({
-          text: `Hoàn thành ca làm (${job}): +${added} MoonCoin`,
+          text: msg,
           tone: "good",
         });
+        toast.success(msg);
       }
 
       if (data.debt_cleared) {
         setDebtClearedOpen(true);
       }
     } catch {
+      const msg = "Kết nối tới máy chủ tạm gián đoạn. Bạn thử lại nhé.";
       setFeedback({
-        text: "Kết nối tới máy chủ tạm gián đoạn. Bạn thử lại nhé.",
+        text: msg,
         tone: "error",
       });
+      toast.error(msg);
     } finally {
       setBusyAction(null);
     }

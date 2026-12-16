@@ -26,6 +26,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { toast } from "sonner";
 import {
   TransformComponent,
   TransformWrapper,
@@ -33,6 +34,7 @@ import {
 } from "react-zoom-pan-pinch";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
 import { AnimatedNumber } from "./animated-number";
+import { SlideToConfirm } from "./SlideToConfirm";
 import {
   computeNextTakeoverPrice,
   formatTileId,
@@ -245,9 +247,14 @@ export function CrystalMonumentHub({
     [prefersReduced],
   );
 
-  async function handleClaimOrTakeover(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function executeClaimOrTakeover() {
     if (submitting || inDebt || isEconomyBanned) return;
+    if (!quote.trim()) {
+      const msg = "Hãy nhập lời khắc danh vọng trước khi xác nhận.";
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
 
     setSubmitting(true);
     setError("");
@@ -278,7 +285,9 @@ export function CrystalMonumentHub({
       };
 
       if (!res.ok || !data.ok) {
-        setError(data.error || "Không thể khắc tên lên ô pha lê này.");
+        const msg = data.error || "Không thể khắc tên lên ô pha lê này.";
+        setError(msg);
+        toast.error(msg);
         if (res.status === 409) {
           void fetchWall();
         }
@@ -304,16 +313,23 @@ export function CrystalMonumentHub({
       }
 
       fireClaimConfetti(MONUMENT_ACCENTS[accentColor].hex);
-      setNotice(
-        data.isTakeover
-          ? `Đã chiếm lĩnh thành công ô ${data.coordLabel || selectedTile.coordLabel} (1.5×)!`
-          : `Đã khắc tên vĩnh viễn lên ô ${data.coordLabel || selectedTile.coordLabel}!`,
-      );
+      const okMsg = data.isTakeover
+        ? `Đã chiếm lĩnh ô ${data.coordLabel || selectedTile.coordLabel} (1.5×).`
+        : `Đã khắc tên lên ô ${data.coordLabel || selectedTile.coordLabel}.`;
+      setNotice(okMsg);
+      toast.success(okMsg);
     } catch {
-      setError("Lỗi kết nối máy chủ Moonys. Vui lòng thử lại.");
+      const msg = "Lỗi kết nối máy chủ Moonys. Vui lòng thử lại.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleClaimOrTakeover(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await executeClaimOrTakeover();
   }
 
   async function handleFreeCustomize() {
@@ -339,14 +355,20 @@ export function CrystalMonumentHub({
       };
 
       if (!res.ok || !data.ok) {
-        setError(data.error || "Không thể cập nhật lời khắc.");
+        const msg = data.error || "Không thể cập nhật lời khắc.";
+        setError(msg);
+        toast.error(msg);
         void fetchWall();
         return;
       }
       if (Array.isArray(data.tiles)) setTiles(data.tiles);
-      setNotice(`Đã cập nhật lời khắc & màu sắc cho ô ${selectedTile.coordLabel}!`);
+      const okMsg = `Đã cập nhật lời khắc cho ô ${selectedTile.coordLabel}.`;
+      setNotice(okMsg);
+      toast.success(okMsg);
     } catch {
-      setError("Lỗi kết nối khi cập nhật ô pha lê.");
+      const msg = "Lỗi kết nối khi cập nhật ô pha lê.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
@@ -467,7 +489,10 @@ export function CrystalMonumentHub({
             </div>
           </div>
 
-          <div className="relative min-h-[380px] sm:min-h-[520px]">
+          <div
+            data-lenis-prevent
+            className="relative min-h-[380px] sm:min-h-[520px]"
+          >
             <TransformWrapper
               initialScale={1}
               minScale={0.78}
@@ -887,9 +912,24 @@ export function CrystalMonumentHub({
                 </button>
               </div>
             ) : (
-              <button
-                type="submit"
-                form="monument-claim-form"
+              <SlideToConfirm
+                tone={isOwnedByOther ? "gold" : "lavender"}
+                label={
+                  inDebt
+                    ? "Đang âm nợ — Không thể chiếm ô"
+                    : isOwnedByOther
+                      ? `Kéo để chiếm lĩnh ${selectedTile.coordLabel} (1.5×)`
+                      : `Kéo để khắc tên ô ${selectedTile.coordLabel}`
+                }
+                confirmedLabel={
+                  isOwnedByOther ? "Đang chiếm lĩnh..." : "Đang khắc pha lê..."
+                }
+                costLabel={
+                  infiniteBalance
+                    ? "Owner"
+                    : `${(selectedTile.actionCost / 1_000_000).toFixed(1).replace(/\.0$/, "")}M MC`
+                }
+                loading={submitting}
                 disabled={
                   loading ||
                   submitting ||
@@ -897,45 +937,8 @@ export function CrystalMonumentHub({
                   inDebt ||
                   isEconomyBanned
                 }
-                className="mapp-btn w-full justify-center text-white"
-                style={{
-                  minBlockSize: 50,
-                  fontSize: 14,
-                  fontWeight: 700,
-                  background:
-                    inDebt || isEconomyBanned
-                      ? "rgba(244, 63, 94, 0.22)"
-                      : isOwnedByOther
-                        ? "linear-gradient(135deg, #d97706 0%, #f59e0b 50%, #ec4899 100%)"
-                        : "linear-gradient(135deg, #7c3aed 0%, #a855f7 55%, #38bdf8 100%)",
-                  borderColor: "rgba(255, 255, 255, 0.3)",
-                }}
-              >
-                {inDebt ? (
-                  <>
-                    <Coins size={15} />
-                    <span>Đang âm nợ — Không thể chiếm ô</span>
-                  </>
-                ) : isOwnedByOther ? (
-                  <>
-                    <Swords size={16} />
-                    <span>
-                      {submitting
-                        ? "Đang chiếm lĩnh..."
-                        : `Chiếm Lĩnh 1.5× (${selectedTile.actionCost.toLocaleString("vi-VN")} MC)`}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <Gem size={16} />
-                    <span>
-                      {submitting
-                        ? "Đang khắc pha lê..."
-                        : `Khắc Tên Sở Hữu (${selectedTile.actionCost.toLocaleString("vi-VN")} MC)`}
-                    </span>
-                  </>
-                )}
-              </button>
+                onConfirm={executeClaimOrTakeover}
+              />
             )}
           </div>
         </aside>

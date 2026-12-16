@@ -31,6 +31,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { toast } from "sonner";
 import { stripEmoji } from "@/components/nocturne";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
 import { DebtClearedDialog } from "@/components/moonys/debt-cleared-dialog";
@@ -214,6 +215,7 @@ export function GiftcodeVault({
   const triggerError = useCallback((msg: string) => {
     setError(msg);
     setShakeCount((prev) => prev + 1);
+    toast.error(msg);
   }, []);
 
   const inspectCodeValue = useCallback(

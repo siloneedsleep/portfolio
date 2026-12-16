@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import {
   TransformComponent,
   TransformWrapper,
@@ -25,6 +26,7 @@ import {
 } from "react-zoom-pan-pinch";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
 import { AnimatedNumber } from "./animated-number";
+import { SlideToConfirm } from "./SlideToConfirm";
 import {
   CONSTELLATION_BY_ID,
   CONSTELLATION_CATALOG,
@@ -218,7 +220,9 @@ export function ConstellationStarMapHub({
       };
 
       if (!res.ok || !data.ok) {
-        setError(data.error || "Chưa thể thắp sáng ngôi sao này.");
+        const msg = data.error || "Chưa thể thắp sáng ngôi sao này.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
 
@@ -245,16 +249,18 @@ export function ConstellationStarMapHub({
           activeConstellation.accentHex,
           activeConstellation.secondaryHex,
         );
-        setNotice(
-          `Chúc mừng! Bạn đã hoàn tất 100% chòm sao ${activeConstellation.name} và mở khóa ${activeConstellation.badgeLabel}!`,
-        );
+        const msg = `Hoàn tất 100% chòm sao ${activeConstellation.name} — đã mở khóa ${activeConstellation.badgeLabel}.`;
+        setNotice(msg);
+        toast.success(msg);
       } else if (data.ignitedStar) {
-        setNotice(
-          `Đã thắp sáng Sao #${data.ignitedStar.number} — ${data.ignitedStar.name}!`,
-        );
+        const msg = `Đã thắp sáng Sao #${data.ignitedStar.number} — ${data.ignitedStar.name}.`;
+        setNotice(msg);
+        toast.success(msg);
       }
     } catch {
-      setError("Không thể kết nối máy chủ Moonys. Vui lòng thử lại.");
+      const msg = "Không thể kết nối máy chủ Moonys. Vui lòng thử lại.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setIgniting(false);
     }
@@ -276,17 +282,21 @@ export function ConstellationStarMapHub({
         equippedBadge?: ConstellationId | null;
       };
       if (!res.ok || !data.ok) {
-        setError(data.error || "Không thể trang bị Tinh Ấn.");
+        const msg = data.error || "Không thể trang bị Tinh Ấn.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
       setEquippedBadge(data.equippedBadge ?? null);
-      setNotice(
-        data.equippedBadge
-          ? `Đã trang bị ${CONSTELLATION_BY_ID[data.equippedBadge].badgeLabel} lên Hồ sơ công khai!`
-          : "Đã tháo Tinh Ấn khỏi Hồ sơ.",
-      );
+      const okMsg = data.equippedBadge
+        ? `Đã trang bị ${CONSTELLATION_BY_ID[data.equippedBadge].badgeLabel} lên Hồ sơ.`
+        : "Đã tháo Tinh Ấn khỏi Hồ sơ.";
+      setNotice(okMsg);
+      toast.success(okMsg);
     } catch {
-      setError("Lỗi kết nối khi trang bị Tinh Ấn.");
+      const msg = "Lỗi kết nối khi trang bị Tinh Ấn.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setEquipping(false);
     }
@@ -456,7 +466,10 @@ export function ConstellationStarMapHub({
       {/* Main Interactive SVG Viewport + Inspector Drawer */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_350px]">
         {/* Zoomable / Pannable SVG Starfield Canvas */}
-        <section className="mapp-v2-glass-panel relative min-h-[360px] overflow-hidden p-0 sm:min-h-[480px]">
+        <section
+          data-lenis-prevent
+          className="relative min-h-[360px] overflow-hidden rounded-2xl border border-white/[0.07] border-t-white/[0.15] bg-[#0F111A]/90 p-0 shadow-xl backdrop-blur-xl sm:min-h-[480px]"
+        >
           <div className="pointer-events-none absolute left-3.5 top-3 z-20 flex flex-wrap items-center gap-2">
             <span
               className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold backdrop-blur-xl"
@@ -917,41 +930,42 @@ export function ConstellationStarMapHub({
                   </span>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={
-                    loading || igniting || inDebt || isEconomyBanned
-                  }
-                  onClick={handleIgniteNextStar}
-                  className="mapp-btn w-full justify-center text-white"
-                  style={{
-                    minBlockSize: 50,
-                    fontSize: 14,
-                    fontWeight: 700,
-                    background:
-                      inDebt || isEconomyBanned
-                        ? "rgba(244, 63, 94, 0.22)"
-                        : `linear-gradient(135deg, ${activeConstellation.accentHex} 0%, ${activeConstellation.secondaryHex} 100%)`,
-                    borderColor: "rgba(255, 255, 255, 0.32)",
-                    boxShadow: `0 12px 28px ${activeConstellation.glowRgba.replace("0.65", "0.32")}`,
-                  }}
-                >
-                  {inDebt ? (
-                    <>
-                      <Coins size={15} />
-                      <span>Đang âm nợ — Không thể thắp sao</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles size={16} />
-                      <span>
-                        {igniting
-                          ? "Đang truyền năng lượng..."
-                          : "✨ Thắp Sáng Ngôi Sao"}
-                      </span>
-                    </>
-                  )}
-                </button>
+                {nextStarToIgnite.cost >= 2_000_000 && !infiniteBalance ? (
+                  <SlideToConfirm
+                    tone="gold"
+                    label={`Kéo để thắp Sao #${nextStarToIgnite.number}`}
+                    confirmedLabel="Đang truyền năng lượng..."
+                    costLabel={`${(nextStarToIgnite.cost / 1_000_000).toFixed(1).replace(/\.0$/, "")}M MC`}
+                    loading={igniting}
+                    disabled={loading || igniting || inDebt || isEconomyBanned}
+                    onConfirm={handleIgniteNextStar}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    disabled={
+                      loading || igniting || inDebt || isEconomyBanned
+                    }
+                    onClick={handleIgniteNextStar}
+                    className="inline-flex h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#B8A9FF]/35 bg-[#B8A9FF] px-4 text-sm font-semibold text-[#090A0F] transition duration-150 hover:bg-[#c8bcff] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    {inDebt ? (
+                      <>
+                        <Coins size={15} strokeWidth={1.7} />
+                        <span>Đang âm nợ — Không thể thắp sao</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={16} strokeWidth={1.7} />
+                        <span>
+                          {igniting
+                            ? "Đang truyền năng lượng..."
+                            : "Thắp Sáng Ngôi Sao"}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             ) : (
               <div className="grid gap-2">

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
 import {
   ALBUM_CARD_BY_ID,
@@ -29,10 +30,13 @@ import {
   type AlbumCardDefinition,
   BOOSTER_PACKS,
   type CardRarity,
-   type PackKind,
+  type PackKind,
   RARITY_META,
 } from "@/src/lib/album-catalog";
 import { AlbumCardArtwork } from "./AlbumCardArtwork";
+import { AnimatedTabs } from "./AnimatedTabs";
+import { MoonysResponsiveDrawer } from "./MoonysResponsiveDrawer";
+import { SlideToConfirm } from "./SlideToConfirm";
 
 type PackRevealStage =
   | "sealed_pack"
@@ -226,9 +230,10 @@ export function AlbumCollectorHub({
         | null;
 
       if (!res.ok || !data?.ok || !Array.isArray(data.pulledCards)) {
-        setErrorMsg(
-          data?.error || "Không thể mở gói thẻ bài. Vui lòng kiểm tra số dư ví!",
-        );
+        const msg =
+          data?.error || "Không thể mở gói thẻ bài. Vui lòng kiểm tra số dư ví.";
+        setErrorMsg(msg);
+        toast.error(msg);
         return;
       }
 
@@ -331,17 +336,21 @@ export function AlbumCollectorHub({
       } | null;
 
       if (!res.ok || !data?.ok || !Array.isArray(data.pinnedCardIds)) {
-        setErrorMsg(data?.error || "Không thể cập nhật thẻ ghim Hồ sơ.");
+        const msg = data?.error || "Không thể cập nhật thẻ ghim Hồ sơ.";
+        setErrorMsg(msg);
+        toast.error(msg);
         return;
       }
       setPinnedCardIds(data.pinnedCardIds);
-      setSuccessMsg(
-        alreadyPinned
-          ? "Đã gỡ lá bài khỏi kệ trưng bày Hồ sơ."
-          : `Đã ghim "${ALBUM_CARD_BY_ID[cardId]?.name}" lên Hồ sơ công khai!`,
-      );
+      const okMsg = alreadyPinned
+        ? "Đã gỡ lá bài khỏi kệ trưng bày Hồ sơ."
+        : `Đã ghim "${ALBUM_CARD_BY_ID[cardId]?.name}" lên Hồ sơ công khai.`;
+      setSuccessMsg(okMsg);
+      toast.success(okMsg);
     } catch {
-      setErrorMsg("Lỗi kết nối khi lưu thẻ ghim.");
+      const msg = "Lỗi kết nối khi lưu thẻ ghim.";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setPinBusyId(null);
     }
@@ -432,7 +441,9 @@ export function AlbumCollectorHub({
         | null;
 
       if (!res.ok || !data?.ok || !data.forgedCard) {
-        setErrorMsg(data?.error || "Không thể ghép thẻ bài lúc này.");
+        const msg = data?.error || "Không thể ghép thẻ bài lúc này.";
+        setErrorMsg(msg);
+        toast.error(msg);
         return;
       }
 
@@ -442,11 +453,13 @@ export function AlbumCollectorHub({
       if (data.forgedCard.rarity === "legendary") {
         fireLegendaryConfetti();
       }
-      setSuccessMsg(
-        `Ghép thành công lá [${RARITY_META[data.forgedCard.rarity].label}] ${data.forgedCard.name}!`,
-      );
+      const okMsg = `Ghép thành công lá [${RARITY_META[data.forgedCard.rarity].label}] ${data.forgedCard.name}.`;
+      setSuccessMsg(okMsg);
+      toast.success(okMsg);
     } catch {
-      setErrorMsg("Mất kết nối máy chủ khi ghép thẻ.");
+      const msg = "Mất kết nối máy chủ khi ghép thẻ.";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setCrafting(false);
     }
@@ -654,9 +667,9 @@ export function AlbumCollectorHub({
                         {def.cardCount} lá
                       </span>
                     </div>
-                    <div className="mapp-mono mt-0.5 text-[11px] font-bold text-amber-200">
+                    <div className="mapp-mono mt-0.5 text-[11px] font-semibold tabular-nums text-[#E5C158]">
                       {freeCount > 0
-                        ? `🎁 Miễn phí ×${freeCount}`
+                        ? `Miễn phí ×${freeCount}`
                         : `${def.cost.toLocaleString("vi-VN")} MC`}
                     </div>
                   </div>
@@ -726,8 +739,8 @@ export function AlbumCollectorHub({
                       />
                       <span>Kéo ngang / Bấm để xé mép</span>
                     </span>
-                    <span className="mapp-mono text-[10px] font-bold text-amber-200">
-                      ✂️ ---
+                    <span className="mapp-mono text-[10px] font-semibold text-[#E5C158]">
+                      ---
                     </span>
                   </motion.div>
 
@@ -816,46 +829,54 @@ export function AlbumCollectorHub({
                   </motion.div>
                 </div>
 
-                {/* Primary Tear CTA Button */}
-                <div className="mt-5 flex flex-col items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={openingPack || stage !== "sealed_pack"}
-                    onClick={() => void handleTearAndOpenPack()}
-                    className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-extrabold text-slate-950 shadow-xl transition hover:brightness-110 disabled:opacity-60"
-                    style={{
-                      background:
-                        selectedPack === "starlight_vip"
-                          ? "linear-gradient(135deg, #FDE047 0%, #F59E0B 55%, #F472B6 100%)"
-                          : "linear-gradient(135deg, #7DD3FC 0%, #38BDF8 55%, #A855F7 100%)",
-                    }}
-                  >
-                    {openingPack ? (
-                      <>
-                        <Loader2 size={16} className="animate-spin" />
-                        <span>Đang niêm phong &amp; bóc gói...</span>
-                      </>
-                    ) : freeVoucherCount > 0 ? (
-                      <>
-                        <Gift size={16} />
-                        <span>
-                          Xé Gói Miễn Phí Ngay (Còn ×{freeVoucherCount})
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Scissors size={16} />
-                        <span>
-                          Xé {activePackDef.name} —{" "}
-                          {infiniteBalance
-                            ? "∞ Miễn phí (Owner)"
-                            : `${activePackDef.cost.toLocaleString("vi-VN")} MC`}
-                        </span>
-                      </>
-                    )}
-                  </button>
-                  <span className="text-[11px] text-purple-200/65">
-                    Mọi tỉ lệ rơi thẻ được quay bằng CSPRNG máy chủ an toàn tuyệt đối.
+                {/* Primary Tear CTA Button (SlideToConfirm for 5M VIP Pack) */}
+                <div className="mt-5 flex w-full max-w-[360px] flex-col items-center gap-2">
+                  {selectedPack === "starlight_vip" &&
+                  freeVoucherCount <= 0 &&
+                  !infiniteBalance ? (
+                    <SlideToConfirm
+                      tone="gold"
+                      label={`Kéo để xé ${activePackDef.name}`}
+                      confirmedLabel="Đang niêm phong & bóc gói..."
+                      costLabel={`${(activePackDef.cost / 1_000_000).toFixed(0)}M MC`}
+                      loading={openingPack}
+                      disabled={openingPack || stage !== "sealed_pack" || inDebt}
+                      onConfirm={handleTearAndOpenPack}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={openingPack || stage !== "sealed_pack"}
+                      onClick={() => void handleTearAndOpenPack()}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#B8A9FF]/35 bg-[#B8A9FF] px-6 py-3 text-sm font-semibold text-[#090A0F] shadow-lg transition duration-150 hover:bg-[#c8bcff] active:scale-[0.98] disabled:opacity-55"
+                    >
+                      {openingPack ? (
+                        <>
+                          <Loader2 size={16} strokeWidth={1.7} className="animate-spin" />
+                          <span>Đang niêm phong &amp; bóc gói...</span>
+                        </>
+                      ) : freeVoucherCount > 0 ? (
+                        <>
+                          <Gift size={16} strokeWidth={1.7} />
+                          <span className="tabular-nums">
+                            Xé gói miễn phí (còn ×{freeVoucherCount})
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <Scissors size={16} strokeWidth={1.7} />
+                          <span className="tabular-nums">
+                            Xé {activePackDef.name} —{" "}
+                            {infiniteBalance
+                              ? "Miễn phí (Owner)"
+                              : `${activePackDef.cost.toLocaleString("vi-VN")} MC`}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                  <span className="text-[11px] text-[#8A8F98]">
+                    Tỉ lệ rơi thẻ xử lý bằng CSPRNG trên máy chủ.
                   </span>
                 </div>
               </motion.div>
@@ -869,16 +890,17 @@ export function AlbumCollectorHub({
                 className="grid gap-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-semibold text-purple-100">
+                  <div className="text-xs font-medium text-[#D5D7DE]">
                     {usedVoucherNotice ? (
-                      <span className="mr-2 rounded-full border border-emerald-300/40 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200">
-                        🎁 Đã dùng 1 Gói Thưởng Season Pass
+                      <span className="mr-2 inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
+                        <Gift size={11} strokeWidth={1.6} />
+                        <span>Đã dùng 1 gói thưởng Season Pass</span>
                       </span>
                     ) : null}
                     <span>
                       {allDealtFlipped
-                        ? "🎉 Đã lật mở toàn bộ lá bài trong gói!"
-                        : "👆 Chạm vào từng lá bài úp để lật mở 3D Hologram!"}
+                        ? "Đã lật mở toàn bộ lá bài trong gói."
+                        : "Chạm vào từng lá bài úp để lật mở."}
                     </span>
                   </div>
 
@@ -1033,43 +1055,30 @@ export function AlbumCollectorHub({
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                { key: "all", label: "Tất cả (24)" },
-                { key: "common", label: "Thường (10)" },
-                { key: "rare", label: "Hiếm (7)" },
-                { key: "epic", label: "Sử Thi (5)" },
-                { key: "legendary", label: "Huyền Thoại (2)" },
-              ] as const
-            ).map((tab) => {
-              const active = rarityFilter === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setRarityFilter(tab.key)}
-                  className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
-                    active
-                      ? "border-purple-300/60 bg-purple-500/30 text-white"
-                      : "border-white/10 bg-white/[0.04] text-purple-200/75 hover:bg-white/10"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2">
+            <AnimatedTabs
+              layoutId="album-rarity-filter"
+              activeId={rarityFilter}
+              onChange={(id) => setRarityFilter(id)}
+              items={[
+                { id: "all", label: "Tất cả", badge: 24 },
+                { id: "common", label: "Thường", badge: 10 },
+                { id: "rare", label: "Hiếm", badge: 7 },
+                { id: "epic", label: "Sử Thi", badge: 5 },
+                { id: "legendary", label: "Huyền Thoại", badge: 2 },
+              ]}
+            />
 
             <button
               type="button"
               onClick={() => setOwnedOnly((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition duration-150 active:scale-[0.98] ${
                 ownedOnly
-                  ? "border-emerald-300/60 bg-emerald-500/25 text-emerald-100"
-                  : "border-white/10 bg-white/[0.04] text-purple-200/75 hover:bg-white/10"
+                  ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200"
+                  : "border-white/[0.08] bg-white/[0.03] text-[#8A8F98] hover:text-[#EDEDEF]"
               }`}
             >
-              {ownedOnly ? <Check size={12.5} /> : null}
+              {ownedOnly ? <Check size={12.5} strokeWidth={1.8} /> : null}
               <span>Đã sở hữu</span>
             </button>
           </div>
@@ -1107,228 +1116,207 @@ export function AlbumCollectorHub({
         )}
       </section>
 
-      {/* 4. Duplicate Forge / 3-to-1 Craft Modal */}
-      <AnimatePresence>
-        {craftOpen ? (
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Lò Rèn Ghép 3 Lá Bài Trùng"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => !crafting && setCraftOpen(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3.5 backdrop-blur-md"
-          >
-            <motion.div
-              initial={prefersReduced ? false : { opacity: 0, scale: 0.95, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              onClick={(e) => e.stopPropagation()}
-              className="max-h-[88vh] w-full max-w-[680px] overflow-y-auto rounded-3xl border border-purple-300/30 bg-[#150A2A]/95 p-5 shadow-2xl sm:p-6"
+      {/* 4. Duplicate Forge / 3-to-1 Craft Responsive Drawer (Vaul on mobile) */}
+      <MoonysResponsiveDrawer
+        open={craftOpen}
+        onOpenChange={(next) => {
+          if (!crafting) setCraftOpen(next);
+        }}
+        title="Ghép 3 Lá Bài Cùng Bậc"
+        subtitle="Lò rèn Tinh Tú · Đổi 3 lá cùng độ hiếm lấy 1 lá bậc kế tiếp"
+        maxWidthClass="max-w-[680px]"
+      >
+        {/* Tier Selection Tabs */}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {(["common", "rare", "epic"] as const).map((rk) => {
+            const rm = RARITY_META[rk];
+            const nextRm = RARITY_META[rm.craftNextRarity!];
+            const active = craftSourceRarity === rk;
+            return (
+              <button
+                key={rk}
+                type="button"
+                onClick={() => handleSwitchCraftRarity(rk)}
+                className={`rounded-xl border p-3 text-left transition duration-150 active:scale-[0.98] ${
+                  active
+                    ? "border-[#E5C158]/45 border-t-[#E5C158]/70 bg-[#E5C158]/10 text-[#F4F5F7]"
+                    : "border-white/[0.08] bg-white/[0.03] text-[#8A8F98] hover:text-[#EDEDEF]"
+                }`}
+              >
+                <div className="text-xs font-semibold">
+                  3× {rm.label} → 1×{" "}
+                  <span style={{ color: nextRm.textHex }}>{nextRm.label}</span>
+                </div>
+                <div className="mapp-mono mt-1 text-[11px] tabular-nums text-[#E5C158]">
+                  Phí: {(rm.craftFeeMoonCoin ?? 0).toLocaleString("vi-VN")} MC
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Forged Card Result Showcase */}
+        {forgedResult ? (
+          <div className="mt-5 flex flex-col items-center rounded-2xl border border-[#E5C158]/35 bg-[#E5C158]/10 p-4 text-center">
+            <span className="text-xs font-semibold text-[#E5C158]">
+              Đã rèn thành công lá bậc {RARITY_META[forgedResult.rarity].label}:
+            </span>
+            <div className="mt-3 h-[256px] w-[220px]">
+              <AlbumCardArtwork
+                card={forgedResult}
+                isNew={forgedResult.isNew}
+                quantity={cardsMap[forgedResult.id] ?? 1}
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {/* 3 Burn Slots + Auto-pick button */}
+        <div className="mt-4 rounded-xl border border-white/[0.07] bg-[#090A10]/85 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold tabular-nums text-[#F4F5F7]">
+              Đã chọn {craftSlots.length} / 3 lá bậc {craftRarityMeta.label}
+            </span>
+            <button
+              type="button"
+              onClick={handleAutoFillDuplicates}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-[11px] font-medium text-[#EDEDEF] transition hover:bg-white/[0.08] active:scale-[0.98]"
             >
-              <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-4">
-                <div>
-                  <span className="eyebrow">LÒ RÈN TINH TÚ · GHÉP 3 LÊN 1</span>
-                  <h3 className="m-0 mt-1 text-lg font-extrabold text-white">
-                    🔥 Ghép 3 Lá Bài Cùng Bậc Lên Bậc Cao Hơn
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  disabled={crafting}
-                  onClick={() => setCraftOpen(false)}
-                  className="grid h-8 w-8 place-items-center rounded-xl border border-white/15 bg-white/5 text-purple-100 hover:bg-white/15"
-                  aria-label="Đóng cửa sổ ghép thẻ"
+              <Wand2 size={12.5} strokeWidth={1.6} className="text-[#B8A9FF]" />
+              <span>Tự chọn nhanh 3 lá trùng</span>
+            </button>
+          </div>
+
+          <div className="mt-3 grid grid-cols-3 gap-2.5">
+            {[0, 1, 2].map((slotIdx) => {
+              const cid = craftSlots[slotIdx];
+              const def = cid ? ALBUM_CARD_BY_ID[cid] : null;
+              return (
+                <div
+                  key={slotIdx}
+                  className="flex min-h-[74px] flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.14] bg-white/[0.02] p-2 text-center"
                 >
-                  <X size={16} />
-                </button>
-              </div>
-
-              {/* Tier Selection Tabs */}
-              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {(["common", "rare", "epic"] as const).map((rk) => {
-                  const rm = RARITY_META[rk];
-                  const nextRm = RARITY_META[rm.craftNextRarity!];
-                  const active = craftSourceRarity === rk;
-                  return (
-                    <button
-                      key={rk}
-                      type="button"
-                      onClick={() => handleSwitchCraftRarity(rk)}
-                      className={`rounded-2xl border p-3 text-left transition ${
-                        active
-                          ? "border-amber-300/70 bg-amber-500/20 text-white"
-                          : "border-white/12 bg-white/[0.04] text-purple-100/80 hover:bg-white/[0.08]"
-                      }`}
-                    >
-                      <div className="text-xs font-extrabold">
-                        3× {rm.label} → 1×{" "}
-                        <span style={{ color: nextRm.textHex }}>
-                          {nextRm.label}
-                        </span>
-                      </div>
-                      <div className="mapp-mono mt-1 text-[11px] text-amber-200">
-                        Phí: {(rm.craftFeeMoonCoin ?? 0).toLocaleString("vi-VN")}{" "}
-                        MC
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Forged Card Result Showcase */}
-              {forgedResult ? (
-                <div className="mt-5 flex flex-col items-center rounded-2xl border border-amber-300/40 bg-amber-500/10 p-4 text-center">
-                  <span className="text-xs font-extrabold text-amber-200">
-                    🎉 Chúc mừng! Bạn vừa rèn thành công lá bài bậc{" "}
-                    {RARITY_META[forgedResult.rarity].label}:
-                  </span>
-                  <div className="mt-3 h-[256px] w-[220px]">
-                    <AlbumCardArtwork
-                      card={forgedResult}
-                      isNew={forgedResult.isNew}
-                      quantity={cardsMap[forgedResult.id] ?? 1}
-                    />
-                  </div>
-                </div>
-              ) : null}
-
-              {/* 3 Burn Slots + Auto-pick button */}
-              <div className="mt-4 rounded-2xl border border-white/10 bg-black/35 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-white">
-                    Đã chọn {craftSlots.length} / 3 lá bậc{" "}
-                    {craftRarityMeta.label}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleAutoFillDuplicates}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-purple-300/40 bg-purple-500/20 px-3 py-1.5 text-[11px] font-bold text-purple-100 transition hover:bg-purple-500/30"
-                  >
-                    <Wand2 size={12.5} />
-                    <span>Tự chọn nhanh 3 lá trùng</span>
-                  </button>
-                </div>
-
-                <div className="mt-3 grid grid-cols-3 gap-2.5">
-                  {[0, 1, 2].map((slotIdx) => {
-                    const cid = craftSlots[slotIdx];
-                    const def = cid ? ALBUM_CARD_BY_ID[cid] : null;
-                    return (
-                      <div
-                        key={slotIdx}
-                        className="flex min-h-[74px] flex-col items-center justify-center rounded-xl border border-dashed border-white/20 bg-white/[0.03] p-2 text-center"
-                      >
-                        {def ? (
-                          <>
-                            <span className="line-clamp-1 text-xs font-bold text-white">
-                              {def.name}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveCraftSlotAt(slotIdx)}
-                              className="mt-1 rounded-full bg-rose-500/25 px-2 py-0.5 text-[10px] font-bold text-rose-200 hover:bg-rose-500/40"
-                            >
-                              Bỏ chọn
-                            </button>
-                          </>
-                        ) : (
-                          <span className="text-[11px] text-purple-200/50">
-                            Ô nguyên liệu #{slotIdx + 1}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Owned Candidates Picker */}
-              <div className="mt-4">
-                <div className="mb-2 text-xs font-semibold text-purple-200/80">
-                  Thẻ {craftRarityMeta.label} bạn đang sở hữu (bấm + để đưa vào lò rèn):
-                </div>
-                {craftCandidates.length === 0 ? (
-                  <p className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-center text-xs text-purple-200/65">
-                    Bạn chưa có lá bài bậc {craftRarityMeta.label} nào trong sổ.
-                  </p>
-                ) : (
-                  <div className="grid max-h-[210px] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-                    {craftCandidates.map((card) => {
-                      const owned = cardsMap[card.id] ?? 0;
-                      const used = selectedCountById[card.id] ?? 0;
-                      const remain = owned - used;
-                      return (
-                        <div
-                          key={card.id}
-                          className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2"
-                        >
-                          <div className="min-w-0">
-                            <div className="truncate text-xs font-bold text-white">
-                              #{String(card.number).padStart(2, "0")}{" "}
-                              {card.name}
-                            </div>
-                            <div className="mapp-mono text-[10.5px] text-purple-200/75">
-                              Đang có: ×{owned} (còn chọn được ×{remain})
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            disabled={remain <= 0 || craftSlots.length >= 3}
-                            onClick={() => handleAddCraftCard(card.id)}
-                            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-300/40 bg-amber-500/20 text-amber-100 transition hover:bg-amber-500/35 disabled:opacity-35"
-                            aria-label={`Thêm ${card.name} vào ô ghép`}
-                          >
-                            <Plus size={14} />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Execute Craft Footer */}
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-                <div className="text-xs text-purple-200/80">
-                  Phí ghép:{" "}
-                  <strong className="mapp-mono text-amber-200">
-                    {infiniteBalance
-                      ? "∞ Miễn phí (Owner)"
-                      : `${(craftRarityMeta.craftFeeMoonCoin ?? 0).toLocaleString("vi-VN")} MC`}
-                  </strong>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={
-                    crafting ||
-                    craftSlots.length !== 3 ||
-                    (inDebt && !infiniteBalance)
-                  }
-                  onClick={() => void handleExecuteCraft()}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-pink-500 px-5 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg transition hover:brightness-110 disabled:opacity-45"
-                >
-                  {crafting ? (
+                  {def ? (
                     <>
-                      <Loader2 size={14} className="animate-spin" />
-                      <span>Đang rèn thẻ...</span>
+                      <span className="line-clamp-1 text-xs font-semibold text-[#F4F5F7]">
+                        {def.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveCraftSlotAt(slotIdx)}
+                        className="mt-1 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-medium text-rose-200 hover:bg-rose-500/35"
+                      >
+                        Bỏ chọn
+                      </button>
                     </>
                   ) : (
-                    <>
-                      <Flame size={14} />
-                      <span>
-                        Xác Nhận Ghép 1 Lá {craftTargetMeta?.label ?? ""}
-                      </span>
-                    </>
+                    <span className="text-[11px] text-[#8A8F98]">
+                      Ô nguyên liệu #{slotIdx + 1}
+                    </span>
                   )}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Owned Candidates Picker */}
+        <div className="mt-4">
+          <div className="mb-2 text-xs font-medium text-[#8A8F98]">
+            Thẻ {craftRarityMeta.label} đang sở hữu (bấm + để đưa vào lò rèn):
+          </div>
+          {craftCandidates.length === 0 ? (
+            <p className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 text-center text-xs text-[#8A8F98]">
+              Chưa có lá bài bậc {craftRarityMeta.label} nào trong sổ.
+            </p>
+          ) : (
+            <div className="grid max-h-[210px] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+              {craftCandidates.map((card) => {
+                const owned = cardsMap[card.id] ?? 0;
+                const used = selectedCountById[card.id] ?? 0;
+                const remain = owned - used;
+                return (
+                  <div
+                    key={card.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-semibold text-[#F4F5F7]">
+                        #{String(card.number).padStart(2, "0")} {card.name}
+                      </div>
+                      <div className="mapp-mono text-[10.5px] tabular-nums text-[#8A8F98]">
+                        Có: ×{owned} · còn chọn ×{remain}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={remain <= 0 || craftSlots.length >= 3}
+                      onClick={() => handleAddCraftCard(card.id)}
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E5C158]/35 bg-[#E5C158]/15 text-[#E5C158] transition hover:bg-[#E5C158]/25 active:scale-[0.96] disabled:opacity-35"
+                      aria-label={`Thêm ${card.name} vào ô ghép`}
+                    >
+                      <Plus size={14} strokeWidth={1.7} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Execute Craft Footer (SlideToConfirm when fee >= 2,000,000 MC) */}
+        <div className="mt-5 flex flex-col gap-3 border-t border-white/[0.07] pt-4">
+          <div className="flex items-center justify-between text-xs text-[#8A8F98]">
+            <span>Phí ghép</span>
+            <strong className="mapp-mono tabular-nums text-[#E5C158]">
+              {infiniteBalance
+                ? "Miễn phí (Owner)"
+                : `${(craftRarityMeta.craftFeeMoonCoin ?? 0).toLocaleString("vi-VN")} MC`}
+            </strong>
+          </div>
+
+          {(craftRarityMeta.craftFeeMoonCoin ?? 0) >= 2_000_000 && !infiniteBalance ? (
+            <SlideToConfirm
+              tone="gold"
+              label={`Kéo để ghép 1 lá ${craftTargetMeta?.label ?? ""}`}
+              confirmedLabel="Đang rèn thẻ..."
+              costLabel={`${((craftRarityMeta.craftFeeMoonCoin ?? 0) / 1_000_000).toFixed(0)}M MC`}
+              loading={crafting}
+              disabled={
+                crafting ||
+                craftSlots.length !== 3 ||
+                (inDebt && !infiniteBalance)
+              }
+              onConfirm={handleExecuteCraft}
+            />
+          ) : (
+            <button
+              type="button"
+              disabled={
+                crafting ||
+                craftSlots.length !== 3 ||
+                (inDebt && !infiniteBalance)
+              }
+              onClick={() => void handleExecuteCraft()}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#B8A9FF] px-5 py-2.5 text-xs font-semibold text-[#090A0F] transition duration-150 hover:bg-[#c8bcff] active:scale-[0.98] disabled:opacity-45"
+            >
+              {crafting ? (
+                <>
+                  <Loader2 size={14} strokeWidth={1.7} className="animate-spin" />
+                  <span>Đang rèn thẻ...</span>
+                </>
+              ) : (
+                <>
+                  <Flame size={14} strokeWidth={1.7} />
+                  <span>
+                    Xác nhận ghép 1 lá {craftTargetMeta?.label ?? ""}
+                  </span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
+      </MoonysResponsiveDrawer>
     </div>
   );
 }
