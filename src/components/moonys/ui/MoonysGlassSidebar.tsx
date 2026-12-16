@@ -78,6 +78,7 @@ export function MoonysGlassSidebar({
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const [hoveredNavKey, setHoveredNavKey] = useState<string | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const navRef = useRef<HTMLElement | null>(null);
 
   const dragStateRef = useRef<{
     pointerId: number;
@@ -89,6 +90,22 @@ export function MoonysGlassSidebar({
   useEffect(() => {
     setAvatarFailed(false);
   }, [user.avatarUrl]);
+
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el || typeof window === "undefined") return;
+    try {
+      const saved = window.sessionStorage.getItem("moonys_sidebar_nav_scroll_top");
+      if (saved !== null) {
+        const parsed = Number(saved);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          el.scrollTop = parsed;
+        }
+      }
+    } catch {
+      return;
+    }
+  }, []);
 
   // Global Cmd+B / Ctrl+B keyboard toggle
   useEffect(() => {
@@ -527,9 +544,23 @@ export function MoonysGlassSidebar({
           </FloatingTooltip>
         </div>
 
-        {/* 3. Primary Nav & LayoutId Active / Hover Glass Plates */}
         <nav
+          ref={navRef}
           aria-label="Điều hướng chính Moonys"
+          data-lenis-prevent
+          data-lenis-prevent-wheel
+          data-lenis-prevent-touch
+          onWheel={(e) => e.stopPropagation()}
+          onScroll={(e) => {
+            try {
+              window.sessionStorage.setItem(
+                "moonys_sidebar_nav_scroll_top",
+                String(e.currentTarget.scrollTop),
+              );
+            } catch {
+              return;
+            }
+          }}
           onPointerLeave={() => setHoveredNavKey(null)}
           style={{
             marginTop: 14,
@@ -537,6 +568,7 @@ export function MoonysGlassSidebar({
             minHeight: 0,
             overflowY: "auto",
             overflowX: "hidden",
+            overscrollBehavior: "contain",
             display: "flex",
             flexDirection: "column",
             gap: 12,
