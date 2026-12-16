@@ -3,12 +3,12 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
+  ArrowUpRight,
   CalendarCheck2,
   Coins,
   Infinity as InfinityIcon,
   Layers,
   Search,
-  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -25,7 +25,7 @@ const CLOSE_GRACE_DELAY_MS = 55;
 const IDLE_WIDTH = 178;
 const IDLE_HEIGHT = 38;
 const EXPANDED_WIDTH = 390;
-const EXPANDED_HEIGHT = 178;
+const EXPANDED_HEIGHT = 176;
 
 const EXPAND_SPRING = {
   type: "spring" as const,
@@ -41,12 +41,6 @@ const COLLAPSE_SPRING = {
   mass: 0.78,
 };
 
-/**
- * MoonysDynamicIsland — Top-center floating elastic Dynamic Island pill.
- * Animates explicit width, height, and borderRadius simultaneously on a single
- * underdamped spring (visible rubbery overshoot & settle) with zero layout shift
- * and cross-fading absolute inner layers (no mode="wait" stutter).
- */
 export function MoonysDynamicIsland({
   profile,
   onOpenSpotlight,
@@ -54,6 +48,11 @@ export function MoonysDynamicIsland({
   const prefersReduced = useReducedMotion();
   const [expanded, setExpanded] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [spotlightHovered, setSpotlightHovered] = useState(false);
+  const [spotlightPos, setSpotlightPos] = useState<{ x: number; y: number }>({
+    x: 195,
+    y: 44,
+  });
   const containerRef = useRef<HTMLDivElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
 
@@ -80,7 +79,6 @@ export function MoonysDynamicIsland({
     return () => cancelCloseTimer();
   }, [cancelCloseTimer]);
 
-  // Close cleanly on outside tap/click or Escape key
   useEffect(() => {
     if (!expanded) return;
 
@@ -110,19 +108,25 @@ export function MoonysDynamicIsland({
     if (e.pointerType !== "mouse") return;
     cancelCloseTimer();
     setExpanded(true);
+    setSpotlightHovered(true);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || prefersReduced || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    setSpotlightPos({
+      x: Math.round(e.clientX - rect.left),
+      y: Math.round(e.clientY - rect.top),
+    });
   };
 
   const handlePointerLeave = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse") return;
+    setSpotlightHovered(false);
     scheduleClose();
   };
 
-  const handleTapToggle = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (e.pointerType === "mouse") {
-      cancelCloseTimer();
-      setExpanded((prev) => !prev);
-      return;
-    }
+  const handleTapToggle = () => {
     cancelCloseTimer();
     setExpanded((prev) => !prev);
   };
@@ -132,25 +136,23 @@ export function MoonysDynamicIsland({
         dotColor: "#f43f5e",
         text: "Đang khóa nợ — Điểm danh hoặc đổi mã để gỡ khóa",
         href: "/moonys",
-        tone: "danger" as const,
       }
     : profile && !profile.dailyClaimedToday
       ? {
           dotColor: "#f59e0b",
           text: "Chưa điểm danh hôm nay — Nhận thưởng ngay",
           href: "/moonys",
-          tone: "warn" as const,
         }
       : {
           dotColor: "#34d399",
           text: "Sảnh UNO & Kho Trò Chơi đang mở trực tuyến",
           href: "/moonys/games/uno",
-          tone: "normal" as const,
         };
 
   const displayName =
     (profile?.displayName || profile?.username || "Thành viên").trim() || "Thành viên";
   const monogram = (displayName.charAt(0) || "M").toUpperCase();
+  const roleText = profile ? stripEmoji(profile.roleBadge.label) : "";
 
   const activeSpring = prefersReduced
     ? { duration: 0.12 }
@@ -167,13 +169,14 @@ export function MoonysDynamicIsland({
         <motion.div
           ref={containerRef}
           onPointerEnter={handlePointerEnter}
+          onPointerMove={handlePointerMove}
           onPointerLeave={handlePointerLeave}
           whileTap={prefersReduced ? undefined : { scale: 0.975 }}
           initial={false}
           animate={{
             width: expanded ? EXPANDED_WIDTH : IDLE_WIDTH,
             height: expanded ? EXPANDED_HEIGHT : IDLE_HEIGHT,
-            borderRadius: expanded ? 26 : 20,
+            borderRadius: expanded ? 20 : 19,
           }}
           transition={activeSpring}
           className="pointer-events-auto relative isolate origin-top overflow-hidden"
@@ -183,19 +186,28 @@ export function MoonysDynamicIsland({
             isolation: "isolate",
             transform: "translateZ(0)",
             WebkitMaskImage: "-webkit-radial-gradient(white, black)",
-            background: "rgba(18, 19, 24, 0.74)",
-            backdropFilter: "blur(28px) saturate(165%)",
-            WebkitBackdropFilter: "blur(28px) saturate(165%)",
-            border: "1px solid rgba(255, 255, 255, 0.11)",
+            background: "rgba(10, 10, 16, 0.9)",
+            backdropFilter: "blur(24px) saturate(140%)",
+            WebkitBackdropFilter: "blur(24px) saturate(140%)",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            borderTopColor: "rgba(255, 255, 255, 0.14)",
             boxShadow: expanded
-              ? "inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 24px 60px rgba(0, 0, 0, 0.58)"
-              : "inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 10px 28px rgba(0, 0, 0, 0.48)",
+              ? "0 24px 64px rgba(0, 0, 0, 0.72)"
+              : "0 10px 28px rgba(0, 0, 0, 0.56)",
             willChange: "width, height",
           }}
         >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-200"
+            style={{
+              opacity: expanded && spotlightHovered && !prefersReduced ? 1 : 0,
+              background: `radial-gradient(240px circle at ${spotlightPos.x}px ${spotlightPos.y}px, rgba(184, 169, 255, 0.12), transparent 68%)`,
+            }}
+          />
+
           <AnimatePresence initial={false}>
             {!expanded ? (
-              /* ==================== COMPACT IDLE PILL (178 × 38) ==================== */
               <motion.div
                 key="island-idle"
                 initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -3 }}
@@ -206,48 +218,47 @@ export function MoonysDynamicIsland({
                   delay: expanded ? 0 : 0.04,
                   ease: [0.16, 1, 0.3, 1],
                 }}
-                className="absolute inset-0 flex items-center justify-center gap-2 px-3"
+                className="absolute inset-0 z-10 flex items-center justify-center gap-2 px-3"
               >
                 <button
                   type="button"
                   onPointerUp={handleTapToggle}
                   aria-expanded={false}
                   aria-label="Mở rộng thanh trạng thái Moonys Hub"
-                  className="flex min-w-0 items-center gap-2 border-0 bg-transparent p-0 text-left text-xs text-white"
+                  className="flex min-w-0 items-center gap-2 border-0 bg-transparent p-0 text-left text-xs text-zinc-100"
                 >
                   <motion.span
                     aria-hidden="true"
                     animate={
                       prefersReduced
                         ? undefined
-                        : { scale: [1, 1.28, 1], opacity: [0.78, 1, 0.78] }
+                        : { scale: [1, 1.24, 1], opacity: [0.76, 1, 0.76] }
                     }
                     transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
                     className="h-2 w-2 shrink-0 rounded-full"
                     style={{
                       background: priorityNotice.dotColor,
-                      boxShadow: `0 0 8px ${priorityNotice.dotColor}`,
+                      boxShadow: `0 0 6px ${priorityNotice.dotColor}`,
                     }}
                   />
-                  <span className="whitespace-nowrap font-semibold tracking-tight text-purple-50">
+                  <span className="whitespace-nowrap font-medium tracking-tight text-zinc-100">
                     Moonys Hub
                   </span>
                 </button>
 
-                <span className="h-3.5 w-px shrink-0 bg-white/15" aria-hidden="true" />
+                <span className="h-3.5 w-px shrink-0 bg-white/[0.1]" aria-hidden="true" />
 
                 <button
                   type="button"
                   onClick={onOpenSpotlight}
                   aria-label="Mở tìm kiếm nhanh Spotlight (Cmd+K)"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-purple-300/20 bg-purple-500/15 px-2 py-0.5 text-[11px] font-medium text-purple-100 transition hover:bg-purple-500/25"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 text-[11px] font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white"
                 >
-                  <Search size={11} strokeWidth={1.7} aria-hidden="true" />
+                  <Search size={10.5} strokeWidth={1.7} aria-hidden="true" />
                   <kbd className="mapp-mono text-[10px]">⌘K</kbd>
                 </button>
               </motion.div>
             ) : (
-              /* ==================== EXPANDED ELASTIC SQUIRCLE (390 × 178) ==================== */
               <motion.div
                 key="island-expanded"
                 initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 4 }}
@@ -258,140 +269,120 @@ export function MoonysDynamicIsland({
                   delay: expanded ? 0.04 : 0,
                   ease: [0.16, 1, 0.3, 1],
                 }}
-                className="absolute inset-0 flex flex-col justify-between p-4"
+                className="absolute inset-0 z-10 flex flex-col justify-between p-3.5"
                 style={{ width: EXPANDED_WIDTH, maxWidth: "92vw" }}
               >
-              {/* Top Row: Live Session User + Role Pill + Live Balance */}
-              <div className="flex items-center justify-between gap-2.5">
+                <div className="flex items-center justify-between gap-2.5 border-b border-white/[0.06] pb-3">
+                  <Link
+                    href={profile ? `/moonys/u/${profile.userId}` : "/moonys"}
+                    onClick={() => setExpanded(false)}
+                    className="group flex min-w-0 items-center gap-2.5"
+                  >
+                    <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-white/[0.1] bg-[#12121b]">
+                      {profile?.avatarUrl && !avatarFailed ? (
+                        <img
+                          src={profile.avatarUrl}
+                          alt={displayName}
+                          width={36}
+                          height={36}
+                          onError={() => setAvatarFailed(true)}
+                          className="block h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="grid h-full w-full place-items-center text-xs font-semibold text-zinc-200">
+                          {monogram}
+                        </span>
+                      )}
+                    </span>
+
+                    <div className="min-w-0">
+                      <div className="truncate text-[13px] font-medium text-zinc-100 transition-colors group-hover:text-white">
+                        {displayName}
+                      </div>
+                      {profile ? (
+                        <div className="mapp-mono mt-0.5 flex items-center gap-1.5 text-[10px] tracking-wide text-zinc-400">
+                          <RoleTierIcon tier={profile.roleBadge.tier} size={10} />
+                          <span className="truncate uppercase">{roleText}</span>
+                          <span className="text-zinc-600">•</span>
+                          <span>LV.{profile.infiniteExp ? "∞" : profile.level}</span>
+                        </div>
+                      ) : (
+                        <span className="text-[10.5px] text-zinc-500">Đang đồng bộ phiên...</span>
+                      )}
+                    </div>
+                  </Link>
+
+                  {profile ? (
+                    <div className="shrink-0 text-right">
+                      {profile.inDebt ? (
+                        <span className="mapp-mono inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] font-medium text-rose-300">
+                          <AlertTriangle size={11} strokeWidth={1.7} aria-hidden="true" />
+                          <span>-{profile.debtAmount.toLocaleString("vi-VN")} MC</span>
+                        </span>
+                      ) : profile.infiniteBalance ? (
+                        <span className="mapp-mono inline-flex items-center gap-1 rounded-md border border-[#E5C158]/30 bg-[#E5C158]/10 px-2 py-1 text-[11px] font-medium text-[#E5C158]">
+                          <InfinityIcon size={12.5} strokeWidth={1.8} aria-hidden="true" />
+                          <span>Vô hạn</span>
+                        </span>
+                      ) : (
+                        <span className="mapp-mono inline-flex items-center gap-1 rounded-md border border-white/[0.08] bg-white/[0.04] px-2 py-1 text-[11px] font-medium text-zinc-200">
+                          <Coins size={11.5} strokeWidth={1.6} className="text-zinc-400" aria-hidden="true" />
+                          <span>{profile.wallet.toLocaleString("vi-VN")} MC</span>
+                        </span>
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+
                 <Link
-                  href={profile ? `/moonys/u/${profile.userId}` : "/moonys"}
+                  href={priorityNotice.href}
                   onClick={() => setExpanded(false)}
-                  className="flex min-w-0 items-center gap-2.5"
+                  className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.025] px-2.5 py-1.5 text-[11.5px] text-zinc-300 transition-colors hover:border-white/[0.12] hover:bg-white/[0.05] hover:text-white"
                 >
                   <span
-                    className="mapp-avatar-ring shrink-0"
-                    data-gold={profile?.roleBadge.tone === "gold" ? "true" : "false"}
-                    data-cyan={profile?.roleBadge.tone === "cyan" ? "true" : "false"}
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 shrink-0 rounded-full"
+                    style={{ background: priorityNotice.dotColor }}
+                  />
+                  <span className="min-w-0 flex-1 truncate">{priorityNotice.text}</span>
+                  <ArrowUpRight size={12} strokeWidth={1.6} className="shrink-0 text-zinc-500" aria-hidden="true" />
+                </Link>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  <Link
+                    href="/moonys"
+                    onClick={() => setExpanded(false)}
+                    className="flex items-center justify-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.03] px-2 py-1.5 text-[11px] font-medium text-zinc-200 transition-colors hover:border-white/[0.14] hover:bg-white/[0.07] hover:text-white"
                   >
-                    {profile?.avatarUrl && !avatarFailed ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={profile.avatarUrl}
-                        alt={displayName}
-                        width={34}
-                        height={34}
-                        onError={() => setAvatarFailed(true)}
-                        style={{ width: 34, height: 34 }}
-                      />
-                    ) : (
-                      <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-[#1a0d30] text-xs font-bold text-white">
-                        {monogram}
-                      </span>
-                    )}
-                  </span>
+                    <CalendarCheck2 size={12} strokeWidth={1.7} className="shrink-0 text-zinc-400" aria-hidden="true" />
+                    <span className="whitespace-nowrap">Điểm danh</span>
+                  </Link>
 
-                  <div className="min-w-0">
-                    <div className="truncate text-xs font-semibold text-white">
-                      {displayName}
-                    </div>
-                    {profile ? (
-                      <div className="mt-0.5 flex items-center gap-1.5">
-                        <span
-                          className="mapp-role-pill"
-                          data-tone={profile.roleBadge.tone}
-                          style={{ padding: "1px 6px", fontSize: 10 }}
-                        >
-                          <RoleTierIcon tier={profile.roleBadge.tier} size={10} />
-                          <span>{stripEmoji(profile.roleBadge.label)}</span>
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-[10.5px] text-purple-200/70">Đang đồng bộ phiên...</span>
-                    )}
-                  </div>
-                </Link>
+                  <Link
+                    href="/moonys/games/uno"
+                    onClick={() => setExpanded(false)}
+                    className="flex items-center justify-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.03] px-2 py-1.5 text-[11px] font-medium text-zinc-200 transition-colors hover:border-white/[0.14] hover:bg-white/[0.07] hover:text-white"
+                  >
+                    <Layers size={12} strokeWidth={1.7} className="shrink-0 text-zinc-400" aria-hidden="true" />
+                    <span className="whitespace-nowrap">Sảnh UNO</span>
+                  </Link>
 
-                {/* Live Balance / Debt Pill */}
-                {profile ? (
-                  <div className="shrink-0 text-right">
-                    {profile.inDebt ? (
-                      <span className="badge badge-bad" style={{ fontSize: 10.5, padding: "3px 8px" }}>
-                        <AlertTriangle size={11} strokeWidth={1.7} aria-hidden="true" />
-                        <span className="mapp-mono">
-                          -{profile.debtAmount.toLocaleString("vi-VN")} MC
-                        </span>
-                      </span>
-                    ) : profile.infiniteBalance ? (
-                      <span
-                        className="mapp-mono inline-flex items-center gap-1 rounded-full border border-amber-300/35 bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200"
-                      >
-                        <InfinityIcon size={13} strokeWidth={1.8} aria-hidden="true" />
-                        <span>Vô hạn</span>
-                      </span>
-                    ) : (
-                      <span className="mapp-mono inline-flex items-center gap-1 rounded-full border border-purple-300/25 bg-purple-500/15 px-2.5 py-1 text-[11px] font-semibold text-purple-100">
-                        <Coins size={11.5} strokeWidth={1.6} className="text-purple-300" aria-hidden="true" />
-                        <span>{profile.wallet.toLocaleString("vi-VN")} MC</span>
-                      </span>
-                    )}
-                  </div>
-                ) : null}
-              </div>
-
-              {/* Priority Live Status Banner */}
-              <Link
-                href={priorityNotice.href}
-                onClick={() => setExpanded(false)}
-                className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.05] px-3 py-2 text-[11.5px] text-purple-50 transition hover:bg-white/[0.09]"
-              >
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{
-                    background: priorityNotice.dotColor,
-                    boxShadow: `0 0 8px ${priorityNotice.dotColor}`,
-                  }}
-                />
-                <span className="min-w-0 flex-1 truncate">{priorityNotice.text}</span>
-                <Sparkles size={12} strokeWidth={1.6} className="shrink-0 text-purple-300" aria-hidden="true" />
-              </Link>
-
-              {/* 3 Tactile Quick Action Glass Pills */}
-              <div className="grid grid-cols-3 gap-1.5">
-                <Link
-                  href="/moonys"
-                  onClick={() => setExpanded(false)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.06] px-2 py-2 text-[11px] font-medium text-purple-50 transition hover:border-purple-300/35 hover:bg-purple-500/20"
-                >
-                  <CalendarCheck2 size={12.5} strokeWidth={1.7} className="shrink-0 text-purple-200" aria-hidden="true" />
-                  <span className="whitespace-nowrap">Điểm danh</span>
-                </Link>
-
-                <Link
-                  href="/moonys/games/uno"
-                  onClick={() => setExpanded(false)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.06] px-2 py-2 text-[11px] font-medium text-purple-50 transition hover:border-purple-300/35 hover:bg-purple-500/20"
-                >
-                  <Layers size={12.5} strokeWidth={1.7} className="shrink-0 text-rose-300" aria-hidden="true" />
-                  <span className="whitespace-nowrap">Sảnh UNO</span>
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    cancelCloseTimer();
-                    setExpanded(false);
-                    onOpenSpotlight();
-                  }}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-purple-300/25 bg-purple-500/20 px-2 py-2 text-[11px] font-medium text-white transition hover:bg-purple-500/35"
-                >
-                  <Search size={12.5} strokeWidth={1.7} className="shrink-0 text-purple-200" aria-hidden="true" />
-                  <span className="whitespace-nowrap">Tìm ⌘K</span>
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      cancelCloseTimer();
+                      setExpanded(false);
+                      onOpenSpotlight();
+                    }}
+                    className="flex items-center justify-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.06] px-2 py-1.5 text-[11px] font-medium text-zinc-100 transition-colors hover:border-white/[0.18] hover:bg-white/[0.1] hover:text-white"
+                  >
+                    <Search size={12} strokeWidth={1.7} className="shrink-0 text-zinc-300" aria-hidden="true" />
+                    <span className="whitespace-nowrap">Tìm ⌘K</span>
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </motion.div>
       </div>
     </div>
