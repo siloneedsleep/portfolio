@@ -10,9 +10,11 @@ import {
   Infinity as InfinityIcon,
   Layers,
   RefreshCw,
+  Search,
   Snowflake,
   Sparkles,
   Trophy,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -20,6 +22,7 @@ import { useState } from "react";
 import { RoleTierIcon, stripEmoji } from "@/components/nocturne";
 import type { MoonysRole, RoleBadgeTone } from "@/src/lib/moonys-db";
 import { AnimatedNumber } from "@/src/components/moonys/ui/animated-number";
+import { EditorialHeadline } from "@/src/components/moonys/ui/EditorialHeadline";
 import { LeaderboardPodium3D } from "@/src/components/moonys/ui/LeaderboardPodium3D";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 
@@ -176,6 +179,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
   const [data, setData] = useState<LeaderboardPayload>(initialData);
   const [tab, setTab] = useState<TabKey>("mooncoin");
   const [refreshing, setRefreshing] = useState(false);
+  const [query, setQuery] = useState("");
 
   async function refreshBoard() {
     setRefreshing(true);
@@ -368,7 +372,15 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
 
   const ownerEntries = data.ownerEntries ?? [];
   const top3 = entries.slice(0, 3);
-  const rest = entries.slice(3);
+  const normalizedQuery = query.trim().toLowerCase();
+  const rest = entries
+    .slice(3)
+    .filter((entry) =>
+      normalizedQuery
+        ? entry.title.toLowerCase().includes(normalizedQuery) ||
+          entry.subtitle.toLowerCase().includes(normalizedQuery)
+        : true,
+    );
   const maxFiniteMetric = Math.max(
     1,
     ...entries.filter((e) => !e.isInfinite).map((e) => e.numericValue ?? 0),
@@ -386,13 +398,11 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
           marginBottom: 22,
         }}
       >
-        <div>
-          <span className="eyebrow">BẢNG XẾP HẠNG MÁY CHỦ</span>
-          <h1 style={{ fontSize: 26, margin: "6px 0 6px" }}>Bảng xếp hạng Moonys</h1>
-          <p className="muted" style={{ margin: 0 }}>
-            Số liệu lấy trực tiếp từ cơ sở dữ liệu máy chủ Discord Moonys.
-          </p>
-        </div>
+        <EditorialHeadline
+          eyebrow="BẢNG XẾP HẠNG MÁY CHỦ"
+          title="Bảng xếp hạng Moonys"
+          subtitle="Số liệu đồng bộ trực tiếp từ cơ sở dữ liệu máy chủ Discord Moonys."
+        />
 
         <button
           type="button"
@@ -463,9 +473,53 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
         <>
           <LeaderboardPodium3D entries={top3} tabKey={tab} />
 
-          {rest.length > 0 ? (
-            <SpotlightGlassCard style={{ padding: 18 }}>
-              <div style={{ display: "grid", gap: 8 }}>
+          {entries.length > 3 ? (
+            <div className="overflow-hidden rounded-2xl border border-white/[0.07] border-t-white/[0.15] bg-[#0F111A]/85 backdrop-blur-xl">
+              {/* Origin UI Dark Data Filter & Column Header Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-white/[0.07] bg-[#0B0D14]/90 px-4 py-3">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                  Hạng #4 – #{entries.length}
+                </span>
+                <div className="relative flex w-full items-center sm:w-64">
+                  <Search
+                    size={13.5}
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 text-zinc-500"
+                  />
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Lọc theo tên thành viên..."
+                    aria-label="Lọc thành viên trong bảng xếp hạng"
+                    className="w-full rounded-lg border border-white/[0.08] bg-white/[0.03] py-1.5 pl-8 pr-7 text-xs text-[#EDEDEF] placeholder:text-zinc-500 focus:border-[#B8A9FF]/45 focus:outline-none"
+                  />
+                  {query ? (
+                    <button
+                      type="button"
+                      onClick={() => setQuery("")}
+                      aria-label="Xóa bộ lọc"
+                      className="absolute right-2 text-zinc-400 hover:text-white"
+                    >
+                      <X size={13} strokeWidth={1.6} />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="sticky top-0 z-[2] grid grid-cols-[44px_1fr_auto] items-center gap-3 border-b border-white/[0.07] bg-[#0D0F17]/95 px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400 backdrop-blur-md">
+                <span className="text-center">Hạng</span>
+                <span>Thành viên</span>
+                <span className="text-right">Chỉ số</span>
+              </div>
+
+              {rest.length === 0 ? (
+                <p className="m-0 py-8 text-center text-xs text-zinc-400">
+                  Không tìm thấy thành viên khớp từ khóa &ldquo;{query.trim()}&rdquo;.
+                </p>
+              ) : (
+              <div className="divide-y divide-white/[0.06]">
                 {rest.map((entry) => {
                   const pct = entry.isInfinite
                     ? 100
@@ -478,98 +532,71 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                       );
                   const rowInner = (
                     <div className="w-full min-w-0">
-                      <div className="flex items-center justify-between gap-3">
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 12,
-                          minWidth: 0,
-                        }}
-                      >
-                        <strong
-                          className="mapp-mono"
-                          style={{
-                            width: 36,
-                            fontSize: 13,
-                            color: "#B4A7C7",
-                            textAlign: "center",
-                            flexShrink: 0,
-                          }}
-                        >
+                      <div className="grid grid-cols-[44px_1fr_auto] items-center gap-3">
+                        <strong className="mapp-mono text-center text-[13px] tabular-nums text-zinc-400">
                           #{entry.rank}
                         </strong>
-                        <div style={{ display: "flex", alignItems: "center", flexShrink: 0 }}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={entry.avatarUrl}
-                            alt=""
-                            width={38}
-                            height={38}
-                            className={`mapp-avatar ${entry.isRoyalGold ? "mapp-avatar-gold" : ""}`}
-                          />
-                          {entry.avatar2Url ? (
-                            /* eslint-disable-next-line @next/next/no-img-element */
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div style={{ display: "flex", alignItems: "center", flexShrink: 0 }}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
-                              src={entry.avatar2Url}
+                              src={entry.avatarUrl}
                               alt=""
-                              width={38}
-                              height={38}
+                              width={36}
+                              height={36}
                               className={`mapp-avatar ${entry.isRoyalGold ? "mapp-avatar-gold" : ""}`}
-                              style={{ marginInlineStart: -10 }}
                             />
-                          ) : null}
-                        </div>
-                        <div style={{ minWidth: 0 }}>
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              flexWrap: "wrap",
-                              gap: 7,
-                            }}
-                          >
-                            <strong
-                              style={{
-                                fontSize: 14,
-                                color: entry.isRoyalGold ? "#E2C375" : "#EDEDEF",
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                                whiteSpace: "nowrap",
-                              }}
-                            >
-                              {entry.title}
-                            </strong>
-                            {entry.roleBadge ? (
-                              <span className="mapp-role-pill" data-tone={entry.roleBadge.tone}>
-                                <RoleTierIcon tier={entry.roleBadge.tier} size={11} />
-                                <span>{stripEmoji(entry.roleBadge.label)}</span>
-                              </span>
-                            ) : null}
-                            {entry.vipBadge ? (
-                              <span className="badge badge-neutral">{entry.vipBadge}</span>
+                            {entry.avatar2Url ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={entry.avatar2Url}
+                                alt=""
+                                width={36}
+                                height={36}
+                                className={`mapp-avatar ${entry.isRoyalGold ? "mapp-avatar-gold" : ""}`}
+                                style={{ marginInlineStart: -10 }}
+                              />
                             ) : null}
                           </div>
-                          <span style={{ fontSize: 11.5, color: "#B4A7C7" }}>
-                            {entry.subtitle}
-                          </span>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <strong
+                                className="truncate text-[13.5px] font-medium"
+                                style={{
+                                  color: entry.isRoyalGold ? "#E5C158" : "#EDEDEF",
+                                }}
+                              >
+                                {entry.title}
+                              </strong>
+                              {entry.roleBadge ? (
+                                <span className="mapp-role-pill" data-tone={entry.roleBadge.tone}>
+                                  <RoleTierIcon tier={entry.roleBadge.tier} size={11} />
+                                  <span>{stripEmoji(entry.roleBadge.label)}</span>
+                                </span>
+                              ) : null}
+                              {entry.vipBadge ? (
+                                <span className="badge badge-neutral">{entry.vipBadge}</span>
+                              ) : null}
+                            </div>
+                            <span className="block truncate text-[11.5px] text-[#8A8F98]">
+                              {entry.subtitle}
+                            </span>
+                          </div>
                         </div>
-                      </div>
 
-                      <strong
-                        style={{
-                          fontSize: 14.5,
-                          color: entry.isRoyalGold ? "#E2C375" : "#EDEDEF",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {entry.metricNode}
-                      </strong>
+                        <strong
+                          className="mapp-mono whitespace-nowrap text-right text-[13.5px] tabular-nums"
+                          style={{
+                            color: entry.isRoyalGold ? "#E5C158" : "#EDEDEF",
+                          }}
+                        >
+                          {entry.metricNode}
+                        </strong>
                       </div>
 
                       {/* Slim Relative Progress Bar */}
                       <div
-                        className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/10"
+                        className="mt-2 ml-[56px] h-1 overflow-hidden rounded-full bg-white/[0.06]"
                         aria-hidden="true"
                       >
                         <div
@@ -577,8 +604,8 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                           style={{
                             width: `${pct}%`,
                             background: entry.isInfinite
-                              ? "linear-gradient(90deg, #f59e0b 0%, #fde047 100%)"
-                              : "linear-gradient(90deg, #7c3aed 0%, #a855f7 55%, #e879f9 100%)",
+                              ? "linear-gradient(90deg, #E5C158 0%, #FDE047 100%)"
+                              : "linear-gradient(90deg, #8B7CF6 0%, #B8A9FF 100%)",
                           }}
                         />
                       </div>
@@ -589,21 +616,22 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                     <Link
                       key={entry.key}
                       href={entry.href}
-                      className={`mapp-rank-row ${entry.isRoyalGold ? "mapp-royal-gold" : ""}`}
+                      className={`block px-4 py-3 transition-colors duration-150 hover:bg-white/[0.025] ${entry.isRoyalGold ? "bg-[#E5C158]/[0.04]" : ""}`}
                     >
                       {rowInner}
                     </Link>
                   ) : (
                     <div
                       key={entry.key}
-                      className={`mapp-rank-row ${entry.isRoyalGold ? "mapp-royal-gold" : ""}`}
+                      className={`px-4 py-3 transition-colors duration-150 hover:bg-white/[0.025] ${entry.isRoyalGold ? "bg-[#E5C158]/[0.04]" : ""}`}
                     >
                       {rowInner}
                     </div>
                   );
                 })}
               </div>
-            </SpotlightGlassCard>
+              )}
+            </div>
           ) : null}
         </>
       )}

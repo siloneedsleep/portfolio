@@ -35,7 +35,9 @@ import {
 } from "@/src/lib/album-catalog";
 import { AlbumCardArtwork } from "./AlbumCardArtwork";
 import { AnimatedTabs } from "./AnimatedTabs";
+import { EditorialHeadline } from "./EditorialHeadline";
 import { MoonysResponsiveDrawer } from "./MoonysResponsiveDrawer";
+import { MorphingDetailModal } from "./MorphingDetailCard";
 import { SlideToConfirm } from "./SlideToConfirm";
 
 type PackRevealStage =
@@ -104,6 +106,9 @@ export function AlbumCollectorHub({
 
   // 3-to-1 Craft / Duplicate Forge Modal
   const [craftOpen, setCraftOpen] = useState(false);
+  const [inspectCard, setInspectCard] = useState<AlbumCardDefinition | null>(
+    null,
+  );
   const [craftSourceRarity, setCraftSourceRarity] = useState<
     "common" | "rare" | "epic"
   >("common");
@@ -507,12 +512,12 @@ export function AlbumCollectorHub({
               </Link>
             </div>
 
-            <h1 className="m-0 mt-2.5 text-xl font-extrabold text-white sm:text-2xl">
-              Bộ Sưu Tập Thẻ Bài Ánh Trăng Moonys
-            </h1>
-            <p className="m-0 mt-1 max-w-2xl text-xs leading-relaxed text-purple-100/75 sm:text-sm">
-              Xé gói thẻ tráng kim, lật mở hiệu ứng 3D Hologram, ghép 3 lá trùng lên bậc cao hơn và ghim 3 lá tâm đắc nhất lên Hồ sơ công khai của bạn!
-            </p>
+            <EditorialHeadline
+              className="mt-2.5"
+              title="Bộ Sưu Tập Thẻ Bài Ánh Trăng Moonys"
+              subtitle="Xé gói thẻ tráng kim, lật mở hiệu ứng 3D Hologram, ghép 3 lá trùng lên bậc cao hơn và ghim 3 lá tâm đắc nhất lên hồ sơ công khai."
+              titleClassName="text-xl sm:text-2xl"
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -1099,7 +1104,26 @@ export function AlbumCollectorHub({
               const qty = cardsMap[card.id] ?? 0;
               const isPinned = pinnedCardIds.includes(card.id);
               return (
-                <div key={card.id} className="h-[268px]">
+                <motion.div
+                  key={card.id}
+                  layoutId={
+                    prefersReduced || qty <= 0
+                      ? undefined
+                      : `album-card-${card.id}`
+                  }
+                  onClick={() => {
+                    if (qty > 0) setInspectCard(card);
+                  }}
+                  role={qty > 0 ? "button" : undefined}
+                  tabIndex={qty > 0 ? 0 : undefined}
+                  onKeyDown={(e) => {
+                    if (qty > 0 && (e.key === "Enter" || e.key === " ")) {
+                      e.preventDefault();
+                      setInspectCard(card);
+                    }
+                  }}
+                  className={`h-[268px] ${qty > 0 ? "cursor-pointer transition-transform duration-150 hover:-translate-y-0.5" : ""}`}
+                >
                   <AlbumCardArtwork
                     card={card}
                     quantity={qty}
@@ -1109,12 +1133,54 @@ export function AlbumCollectorHub({
                       qty > 0 ? () => void handleTogglePin(card.id) : undefined
                     }
                   />
-                </div>
+                </motion.div>
               );
             })}
           </div>
         )}
       </section>
+
+      {/* Morphing Card Inspection Modal (Motion Primitives layoutId) */}
+      <MorphingDetailModal
+        open={Boolean(inspectCard)}
+        layoutId={inspectCard ? `album-card-${inspectCard.id}` : "album-card-none"}
+        onClose={() => setInspectCard(null)}
+        title={inspectCard?.name}
+        subtitle={
+          inspectCard
+            ? `${RARITY_META[inspectCard.rarity].label} · Sở hữu ×${cardsMap[inspectCard.id] ?? 0}`
+            : undefined
+        }
+      >
+        {inspectCard ? (
+          <div className="grid gap-4">
+            <div className="mx-auto h-[300px] w-[240px]">
+              <AlbumCardArtwork
+                card={inspectCard}
+                quantity={cardsMap[inspectCard.id] ?? 1}
+                isPinned={pinnedCardIds.includes(inspectCard.id)}
+              />
+            </div>
+            <p className="m-0 text-center text-xs leading-relaxed text-[#8A8F98]">
+              {inspectCard.lore}
+            </p>
+            <div className="flex items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleTogglePin(inspectCard.id)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.05] px-4 py-2 text-xs font-medium text-[#EDEDEF] transition hover:bg-white/[0.1] active:scale-[0.98]"
+              >
+                <Pin size={13.5} strokeWidth={1.6} />
+                <span>
+                  {pinnedCardIds.includes(inspectCard.id)
+                    ? "Bỏ ghim khỏi hồ sơ"
+                    : "Ghim lên hồ sơ công khai"}
+                </span>
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </MorphingDetailModal>
 
       {/* 4. Duplicate Forge / 3-to-1 Craft Responsive Drawer (Vaul on mobile) */}
       <MoonysResponsiveDrawer

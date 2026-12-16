@@ -36,6 +36,8 @@ import {
 } from "@/src/lib/season-pass-catalog";
 import { AnimatedNumber } from "./animated-number";
 import { BorderBeam } from "./border-beam";
+import { EditorialHeadline } from "./EditorialHeadline";
+import { MoonysShaderBackdrop } from "./MoonysShaderBackdrop";
 import { SlideToConfirm } from "./SlideToConfirm";
 
 function formatCountdownVi(endsAtIso: string, nowMs: number): string {
@@ -449,8 +451,9 @@ export function SeasonPassHub({
       <section
         className="relative mb-5 overflow-hidden rounded-2xl border border-white/[0.07] border-t-white/[0.15] bg-[#0F111A]/90 p-5 shadow-[0_20px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-7"
       >
+        <MoonysShaderBackdrop speed={0.14} opacity={0.62} />
         {!isVip ? <BorderBeam tone="gold" durationSeconds={11} /> : null}
-        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+        <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
           <div className="max-w-[680px]">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#D5D7DE]">
@@ -471,12 +474,12 @@ export function SeasonPassHub({
               ) : null}
             </div>
 
-            <h1 className="m-0 mt-2.5 text-2xl font-semibold tracking-[-0.02em] text-[#F4F5F7] sm:text-3xl">
-              {season.title}
-            </h1>
-            <p className="m-0 mt-1.5 text-sm leading-relaxed text-[#8A8F98]">
-              {season.subtitle}
-            </p>
+            <EditorialHeadline
+              className="mt-2.5"
+              title={season.title}
+              subtitle={season.subtitle}
+              titleClassName="text-2xl sm:text-3xl"
+            />
           </div>
 
           {/* Live Wallet & Quick Album Link */}
@@ -518,7 +521,7 @@ export function SeasonPassHub({
         </div>
 
         {/* Tier Progress Bar & VIP / Tier-Skip Coin-Sink Actions */}
-        <div className="mt-5 grid grid-cols-1 gap-4 border-t border-white/[0.07] pt-5 lg:grid-cols-[1fr_minmax(320px,420px)] lg:items-end">
+        <div className="relative z-10 mt-5 grid grid-cols-1 gap-4 border-t border-white/[0.07] pt-5 lg:grid-cols-[1fr_minmax(320px,420px)] lg:items-end">
           <div>
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
               <strong className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#F4F5F7]">
@@ -526,13 +529,13 @@ export function SeasonPassHub({
                 <span>
                   Cấp hiện tại:{" "}
                   <span className="mapp-mono tabular-nums text-[#E5C158]">
-                    {currentTier} / {season.maxTier}
+                    <AnimatedNumber value={currentTier} /> / {season.maxTier}
                   </span>
                 </span>
               </strong>
 
               <span className="mapp-mono tabular-nums text-[#8A8F98]">
-                {passXp.toLocaleString("vi-VN")} / {maxXp.toLocaleString("vi-VN")}{" "}
+                <AnimatedNumber value={passXp} /> / {maxXp.toLocaleString("vi-VN")}{" "}
                 Pass XP{" "}
                 {currentTier < season.maxTier
                   ? `(${tierRemainderXp}/1.000 XP)`

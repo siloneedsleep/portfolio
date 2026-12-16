@@ -14,12 +14,14 @@ import {
   type LucideIcon,
   MessageSquareText,
   Plus,
+  Search,
   Settings2,
   Shield,
   ShieldCheck,
   Trash2,
   UsersRound,
   WalletCards,
+  X,
 } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import type { RedeemCodeView } from "@/src/lib/moonys-db";
@@ -169,6 +171,7 @@ export function AdminHub({
 
   const [codes, setCodes] = useState<RedeemCodeView[]>([]);
   const [codesLoading, setCodesLoading] = useState(false);
+  const [codeSearch, setCodeSearch] = useState("");
   const [newCode, setNewCode] = useState("");
   const [newCoins, setNewCoins] = useState("1000");
   const [newXp, setNewXp] = useState("0");
@@ -723,12 +726,37 @@ export function AdminHub({
           </SpotlightGlassCard>
 
           <SpotlightGlassCard>
-            <div className="section-head">
+            <div className="section-head flex-wrap gap-3">
               <div>
                 <p className="eyebrow">DANH SÁCH ĐANG HOẠT ĐỘNG</p>
                 <h2>Giftcode trên máy chủ ({codes.length})</h2>
               </div>
-              <Gift size={18} strokeWidth={1.5} aria-hidden="true" style={{ color: "#8A8F98" }} />
+              <div className="relative flex w-full items-center sm:w-64">
+                <Search
+                  size={13.5}
+                  strokeWidth={1.6}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 text-zinc-500"
+                />
+                <input
+                  type="text"
+                  value={codeSearch}
+                  onChange={(e) => setCodeSearch(e.target.value)}
+                  placeholder="Lọc mã code hoặc ghi chú..."
+                  aria-label="Lọc danh sách giftcode"
+                  className="w-full rounded-lg border border-white/[0.08] bg-white/[0.03] py-1.5 pl-8 pr-7 text-xs text-[#EDEDEF] placeholder:text-zinc-500 focus:border-[#B8A9FF]/45 focus:outline-none"
+                />
+                {codeSearch ? (
+                  <button
+                    type="button"
+                    onClick={() => setCodeSearch("")}
+                    aria-label="Xóa tìm kiếm"
+                    className="absolute right-2 text-zinc-400 hover:text-white"
+                  >
+                    <X size={13} strokeWidth={1.6} />
+                  </button>
+                ) : null}
+              </div>
             </div>
 
             {codesLoading ? (
@@ -736,25 +764,34 @@ export function AdminHub({
             ) : codes.length === 0 ? (
               <Empty>Hiện chưa có mã giftcode nào đang mở.</Empty>
             ) : (
-              <div className="table-wrap">
+              <div className="table-wrap max-h-[520px] overflow-auto rounded-xl border border-white/[0.07]">
                 <table>
                   <thead>
                     <tr>
                       <th>Mã Code</th>
                       <th>Phần thưởng</th>
-                      <th>Lượt dùng</th>
+                      <th className="text-right">Lượt dùng</th>
                       <th>Hạn dùng</th>
                       <th>Ghi chú</th>
-                      <th>Thao tác</th>
+                      <th className="text-right">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {codes.map((item) => (
+                    {codes
+                      .filter((item) => {
+                        const q = codeSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          item.code.toLowerCase().includes(q) ||
+                          (item.note || "").toLowerCase().includes(q)
+                        );
+                      })
+                      .map((item) => (
                       <tr key={item.code}>
                         <td>
                           <code>{item.code}</code>
                         </td>
-                        <td>
+                        <td className="tabular-nums">
                           {[
                             item.mooncoin > 0
                               ? `${item.mooncoin.toLocaleString("vi-VN")} MC`
@@ -767,7 +804,7 @@ export function AdminHub({
                             .filter(Boolean)
                             .join(" · ")}
                         </td>
-                        <td className="mapp-mono">
+                        <td className="mapp-mono text-right tabular-nums">
                           {item.maxUses === 0 ? (
                             <>
                               {item.usedCount.toLocaleString("vi-VN")} / ∞ Không giới hạn
@@ -783,13 +820,13 @@ export function AdminHub({
                             </>
                           )}
                         </td>
-                        <td>
+                        <td className="tabular-nums">
                           {item.expiresAt
                             ? new Date(item.expiresAt * 1000).toLocaleString("vi-VN")
                             : "Vĩnh viễn"}
                         </td>
                         <td className="preview-cell">{item.note || "—"}</td>
-                        <td>
+                        <td className="text-right">
                           <button
                             type="button"
                             className="mapp-btn mapp-btn-crimson"
@@ -797,7 +834,7 @@ export function AdminHub({
                             onClick={() => handleDeactivateCode(item.code)}
                             style={{ minBlockSize: 32, padding: "5px 10px", fontSize: 12 }}
                           >
-                            <Trash2 size={13} strokeWidth={1.5} aria-hidden="true" />
+                            <Trash2 size={13} strokeWidth={1.6} aria-hidden="true" />
                             <span>Vô hiệu hóa</span>
                           </button>
                         </td>

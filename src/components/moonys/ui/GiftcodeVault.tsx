@@ -36,11 +36,13 @@ import { stripEmoji } from "@/components/nocturne";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
 import { DebtClearedDialog } from "@/components/moonys/debt-cleared-dialog";
 import { AnimatedNumber } from "./animated-number";
+import { EditorialHeadline } from "./EditorialHeadline";
 import {
   type FortuneWheelSegment,
   GachaFortuneWheel,
 } from "./GachaFortuneWheel";
 import { HolographicFoilCard } from "./HolographicFoilCard";
+import { MoonysShaderBackdrop } from "./MoonysShaderBackdrop";
 
 type VaultPhase = "input" | "preview_confirm" | "spinning_15s" | "result";
 
@@ -408,15 +410,17 @@ export function GiftcodeVault({
       />
 
       <header className="mb-6">
-        <span className="eyebrow">KÉT SẮT QUÀ TẶNG &amp; VÒNG QUAY GACHA</span>
-        <h1 style={{ fontSize: 26, margin: "6px 0 8px" }}>
-          Đổi Mã Giftcode &amp; Key Gacha Moonys
-        </h1>
-        <p className="muted m-0">
-          Tự động nhận diện mã <code>/redeem</code> thông thường hoặc Key Gacha{" "}
-          <code>MNY-OWO-...</code> / <code>MNY-VND-...</code> từ lệnh{" "}
-          <code>muse</code> trên Discord để mở vòng quay nhân phẩm 15 giây.
-        </p>
+        <EditorialHeadline
+          eyebrow="KÉT SẮT QUÀ TẶNG & VÒNG QUAY GACHA"
+          title="Đổi Mã Giftcode & Key Gacha Moonys"
+          subtitle={
+            <>
+              Tự động nhận diện mã <code>/redeem</code> thông thường hoặc Key Gacha{" "}
+              <code>MNY-OWO-...</code> / <code>MNY-VND-...</code> từ lệnh{" "}
+              <code>muse</code> trên Discord để mở vòng quay nhân phẩm 15 giây.
+            </>
+          }
+        />
       </header>
 
       <motion.section
@@ -441,6 +445,8 @@ export function GiftcodeVault({
             : undefined,
         }}
       >
+        <MoonysShaderBackdrop speed={0.13} opacity={0.58} />
+        <div className="relative z-10">
         {/* Top Balance Strip */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
           <div className="flex items-center gap-2.5">
@@ -1197,6 +1203,7 @@ export function GiftcodeVault({
             </motion.div>
           ) : null}
         </AnimatePresence>
+        </div>
       </motion.section>
     </div>
   );

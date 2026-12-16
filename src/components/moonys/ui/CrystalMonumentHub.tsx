@@ -34,6 +34,7 @@ import {
 } from "react-zoom-pan-pinch";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
 import { AnimatedNumber } from "./animated-number";
+import { EditorialHeadline } from "./EditorialHeadline";
 import { SlideToConfirm } from "./SlideToConfirm";
 import {
   computeNextTakeoverPrice,
@@ -385,15 +386,18 @@ export function CrystalMonumentHub({
       {/* Header */}
       <header className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <span className="eyebrow">ĐÀI TƯỞNG NIỆM PHA LÊ 10×10</span>
-          <h1 className="m-0 mt-1.5 text-2xl font-extrabold text-white sm:text-3xl">
-            Tường Danh Vọng Vĩnh Cửu
-          </h1>
-          <p className="muted m-0 mt-1.5 max-w-[680px] text-sm">
-            100 ô pha lê độc nhất toàn máy chủ Moonys. Khắc avatar và dấu ấn cá
-            nhân của bạn, hoặc chi trả <strong>1.5× giá hiện tại</strong> để
-            chiếm lĩnh vị trí đắc địa ở <strong>Tâm Vương Miện 2×2</strong>!
-          </p>
+          <EditorialHeadline
+            eyebrow="ĐÀI TƯỞNG NIỆM PHA LÊ 10×10"
+            title="Tường Danh Vọng Vĩnh Cửu"
+            subtitle={
+              <>
+                100 ô pha lê độc nhất toàn máy chủ Moonys. Khắc avatar và dấu ấn cá nhân,
+                hoặc chi trả <strong className="text-zinc-200">1.5× giá hiện tại</strong> để
+                chiếm lĩnh vị trí tại <strong className="text-zinc-200">Tâm Vương Miện 2×2</strong>.
+              </>
+            }
+            titleClassName="text-2xl sm:text-3xl"
+          />
         </div>
 
         <div className="rounded-2xl border border-purple-300/25 bg-[#140A2A]/80 px-4 py-2.5 backdrop-blur-xl">
@@ -432,36 +436,36 @@ export function CrystalMonumentHub({
             <span className="block text-xs text-purple-200/70">
               Số ô đã có chủ
             </span>
-            <strong className="mapp-mono text-lg text-white">
-              {claimedCount} / 100 ô
+            <strong className="mapp-mono text-lg tabular-nums text-white">
+              <AnimatedNumber value={claimedCount} /> / 100 ô
             </strong>
           </div>
         </div>
 
         <div className="mapp-v2-glass-panel flex items-center gap-3 p-4">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-amber-300/30 bg-amber-500/15 text-amber-200">
-            <Crown size={18} />
+            <Crown size={18} strokeWidth={1.6} />
           </span>
           <div>
-            <span className="block text-xs text-purple-200/70">
+            <span className="block text-xs text-[#8A8F98]">
               Tổng MoonCoin đã khắc lên tường
             </span>
-            <strong className="mapp-mono text-lg text-amber-200">
-              {totalEngraved.toLocaleString("vi-VN")} MC
+            <strong className="mapp-mono text-lg tabular-nums text-[#E5C158]">
+              <AnimatedNumber value={totalEngraved} suffix=" MC" />
             </strong>
           </div>
         </div>
 
         <div className="mapp-v2-glass-panel flex items-center gap-3 p-4">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-rose-300/30 bg-rose-500/15 text-rose-200">
-            <Flame size={18} />
+            <Flame size={18} strokeWidth={1.6} />
           </span>
           <div>
-            <span className="block text-xs text-purple-200/70">
+            <span className="block text-xs text-[#8A8F98]">
               MoonCoin đã đốt vĩnh viễn
             </span>
-            <strong className="mapp-mono text-lg text-rose-200">
-              {totalBurned.toLocaleString("vi-VN")} MC
+            <strong className="mapp-mono text-lg tabular-nums text-rose-200">
+              <AnimatedNumber value={totalBurned} suffix=" MC" />
             </strong>
           </div>
         </div>

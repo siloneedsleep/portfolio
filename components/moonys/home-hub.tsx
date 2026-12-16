@@ -43,7 +43,9 @@ import {
   stripEmoji,
 } from "@/components/nocturne";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
+import { EditorialHeadline } from "@/src/components/moonys/ui/EditorialHeadline";
 import { HolographicFoilCard } from "@/src/components/moonys/ui/HolographicFoilCard";
+import { MoonysShaderBackdrop } from "@/src/components/moonys/ui/MoonysShaderBackdrop";
 import {
   DashboardAnalyticsSkeleton,
   DashboardGoalsSkeleton,
@@ -794,8 +796,9 @@ export function HomeHub({
       ) : null}
 
       {/* Dynamic Greeting & Spatial Top Header */}
-      <header className="mapp-v2-topbar">
-        <div style={{ minWidth: 0 }}>
+      <header className="mapp-v2-topbar relative overflow-hidden rounded-2xl border border-white/[0.07] border-t-white/[0.15] bg-[#0F111A]/85 px-5 py-4 backdrop-blur-xl">
+        <MoonysShaderBackdrop speed={0.12} opacity={0.55} />
+        <div className="relative z-10" style={{ minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
             <span
               className="mapp-mono"
@@ -804,7 +807,7 @@ export function HomeHub({
                 fontWeight: 600,
                 letterSpacing: "0.14em",
                 textTransform: "uppercase",
-                color: isOwnerBot ? "#FDE68A" : "#C4B5FD",
+                color: isOwnerBot ? "#E5C158" : "#B8A9FF",
               }}
             >
               {isOwnerBot ? "OWNER BOT · MOONYS" : "MOONYS DASHBOARD"}
@@ -815,18 +818,11 @@ export function HomeHub({
             </span>
           </div>
 
-          <h1
-            style={{
-              margin: "6px 0 0",
-              fontSize: "clamp(21px, 2.5vw, 27px)",
-              fontWeight: 700,
-              letterSpacing: "-0.025em",
-              color: "#FFFFFF",
-              lineHeight: 1.25,
-            }}
-          >
-            {greetingText}, {resolvedDisplayName}
-          </h1>
+          <EditorialHeadline
+            className="mt-1.5"
+            title={`${greetingText}, ${resolvedDisplayName}`}
+            titleClassName="text-[21px] sm:text-[26px]"
+          />
           <div
             style={{
               marginTop: 6,
@@ -856,7 +852,7 @@ export function HomeHub({
         </div>
 
         {/* Interactive Search, Notification Status & User Profile Pills */}
-        <div className="mapp-v2-topbar-actions">
+        <div className="mapp-v2-topbar-actions relative z-10">
           {/* Quick Route Search */}
           <div style={{ position: "relative" }}>
             <div className="mapp-v2-search-pill">

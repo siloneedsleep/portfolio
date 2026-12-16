@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ActivityBootScreen } from "@/components/moonys/app-shell";
 import { useDiscordActivity } from "@/components/moonys/discord-activity-provider";
+import { EditorialHeadline } from "@/src/components/moonys/ui/EditorialHeadline";
+import { MoonysShaderBackdrop } from "@/src/components/moonys/ui/MoonysShaderBackdrop";
 import { SpotlightGlassCard } from "@/src/components/moonys/ui/spotlight-glass-card";
 
 const OAUTH_ERROR_MESSAGES: Record<string, string> = {
@@ -179,13 +181,15 @@ export function SignIn() {
   }
 
   return (
-    <main className="login-wrap">
+    <main className="login-wrap relative overflow-hidden">
+      <MoonysShaderBackdrop speed={0.13} opacity={0.68} />
       <SpotlightGlassCard
         beam
         beamDuration={10}
         variant="flagship"
         style={{
           position: "relative",
+          zIndex: 10,
           width: "min(100%, 468px)",
           padding: "36px 32px",
           overflow: "hidden",
@@ -243,10 +247,11 @@ export function SignIn() {
             <img src="/moonys/moonys-avatar.jpg" alt="Moonys" width={56} height={56} />
           </span>
           <div>
-            <span className="eyebrow">MOONYS WEB &amp; ACTIVITY</span>
-            <h1 style={{ fontSize: 24, margin: "4px 0 0", lineHeight: 1.25 }}>
-              {mode === "discord" ? "Đăng nhập vào Moonys" : "Quản trị dự phòng"}
-            </h1>
+            <EditorialHeadline
+              eyebrow="MOONYS WEB & ACTIVITY"
+              title={mode === "discord" ? "Đăng nhập vào Moonys" : "Quản trị dự phòng"}
+              titleClassName="text-[22px] sm:text-[24px]"
+            />
           </div>
         </div>
 

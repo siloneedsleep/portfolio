@@ -28,6 +28,8 @@ import type { AlbumCardDefinition } from "@/src/lib/album-catalog";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
 import { AlbumCardArtwork } from "@/src/components/moonys/ui/AlbumCardArtwork";
 import { HolographicFoilCard } from "@/src/components/moonys/ui/HolographicFoilCard";
+import { MorphingDetailModal } from "@/src/components/moonys/ui/MorphingDetailCard";
+import { RARITY_META } from "@/src/lib/album-catalog";
 import {
   CONSTELLATION_BY_ID,
   type UserConstellationPublicBadge,
@@ -113,6 +115,10 @@ export function PublicProfileShowcase({
   const prefersReduced = useReducedMotion();
   const [hydrated, setHydrated] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
+  const [selectedPinnedCard, setSelectedPinnedCard] = useState<{
+    card: AlbumCardDefinition;
+    quantity: number;
+  } | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -544,15 +550,62 @@ export function PublicProfileShowcase({
 
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                   {pinnedAlbumCards.map((entry) => (
-                    <div key={entry.card.id} className="h-[224px]">
+                    <motion.div
+                      key={entry.card.id}
+                      layoutId={
+                        prefersReduced
+                          ? undefined
+                          : `profile-pinned-${entry.card.id}`
+                      }
+                      onClick={() => setSelectedPinnedCard(entry)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelectedPinnedCard(entry);
+                        }
+                      }}
+                      className="h-[224px] cursor-pointer rounded-2xl transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8A9FF]/50"
+                    >
                       <AlbumCardArtwork
                         card={entry.card}
                         quantity={entry.quantity}
                         compact
                       />
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
+
+                <MorphingDetailModal
+                  open={Boolean(selectedPinnedCard)}
+                  layoutId={
+                    selectedPinnedCard
+                      ? `profile-pinned-${selectedPinnedCard.card.id}`
+                      : "profile-pinned-none"
+                  }
+                  onClose={() => setSelectedPinnedCard(null)}
+                  title={selectedPinnedCard?.card.name}
+                  subtitle={
+                    selectedPinnedCard
+                      ? `${RARITY_META[selectedPinnedCard.card.rarity].label} · Sở hữu ×${selectedPinnedCard.quantity}`
+                      : undefined
+                  }
+                >
+                  {selectedPinnedCard ? (
+                    <div className="grid gap-4">
+                      <div className="mx-auto h-[300px] w-[240px]">
+                        <AlbumCardArtwork
+                          card={selectedPinnedCard.card}
+                          quantity={selectedPinnedCard.quantity}
+                        />
+                      </div>
+                      <p className="m-0 text-center text-xs leading-relaxed text-[#8A8F98]">
+                        {selectedPinnedCard.card.lore}
+                      </p>
+                    </div>
+                  ) : null}
+                </MorphingDetailModal>
               </motion.section>
             ) : null}
 
