@@ -4181,32 +4181,25 @@ dialog.mgame-dialog::backdrop {
   border-top-color: rgba(233, 213, 255, 0.3);
 }
 
+/* Vertically Centered Floating Glass Sidebar Rail */
 .mapp-spatial-sidebar-rail {
   position: sticky;
   top: 0;
   height: 100dvh;
   display: flex;
-  align-items: stretch;
-  padding: 0;
+  align-items: center;
+  padding-inline-start: 16px;
+  padding-inline-end: 18px;
   flex-shrink: 0;
   z-index: 40;
-}
-
-.mapp-spatial-sidebar nav {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
 }
 
 .mapp-spatial-sidebar nav::-webkit-scrollbar {
   width: 3px;
 }
 
-.mapp-spatial-sidebar nav::-webkit-scrollbar-track {
-  background: transparent;
-}
-
 .mapp-spatial-sidebar nav::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.16);
   border-radius: 999px;
 }
 

@@ -2,22 +2,23 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
+  ChevronRight,
   LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Snowflake,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import React, { useEffect, useState } from "react";
-import { stripEmoji } from "@/components/nocturne";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { RoleTierIcon, stripEmoji } from "@/components/nocturne";
 import type { MoonysRole, RoleBadgeTone } from "@/src/lib/moonys-db";
 import { FloatingTooltip } from "./FloatingTooltip";
+import { LevelProgressWidget } from "./LevelProgressWidget";
 import { NoelSantaHat } from "./NoelSantaHat";
-import { useNoelTheme } from "./NoelThemeProvider";
+import { NoelToggleButton } from "./NoelToggleButton";
 
-const COLLAPSED_WIDTH = 64;
-const EXPANDED_WIDTH = 248;
+const COLLAPSED_WIDTH = 68;
+const EXPANDED_WIDTH = 256;
+const SNAP_THRESHOLD = 150;
+const DRAG_CLICK_THRESHOLD_PX = 5;
 
 export interface SidebarNavItem {
   key: string;
@@ -59,6 +60,11 @@ export interface MoonysGlassSidebarProps {
   signingOut?: boolean;
 }
 
+/**
+ * MoonysGlassSidebar — Collapsible + Horizontal Pointer-Draggable + Cmd/Ctrl+B
+ * Obsidian/Lavender Frosted Spatial Sidebar (V15 + V3).
+ * 100% dynamically bound to the live authenticated Moonys Discord user session.
+ */
 export function MoonysGlassSidebar({
   user,
   navItems,
@@ -68,18 +74,28 @@ export function MoonysGlassSidebar({
   signingOut = false,
 }: MoonysGlassSidebarProps) {
   const prefersReduced = useReducedMotion();
-  const { noelEnabled, hydrated: noelHydrated, toggleNoel } = useNoelTheme();
   const [isExpanded, setIsExpanded] = useState(true);
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const [hoveredNavKey, setHoveredNavKey] = useState<string | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
+
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startWidth: number;
+    didDrag: boolean;
+  } | null>(null);
 
   useEffect(() => {
     setAvatarFailed(false);
   }, [user.avatarUrl]);
 
+  // Global Cmd+B / Ctrl+B keyboard toggle
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
         e.preventDefault();
+        setDragWidth(null);
         setIsExpanded((prev) => !prev);
       }
     };
@@ -87,34 +103,76 @@ export function MoonysGlassSidebar({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const currentWidth =
+    dragWidth !== null ? dragWidth : isExpanded ? EXPANDED_WIDTH : COLLAPSED_WIDTH;
+  const expandRatio = Math.max(
+    0,
+    Math.min(1, (currentWidth - COLLAPSED_WIDTH) / (EXPANDED_WIDTH - COLLAPSED_WIDTH)),
+  );
+  const visualExpanded = currentWidth >= SNAP_THRESHOLD;
+  const showLabels = currentWidth >= 164;
+  const shellRadius = Math.round(34 - expandRatio * 10); // 34px collapsed -> 24px expanded
+
+  const handlePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (e.button !== 0) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      dragStateRef.current = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startWidth: isExpanded ? EXPANDED_WIDTH : COLLAPSED_WIDTH,
+        didDrag: false,
+      };
+    },
+    [isExpanded],
+  );
+
+  const handlePointerMove = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
+    const state = dragStateRef.current;
+    if (!state || state.pointerId !== e.pointerId) return;
+    const dx = e.clientX - state.startX;
+    if (!state.didDrag && Math.abs(dx) >= DRAG_CLICK_THRESHOLD_PX) {
+      state.didDrag = true;
+    }
+    if (state.didDrag) {
+      const nextW = Math.max(
+        COLLAPSED_WIDTH,
+        Math.min(EXPANDED_WIDTH, Math.round(state.startWidth + dx)),
+      );
+      setDragWidth(nextW);
+    }
+  }, []);
+
+  const finishPointer = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
+    const state = dragStateRef.current;
+    if (!state || state.pointerId !== e.pointerId) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    dragStateRef.current = null;
+
+    if (!state.didDrag) {
+      setDragWidth(null);
+      setIsExpanded((prev) => !prev);
+      return;
+    }
+
+    const finalDx = e.clientX - state.startX;
+    const finalWidth = Math.max(
+      COLLAPSED_WIDTH,
+      Math.min(EXPANDED_WIDTH, state.startWidth + finalDx),
+    );
+    setDragWidth(null);
+    setIsExpanded(finalWidth >= SNAP_THRESHOLD);
+  }, []);
+
   const resolvedName =
     (user.displayName || user.globalName || user.username || "Thành viên").trim() ||
     "Thành viên";
   const resolvedRole = stripEmoji(user.roleLabel || "Thành viên") || "Thành viên";
   const monogram = (resolvedName.charAt(0) || "M").toUpperCase();
-  const safeLevel = Number.isFinite(user.level) && user.level > 0 ? Math.trunc(user.level) : 1;
-  const safeCurrentXp =
-    Number.isFinite(user.currentXp) && user.currentXp >= 0 ? Math.trunc(user.currentXp) : 0;
-  const safeNextXp =
-    Number.isFinite(user.nextLevelXp) && user.nextLevelXp > 0
-      ? Math.trunc(user.nextLevelXp)
-      : 155;
-  const xpPct = user.infiniteExp
-    ? 100
-    : Number.isFinite(user.xpPercent)
-      ? Math.max(0, Math.min(100, Math.round(user.xpPercent)))
-      : Math.max(0, Math.min(100, Math.round((safeCurrentXp / safeNextXp) * 100)));
-
-  const levelBadgeText = user.infiniteExp ? "LV.∞" : `LV.${safeLevel}`;
-  const xpReadout = user.infiniteExp
-    ? "∞ XP · 100%"
-    : `${safeCurrentXp.toLocaleString("vi-VN")}/${safeNextXp.toLocaleString("vi-VN")} · ${xpPct}%`;
-
-  const ringSize = 28;
-  const ringStroke = 2.5;
-  const ringRadius = (ringSize - ringStroke * 2) / 2;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference - (xpPct / 100) * ringCircumference;
+  const isGold = user.roleTone === "gold";
+  const isCyan = user.roleTone === "cyan";
 
   const quickSpaces: SidebarSpaceLink[] = [
     {
@@ -139,7 +197,7 @@ export function MoonysGlassSidebar({
       key: "space-constellation",
       label: "Chòm Sao",
       href: "/moonys/constellation",
-      color: "#b8a9ff",
+      color: "#c084fc",
     },
     {
       key: "space-jukebox",
@@ -151,136 +209,316 @@ export function MoonysGlassSidebar({
       key: "space-monument",
       label: "Tường Danh Vọng",
       href: "/moonys/monument",
-      color: "#e5c158",
+      color: "#facc15",
     },
     {
       key: "space-profile",
       label: "Hồ Sơ Công Khai",
       href: `/moonys/u/${user.userId}`,
-      color: "#34d399",
+      color: "#22c55e",
     },
   ];
-
-  const isGold = user.roleTone === "gold";
-  const isCyan = user.roleTone === "cyan";
 
   return (
     <div className="mapp-spatial-sidebar-rail">
       <motion.aside
-        aria-label="Thanh điều hướng Moonys"
-        className="mapp-spatial-sidebar flex h-dvh flex-col overflow-hidden border-r border-white/[0.06] bg-[#08080c]"
-        animate={{ width: isExpanded ? EXPANDED_WIDTH : COLLAPSED_WIDTH }}
+        aria-label="Thanh điều hướng không gian Moonys"
+        className="mapp-spatial-sidebar"
+        animate={{
+          width: currentWidth,
+          borderRadius: shellRadius,
+        }}
         transition={
-          prefersReduced
+          dragWidth !== null || prefersReduced
             ? { duration: 0 }
-            : { type: "spring", stiffness: 420, damping: 36, mass: 0.8 }
+            : { type: "spring", stiffness: 410, damping: 36, mass: 0.82 }
         }
+        style={{
+          position: "relative",
+          height: "min(88vh, 680px)",
+          display: "flex",
+          flexDirection: "column",
+          padding: visualExpanded ? "16px 14px" : "16px 10px",
+          background:
+            "linear-gradient(168deg, rgba(42, 18, 76, 0.68) 0%, rgba(24, 11, 46, 0.62) 56%, rgba(52, 22, 88, 0.72) 100%)",
+          backdropFilter: "blur(30px) saturate(170%)",
+          WebkitBackdropFilter: "blur(30px) saturate(170%)",
+          border: "1px solid rgba(216, 180, 254, 0.24)",
+          boxShadow:
+            "inset 0 1px 0 rgba(233, 213, 255, 0.34), 0 26px 68px rgba(8, 3, 20, 0.68)",
+          userSelect: dragWidth !== null ? "none" : undefined,
+        }}
       >
-        <div
-          className={`flex h-12 shrink-0 items-center border-b border-white/[0.06] ${
-            isExpanded ? "justify-between px-3.5" : "justify-center px-2"
-          }`}
+        {/* Floating Right-Edge Resize & Click Toggle Handle */}
+        <FloatingTooltip
+          enabled
+          title={visualExpanded ? "Thu gọn" : "Mở rộng"}
+          subline="Click, kéo hoặc ⌘B"
+          offset={12}
+          style={{
+            position: "absolute",
+            right: -14,
+            top: "50%",
+            transform: "translateY(-50%)",
+            zIndex: 50,
+          }}
         >
-          {isExpanded ? (
-            <Link
-              href="/moonys"
-              aria-label="Trang chủ Moonys"
-              className="flex min-w-0 items-center gap-2 text-zinc-100 transition-opacity hover:opacity-90"
-            >
-              <span
-                aria-hidden="true"
-                className="h-2 w-2 shrink-0 rounded-full bg-emerald-400"
-                style={{ boxShadow: "0 0 8px rgba(52, 211, 153, 0.55)" }}
-              />
-              <span className="mapp-mono truncate text-[12px] font-semibold tracking-[0.2em] text-zinc-100">
-                MOONYS
-              </span>
-            </Link>
-          ) : null}
-
-          <FloatingTooltip
-            enabled
-            title={isExpanded ? "Thu gọn" : "Mở rộng"}
-            subline="⌘B / Ctrl+B"
-            offset={10}
+          <motion.button
+            type="button"
+            whileHover={prefersReduced ? undefined : { scale: 1.08 }}
+            whileTap={prefersReduced ? undefined : { scale: 0.93 }}
+            aria-label={visualExpanded ? "Thu gọn thanh bên" : "Mở rộng thanh bên"}
+            aria-expanded={visualExpanded}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={finishPointer}
+            onPointerCancel={finishPointer}
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: 999,
+              display: "grid",
+              placeItems: "center",
+              background: "rgba(168, 85, 247, 0.58)",
+              backdropFilter: "blur(12px)",
+              WebkitBackdropFilter: "blur(12px)",
+              border: "1px solid rgba(233, 213, 255, 0.46)",
+              boxShadow:
+                "0 8px 20px rgba(8, 3, 20, 0.5), 0 0 16px rgba(168, 85, 247, 0.48)",
+              color: "#FFFFFF",
+              padding: 0,
+              touchAction: "none",
+              cursor: dragWidth !== null ? "ew-resize" : "pointer",
+            }}
           >
-            <button
-              type="button"
-              onClick={() => setIsExpanded((prev) => !prev)}
-              aria-label={isExpanded ? "Thu gọn thanh bên" : "Mở rộng thanh bên"}
-              aria-expanded={isExpanded}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-transparent text-zinc-400 transition-colors hover:border-white/[0.08] hover:bg-white/[0.05] hover:text-zinc-100 active:scale-[0.96]"
+            <motion.span
+              animate={{ rotate: visualExpanded ? 180 : 0 }}
+              transition={
+                prefersReduced
+                  ? { duration: 0 }
+                  : { type: "spring", stiffness: 420, damping: 28 }
+              }
+              style={{ display: "inline-grid", placeItems: "center" }}
             >
-              {isExpanded ? (
-                <PanelLeftClose size={15} strokeWidth={1.65} aria-hidden="true" />
+              <ChevronRight size={15} strokeWidth={2} aria-hidden="true" />
+            </motion.span>
+          </motion.button>
+        </FloatingTooltip>
+
+        {/* 1. Top Window Chrome Dots + Morphing MOONYS <-> M N Y Wordmark */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: visualExpanded ? "space-between" : "center",
+            flexDirection: visualExpanded ? "row" : "column",
+            gap: visualExpanded ? 10 : 7,
+            paddingInline: visualExpanded ? 6 : 0,
+            minHeight: 28,
+            flexShrink: 0,
+          }}
+        >
+          <div
+            aria-hidden="true"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 5,
+            }}
+          >
+            <span
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: 999,
+                background: "#ff5f56",
+                boxShadow: "0 0 6px rgba(255, 95, 86, 0.45)",
+              }}
+            />
+            <span
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: 999,
+                background: "#ffbd2e",
+                boxShadow: "0 0 6px rgba(255, 189, 46, 0.4)",
+              }}
+            />
+            <span
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: 999,
+                background: "#27c93f",
+                boxShadow: "0 0 6px rgba(39, 201, 63, 0.4)",
+              }}
+            />
+          </div>
+
+          <Link
+            href="/moonys"
+            aria-label="Trang chủ Moonys"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              overflow: "hidden",
+            }}
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {showLabels ? (
+                <motion.span
+                  key="moonys-full"
+                  className="mapp-mono"
+                  initial={prefersReduced ? false : { opacity: 0, x: -6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -6 }}
+                  transition={{ duration: 0.16 }}
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 700,
+                    letterSpacing: "0.22em",
+                    color: "#F5F3FF",
+                    textShadow: "0 0 14px rgba(168, 85, 247, 0.65)",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  MOONYS
+                </motion.span>
               ) : (
-                <PanelLeftOpen size={15} strokeWidth={1.65} aria-hidden="true" />
+                <motion.span
+                  key="moonys-short"
+                  className="mapp-mono"
+                  initial={prefersReduced ? false : { opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+                  transition={{ duration: 0.16 }}
+                  style={{
+                    fontSize: 9.5,
+                    fontWeight: 700,
+                    letterSpacing: "0.08em",
+                    color: "#DDD6FE",
+                    textShadow: "0 0 10px rgba(168, 85, 247, 0.6)",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  M N Y
+                </motion.span>
               )}
-            </button>
-          </FloatingTooltip>
+            </AnimatePresence>
+          </Link>
         </div>
 
-        <div className="shrink-0 border-b border-white/[0.06]">
+        {/* 2. Dynamic Session User Profile Header */}
+        <div style={{ marginTop: 14, flexShrink: 0 }}>
           <FloatingTooltip
-            enabled={!isExpanded}
+            enabled={!visualExpanded}
             title={resolvedName}
-            subline={`${resolvedRole} · ${levelBadgeText}`}
+            subline={resolvedRole}
           >
             <Link
               href={`/moonys/u/${user.userId}`}
-              className={`flex items-center transition-colors hover:bg-white/[0.03] ${
-                isExpanded ? "gap-2.5 px-3.5 py-2.5" : "justify-center px-2 py-2.5"
-              }`}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: visualExpanded ? "flex-start" : "center",
+                gap: 10,
+                padding: visualExpanded ? "9px 10px" : "6px 0",
+                borderRadius: 16,
+                background: visualExpanded ? "rgba(255, 255, 255, 0.055)" : "transparent",
+                border: visualExpanded
+                  ? "1px solid rgba(255, 255, 255, 0.12)"
+                  : "1px solid transparent",
+                transition: "background-color 0.18s ease, border-color 0.18s ease",
+                overflow: "hidden",
+              }}
             >
               <span
-                className="relative grid h-8 w-8 shrink-0 place-items-center overflow-visible rounded-lg border bg-[#0d0d14]"
                 style={{
-                  borderColor: isGold
-                    ? "rgba(229, 193, 88, 0.4)"
+                  position: "relative",
+                  width: 36,
+                  height: 36,
+                  borderRadius: 999,
+                  padding: 2,
+                  flexShrink: 0,
+                  display: "grid",
+                  placeItems: "center",
+                  background: isGold
+                    ? "linear-gradient(135deg, #fde68a 0%, #d97706 100%)"
                     : isCyan
-                      ? "rgba(56, 189, 248, 0.35)"
-                      : "rgba(255, 255, 255, 0.1)",
+                      ? "linear-gradient(135deg, #67e8f9 0%, #06b6d4 100%)"
+                      : "linear-gradient(135deg, rgba(192, 132, 252, 0.92) 0%, rgba(124, 58, 237, 0.92) 100%)",
+                  boxShadow: isGold
+                    ? "0 0 14px rgba(245, 158, 11, 0.35)"
+                    : isCyan
+                      ? "0 0 14px rgba(34, 211, 238, 0.38)"
+                      : "0 0 16px rgba(168, 85, 247, 0.46)",
                 }}
               >
-                <NoelSantaHat size={18} />
+                <NoelSantaHat size={20} />
                 {user.avatarUrl && !avatarFailed ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={user.avatarUrl}
                     alt={resolvedName}
-                    width={30}
-                    height={30}
+                    width={32}
+                    height={32}
                     onError={() => setAvatarFailed(true)}
-                    className="block h-full w-full rounded-[7px] object-cover"
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: 999,
+                      objectFit: "cover",
+                      display: "block",
+                      background: "#0B0D18",
+                    }}
                   />
                 ) : (
-                  <span className="text-xs font-semibold text-zinc-200">{monogram}</span>
+                  <span
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: 999,
+                      display: "grid",
+                      placeItems: "center",
+                      background: "#121528",
+                      color: "#F5F3FF",
+                      fontSize: 13,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {monogram}
+                  </span>
                 )}
               </span>
 
               <AnimatePresence initial={false}>
-                {isExpanded ? (
+                {showLabels ? (
                   <motion.div
-                    key="rail-user-meta"
-                    initial={prefersReduced ? false : { opacity: 0, x: -4 }}
+                    key="profile-meta"
+                    initial={prefersReduced ? false : { opacity: 0, x: -8 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -4 }}
-                    transition={{ duration: 0.14 }}
-                    className="min-w-0 flex-1 overflow-hidden"
+                    exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -8 }}
+                    transition={{ duration: 0.16 }}
+                    style={{ minWidth: 0, flex: 1, overflow: "hidden" }}
                   >
-                    <div className="truncate text-[13px] font-medium leading-tight text-zinc-100">
+                    <div
+                      style={{
+                        fontSize: 13,
+                        fontWeight: 600,
+                        color: "#F8FAFC",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
                       {resolvedName}
                     </div>
-                    <div className="mapp-mono mt-0.5 flex items-center gap-1 truncate text-[10px] font-medium tracking-wide text-zinc-400">
-                      <span
-                        className="truncate uppercase"
-                        style={{
-                          color: isGold ? "#E5C158" : isCyan ? "#7DD3FC" : "#A1A1AA",
-                        }}
-                      >
-                        {resolvedRole}
+                    <div style={{ marginTop: 3 }}>
+                      <span className="mapp-role-pill" data-tone={user.roleTone} style={{ padding: "2px 7px", fontSize: 10 }}>
+                        <RoleTierIcon tier={user.roleTier} size={10.5} />
+                        <span>{resolvedRole}</span>
                       </span>
-                      <span className="text-zinc-600">•</span>
-                      <span className="shrink-0 text-zinc-400">{levelBadgeText}</span>
                     </div>
                   </motion.div>
                 ) : null}
@@ -289,84 +527,185 @@ export function MoonysGlassSidebar({
           </FloatingTooltip>
         </div>
 
+        {/* 3. Primary Nav & LayoutId Active / Hover Glass Plates */}
         <nav
           aria-label="Điều hướng chính Moonys"
-          data-lenis-prevent
-          className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overflow-x-hidden overscroll-contain px-2 py-2.5"
+          onPointerLeave={() => setHoveredNavKey(null)}
+          style={{
+            marginTop: 14,
+            flex: 1,
+            minHeight: 0,
+            overflowY: "auto",
+            overflowX: "hidden",
+            display: "flex",
+            flexDirection: "column",
+            gap: 12,
+          }}
         >
-          <ul className="m-0 grid list-none gap-0.5 p-0">
+          <ul
+            style={{
+              listStyle: "none",
+              margin: 0,
+              padding: 0,
+              display: "grid",
+              gap: 4,
+            }}
+          >
             {navItems.map((item) => {
               const isProfileRoute = item.key === "profile";
               const isCurrent = isProfileRoute
                 ? Boolean(pathname?.startsWith(`/moonys/u/${user.userId}`))
                 : activeKey === item.key ||
                   (item.href !== "/moonys" && Boolean(pathname?.startsWith(item.href)));
+              const isHovered = hoveredNavKey === item.key;
               const badgeCount = item.badgeCount && item.badgeCount > 0 ? item.badgeCount : 0;
 
               return (
                 <li
                   key={item.key}
-                  className={isExpanded ? "w-full" : "flex justify-center"}
+                  style={{
+                    display: "flex",
+                    justifyContent: visualExpanded ? "stretch" : "center",
+                  }}
                 >
                   <FloatingTooltip
-                    enabled={!isExpanded}
+                    enabled={!visualExpanded}
                     title={item.label}
                     subline={badgeCount > 0 ? `${badgeCount} phần thưởng sẵn sàng` : undefined}
-                    style={{ width: isExpanded ? "100%" : 40 }}
+                    style={{ width: visualExpanded ? "100%" : 44 }}
                   >
                     <Link
                       href={item.href}
                       aria-current={isCurrent ? "page" : undefined}
-                      className={`group relative flex h-9 items-center overflow-hidden rounded-lg transition-colors duration-150 ${
-                        isExpanded ? "w-full gap-2.5 px-2.5" : "w-10 justify-center px-0"
-                      } ${
-                        isCurrent
-                          ? "text-zinc-50"
-                          : "text-zinc-400 hover:bg-white/[0.03] hover:text-zinc-100"
-                      }`}
+                      onPointerEnter={() => setHoveredNavKey(item.key)}
+                      style={{
+                        position: "relative",
+                        width: visualExpanded ? "100%" : 44,
+                        height: visualExpanded ? 40 : 44,
+                        borderRadius: 14,
+                        paddingInline: visualExpanded ? 12 : 0,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: visualExpanded ? "flex-start" : "center",
+                        gap: 11,
+                        color: isCurrent ? "#FFFFFF" : "rgba(226, 232, 240, 0.76)",
+                        fontSize: 13,
+                        fontWeight: isCurrent ? 600 : 500,
+                        transition: "color 0.16s ease",
+                        overflow: "hidden",
+                      }}
                     >
-                      {isCurrent ? (
+                      {isHovered && !isCurrent ? (
                         <motion.span
-                          layoutId={prefersReduced ? undefined : "moonys-rail-active-bg"}
-                          transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                          className="pointer-events-none absolute inset-0 rounded-lg bg-white/[0.06]"
+                          layoutId={prefersReduced ? undefined : "moonys-v3-hover-glass"}
+                          transition={{ type: "spring", stiffness: 450, damping: 34 }}
+                          style={{
+                            position: "absolute",
+                            inset: 0,
+                            borderRadius: 14,
+                            background: "rgba(255, 255, 255, 0.08)",
+                            zIndex: 0,
+                          }}
                         />
                       ) : null}
 
                       {isCurrent ? (
                         <motion.span
-                          layoutId={prefersReduced ? undefined : "moonys-rail-active-bar"}
-                          transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                          className="pointer-events-none absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r-full bg-[#B8A9FF]"
+                          layoutId={prefersReduced ? undefined : "moonys-v3-active-glass"}
+                          transition={{ type: "spring", stiffness: 390, damping: 32 }}
+                          style={{
+                            position: "absolute",
+                            inset: 0,
+                            borderRadius: 14,
+                            background:
+                              "linear-gradient(135deg, rgba(168, 85, 247, 0.44) 0%, rgba(124, 58, 237, 0.28) 100%)",
+                            border: "1px solid rgba(233, 213, 255, 0.34)",
+                            boxShadow:
+                              "inset 0 1px 0 rgba(243, 232, 255, 0.38), 0 8px 22px rgba(124, 58, 237, 0.34)",
+                            zIndex: 0,
+                          }}
                         />
                       ) : null}
 
-                      <span className="relative z-10 inline-grid shrink-0 place-items-center">
+                      <span
+                        style={{
+                          position: "relative",
+                          zIndex: 1,
+                          display: "inline-grid",
+                          placeItems: "center",
+                          flexShrink: 0,
+                        }}
+                      >
                         <item.icon
-                          size={16}
+                          size={17.5}
                           strokeWidth={1.65}
                           aria-hidden="true"
-                          className={
-                            isCurrent
-                              ? "text-[#B8A9FF]"
-                              : "text-zinc-400 transition-colors group-hover:text-zinc-200"
-                          }
+                          style={{
+                            color: isCurrent ? "#F5D0FE" : undefined,
+                          }}
                         />
-                        {badgeCount > 0 && !isExpanded ? (
-                          <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full border border-[#08080c] bg-emerald-400" />
+                        {/* Morphing collapsed 8px notification dot */}
+                        {badgeCount > 0 && !showLabels ? (
+                          <motion.span
+                            layoutId={prefersReduced ? undefined : `moonys-badge-${item.key}`}
+                            style={{
+                              position: "absolute",
+                              top: -3,
+                              right: -4,
+                              width: 8,
+                              height: 8,
+                              borderRadius: 999,
+                              background: "#34d399",
+                              boxShadow: "0 0 8px rgba(52, 211, 153, 0.85)",
+                              border: "1.5px solid rgba(18, 20, 42, 0.9)",
+                            }}
+                          />
                         ) : null}
                       </span>
 
-                      {isExpanded ? (
-                        <span className="relative z-10 flex-1 truncate text-[13px] font-medium">
-                          {item.label}
-                        </span>
-                      ) : null}
+                      <AnimatePresence initial={false}>
+                        {showLabels ? (
+                          <motion.span
+                            key={`label-${item.key}`}
+                            initial={prefersReduced ? false : { opacity: 0, x: -6 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -6 }}
+                            transition={{ duration: 0.15 }}
+                            style={{
+                              position: "relative",
+                              zIndex: 1,
+                              flex: 1,
+                              whiteSpace: "nowrap",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                            }}
+                          >
+                            {item.label}
+                          </motion.span>
+                        ) : null}
+                      </AnimatePresence>
 
-                      {badgeCount > 0 && isExpanded ? (
-                        <span className="mapp-mono relative z-10 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                      {/* Expanded numeric notification pill */}
+                      {badgeCount > 0 && showLabels ? (
+                        <motion.span
+                          layoutId={prefersReduced ? undefined : `moonys-badge-${item.key}`}
+                          className="mapp-mono"
+                          style={{
+                            position: "relative",
+                            zIndex: 1,
+                            padding: "1px 7px",
+                            borderRadius: 999,
+                            fontSize: 10.5,
+                            fontWeight: 700,
+                            color: "#ECFDF5",
+                            background: "rgba(16, 185, 129, 0.28)",
+                            border: "1px solid rgba(52, 211, 153, 0.45)",
+                            boxShadow: "0 0 10px rgba(16, 185, 129, 0.3)",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
                           {badgeCount}
-                        </span>
+                        </motion.span>
                       ) : null}
                     </Link>
                   </FloatingTooltip>
@@ -375,46 +714,111 @@ export function MoonysGlassSidebar({
             })}
           </ul>
 
-          <div className="border-t border-white/[0.06] pt-2.5">
-            {isExpanded ? (
-              <div className="mapp-mono mb-1.5 px-2.5 text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500">
-                KHU VỰC
-              </div>
-            ) : null}
+          {/* 4. Quick Spaces / Shortcuts Section (KHU VỰC) */}
+          <div
+            style={{
+              paddingTop: 10,
+              borderTop: "1px solid rgba(255, 255, 255, 0.1)",
+            }}
+          >
+            <AnimatePresence initial={false}>
+              {showLabels ? (
+                <motion.div
+                  key="spaces-header"
+                  className="mapp-mono"
+                  initial={prefersReduced ? false : { opacity: 0, x: -6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -6 }}
+                  transition={{ duration: 0.14 }}
+                  style={{
+                    paddingInline: 10,
+                    marginBottom: 6,
+                    fontSize: 10,
+                    fontWeight: 600,
+                    letterSpacing: "0.14em",
+                    color: "rgba(203, 213, 225, 0.56)",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  KHU VỰC
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
 
-            <ul className="m-0 grid list-none gap-0.5 p-0">
+            <ul
+              style={{
+                listStyle: "none",
+                margin: 0,
+                padding: 0,
+                display: "grid",
+                gap: 3,
+              }}
+            >
               {quickSpaces.map((space) => {
                 const isActiveSpace = Boolean(pathname?.startsWith(space.href));
                 return (
                   <li
                     key={space.key}
-                    className={isExpanded ? "w-full" : "flex justify-center"}
+                    style={{
+                      display: "flex",
+                      justifyContent: visualExpanded ? "stretch" : "center",
+                    }}
                   >
                     <FloatingTooltip
-                      enabled={!isExpanded}
+                      enabled={!visualExpanded}
                       title={space.label}
-                      style={{ width: isExpanded ? "100%" : 36 }}
+                      style={{ width: visualExpanded ? "100%" : 36 }}
                     >
                       <Link
                         href={space.href}
-                        className={`flex h-8 items-center rounded-lg transition-colors duration-150 ${
-                          isExpanded ? "w-full gap-2.5 px-2.5" : "w-9 justify-center px-0"
-                        } ${
-                          isActiveSpace
-                            ? "bg-white/[0.05] text-zinc-100"
-                            : "text-zinc-400 hover:bg-white/[0.03] hover:text-zinc-200"
-                        }`}
+                        style={{
+                          width: visualExpanded ? "100%" : 34,
+                          height: visualExpanded ? 32 : 28,
+                          paddingInline: visualExpanded ? 12 : 0,
+                          borderRadius: 10,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: visualExpanded ? "flex-start" : "center",
+                          gap: 10,
+                          fontSize: 12.5,
+                          fontWeight: 500,
+                          color: isActiveSpace ? "#FFFFFF" : "rgba(226, 232, 240, 0.72)",
+                          background: isActiveSpace
+                            ? "rgba(255, 255, 255, 0.08)"
+                            : "transparent",
+                          transition: "background-color 0.15s ease, color 0.15s ease",
+                          overflow: "hidden",
+                        }}
                       >
                         <span
                           aria-hidden="true"
-                          className="h-1.5 w-1.5 shrink-0 rounded-full"
-                          style={{ background: space.color }}
+                          style={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: 999,
+                            background: space.color,
+                            boxShadow: `0 0 10px ${space.color}`,
+                            flexShrink: 0,
+                          }}
                         />
-                        {isExpanded ? (
-                          <span className="truncate text-[12.5px] font-medium">
-                            {space.label}
-                          </span>
-                        ) : null}
+                        <AnimatePresence initial={false}>
+                          {showLabels ? (
+                            <motion.span
+                              key={`space-lbl-${space.key}`}
+                              initial={prefersReduced ? false : { opacity: 0, x: -6 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -6 }}
+                              transition={{ duration: 0.14 }}
+                              style={{
+                                whiteSpace: "nowrap",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                              }}
+                            >
+                              {space.label}
+                            </motion.span>
+                          ) : null}
+                        </AnimatePresence>
                       </Link>
                     </FloatingTooltip>
                   </li>
@@ -424,143 +828,80 @@ export function MoonysGlassSidebar({
           </div>
         </nav>
 
-        <div className="shrink-0 border-t border-white/[0.06] bg-[#0b0b11] px-2.5 py-2.5">
-          {isExpanded ? (
-            <div className="mb-2.5 px-1">
-              <div className="mapp-mono mb-1.5 flex items-center justify-between gap-2 text-[10.5px] text-zinc-400">
-                <span className="font-semibold text-zinc-200">{levelBadgeText}</span>
-                <span className="truncate tabular-nums text-zinc-400">{xpReadout}</span>
-              </div>
-              <div className="h-[3px] w-full overflow-hidden rounded-full bg-white/[0.08]">
-                <motion.div
-                  className="h-full rounded-full bg-[#B8A9FF]"
-                  initial={prefersReduced ? false : { width: 0 }}
-                  animate={{ width: `${xpPct}%` }}
-                  transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-                />
-              </div>
-            </div>
-          ) : (
-            <div className="mb-2 flex justify-center">
-              <FloatingTooltip
-                enabled
-                title={`${levelBadgeText} · ${xpPct}%`}
-                subline={xpReadout}
-              >
-                <div
-                  aria-label={`${levelBadgeText}, ${xpPct}% tiến độ`}
-                  className="relative grid h-8 w-8 place-items-center"
-                >
-                  <svg
-                    width={ringSize}
-                    height={ringSize}
-                    viewBox={`0 0 ${ringSize} ${ringSize}`}
-                    style={{ transform: "rotate(-90deg)" }}
-                    aria-hidden="true"
-                  >
-                    <circle
-                      cx={ringSize / 2}
-                      cy={ringSize / 2}
-                      r={ringRadius}
-                      fill="none"
-                      stroke="rgba(255, 255, 255, 0.08)"
-                      strokeWidth={ringStroke}
-                    />
-                    <circle
-                      cx={ringSize / 2}
-                      cy={ringSize / 2}
-                      r={ringRadius}
-                      fill="none"
-                      stroke="#B8A9FF"
-                      strokeWidth={ringStroke}
-                      strokeLinecap="round"
-                      strokeDasharray={ringCircumference}
-                      strokeDashoffset={ringOffset}
-                    />
-                  </svg>
-                  <span className="mapp-mono absolute text-[8.5px] font-semibold text-zinc-200">
-                    {user.infiniteExp ? "∞" : safeLevel}
-                  </span>
-                </div>
-              </FloatingTooltip>
-            </div>
-          )}
+        {/* 5. Footer Morphing Level Progress Widget + Pinned Logout Button */}
+        <div
+          style={{
+            marginTop: 10,
+            paddingTop: 10,
+            borderTop: "1px solid rgba(255, 255, 255, 0.1)",
+            display: "grid",
+            gap: 8,
+            flexShrink: 0,
+          }}
+        >
+          <LevelProgressWidget
+            level={user.level}
+            currentXp={user.currentXp}
+            nextLevelXp={user.nextLevelXp}
+            xpPercent={user.xpPercent}
+            infiniteExp={user.infiniteExp}
+            collapsed={!showLabels}
+          />
 
-          {isExpanded ? (
-            <div className="grid grid-cols-2 gap-1.5">
-              <button
-                type="button"
-                onClick={toggleNoel}
-                aria-pressed={noelEnabled}
-                aria-label={`Hiệu ứng Noel: ${noelEnabled ? "Bật" : "Tắt"}`}
-                className={`flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2 text-[11.5px] font-medium transition-colors active:scale-[0.98] ${
-                  noelEnabled
-                    ? "border-[#B8A9FF]/30 bg-[#B8A9FF]/10 text-zinc-100 hover:bg-[#B8A9FF]/15"
-                    : "border-white/[0.07] bg-white/[0.02] text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200"
-                }`}
-                style={{ opacity: noelHydrated ? 1 : 0.7 }}
-              >
-                <Snowflake
-                  size={13}
-                  strokeWidth={1.65}
-                  aria-hidden="true"
-                  className={noelEnabled ? "text-[#B8A9FF]" : "text-zinc-500"}
-                />
-                <span>Noel</span>
-                <span
-                  aria-hidden="true"
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    noelEnabled ? "bg-emerald-400" : "bg-zinc-600"
-                  }`}
-                />
-              </button>
+          <NoelToggleButton collapsed={!showLabels} />
 
+          <div
+            style={{
+              display: "flex",
+              justifyContent: visualExpanded ? "stretch" : "center",
+            }}
+          >
+            <FloatingTooltip
+              enabled={!visualExpanded}
+              title="Đăng Xuất"
+              style={{ width: visualExpanded ? "100%" : 40 }}
+            >
               <button
                 type="button"
                 onClick={onLogout}
                 disabled={signingOut}
                 aria-label="Đăng Xuất"
-                className="flex h-8 items-center justify-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.02] px-2 text-[11.5px] font-medium text-zinc-300 transition-colors hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-200 active:scale-[0.98] disabled:opacity-50"
+                style={{
+                  width: visualExpanded ? "100%" : 40,
+                  height: 36,
+                  borderRadius: 12,
+                  paddingInline: visualExpanded ? 12 : 0,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: visualExpanded ? "flex-start" : "center",
+                  gap: 10,
+                  background: "rgba(255, 255, 255, 0.04)",
+                  border: "1px solid rgba(255, 255, 255, 0.1)",
+                  color: "rgba(248, 250, 252, 0.8)",
+                  fontSize: 12.5,
+                  fontWeight: 500,
+                  transition: "background-color 0.16s ease, border-color 0.16s ease",
+                  overflow: "hidden",
+                }}
               >
-                <LogOut size={13} strokeWidth={1.65} aria-hidden="true" />
-                <span className="truncate">{signingOut ? "Đang ra..." : "Đăng Xuất"}</span>
+                <LogOut size={15.5} strokeWidth={1.65} aria-hidden="true" style={{ flexShrink: 0 }} />
+                <AnimatePresence initial={false}>
+                  {showLabels ? (
+                    <motion.span
+                      key="logout-lbl"
+                      initial={prefersReduced ? false : { opacity: 0, x: -6 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -6 }}
+                      transition={{ duration: 0.14 }}
+                      style={{ whiteSpace: "nowrap" }}
+                    >
+                      {signingOut ? "Đang đăng xuất..." : "Đăng Xuất"}
+                    </motion.span>
+                  ) : null}
+                </AnimatePresence>
               </button>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-1.5">
-              <FloatingTooltip
-                enabled
-                title={`Hiệu ứng Noel: ${noelEnabled ? "Bật" : "Tắt"}`}
-              >
-                <button
-                  type="button"
-                  onClick={toggleNoel}
-                  aria-pressed={noelEnabled}
-                  aria-label={`Hiệu ứng Noel: ${noelEnabled ? "Bật" : "Tắt"}`}
-                  className={`grid h-8 w-8 place-items-center rounded-lg border transition-colors active:scale-[0.96] ${
-                    noelEnabled
-                      ? "border-[#B8A9FF]/30 bg-[#B8A9FF]/10 text-[#B8A9FF]"
-                      : "border-white/[0.07] bg-white/[0.02] text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200"
-                  }`}
-                  style={{ opacity: noelHydrated ? 1 : 0.7 }}
-                >
-                  <Snowflake size={14} strokeWidth={1.65} aria-hidden="true" />
-                </button>
-              </FloatingTooltip>
-
-              <FloatingTooltip enabled title="Đăng Xuất">
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  disabled={signingOut}
-                  aria-label="Đăng Xuất"
-                  className="grid h-8 w-8 place-items-center rounded-lg border border-white/[0.07] bg-white/[0.02] text-zinc-400 transition-colors hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-200 active:scale-[0.96] disabled:opacity-50"
-                >
-                  <LogOut size={14} strokeWidth={1.65} aria-hidden="true" />
-                </button>
-              </FloatingTooltip>
-            </div>
-          )}
+            </FloatingTooltip>
+          </div>
         </div>
       </motion.aside>
     </div>
