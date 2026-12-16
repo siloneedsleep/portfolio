@@ -240,12 +240,7 @@ export function MoonysSpotlightSearch({
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[560px] overflow-hidden rounded-2xl border border-purple-300/25 shadow-2xl backdrop-blur-2xl"
-            style={{
-              background: "rgba(22, 11, 42, 0.92)",
-              boxShadow:
-                "inset 0 1px 0 rgba(233, 213, 255, 0.25), 0 30px 70px rgba(0, 0, 0, 0.72)",
-            }}
+            className="liquid-glass w-full max-w-[560px] overflow-hidden rounded-2xl"
           >
             {/* Input Row */}
             <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5">

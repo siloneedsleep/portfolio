@@ -84,7 +84,7 @@ function buildEmptyGrid(): MonumentTileView[] {
 function MonumentZoomControls() {
   const { zoomIn, zoomOut, resetTransform } = useControls();
   return (
-    <div className="absolute right-3 top-3 z-20 flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0D061E]/88 p-1 shadow-lg backdrop-blur-xl">
+    <div className="liquid-glass-pill absolute right-3 top-3 z-20 flex items-center gap-1.5 rounded-full p-1">
       <button
         type="button"
         onClick={() => zoomIn(0.35)}
@@ -400,7 +400,7 @@ export function CrystalMonumentHub({
           />
         </div>
 
-        <div className="rounded-2xl border border-purple-300/25 bg-[#140A2A]/80 px-4 py-2.5 backdrop-blur-xl">
+        <div className="liquid-glass-subtle rounded-2xl px-4 py-2.5">
           <span className="block text-[11px] text-purple-200/70">
             Số dư ví MoonCoin
           </span>
@@ -476,7 +476,7 @@ export function CrystalMonumentHub({
         {/* LEFT: 10x10 CRYSTAL WALL */}
         <section className="mapp-v2-glass-panel relative overflow-hidden p-0">
           {/* Zone Legend Top Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0D061D]/85 px-4 py-2.5 pr-36 text-[11px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/12 bg-white/[0.04] px-4 py-2.5 pr-36 text-[11px] backdrop-blur-md">
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5 text-amber-200">
                 <span className="h-2.5 w-2.5 rounded-sm border border-amber-300 bg-amber-400/40" />
@@ -520,7 +520,7 @@ export function CrystalMonumentHub({
                 }}
               >
                 <div
-                  className="grid aspect-square w-full max-w-[540px] select-none grid-cols-10 gap-1.5 rounded-2xl border border-white/12 bg-[#090415]/90 p-2.5 shadow-2xl"
+                  className="liquid-glass-subtle grid aspect-square w-full max-w-[540px] select-none grid-cols-10 gap-1.5 rounded-2xl p-2.5"
                   role="grid"
                   aria-label="Tường Danh Vọng Pha Lê 10x10"
                 >
@@ -615,7 +615,7 @@ export function CrystalMonumentHub({
           </div>
 
           {/* Live Hover / Touch Quick Preview Bar */}
-          <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0D061D]/90 px-4 py-2 text-xs">
+          <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 border-t border-white/12 bg-white/[0.04] px-4 py-2 text-xs backdrop-blur-md">
             {hoveredTile ? (
               <>
                 <div className="flex min-w-0 items-center gap-2">
@@ -671,7 +671,7 @@ export function CrystalMonumentHub({
             </div>
 
             {/* Current Owner Showcase */}
-            <div className="mt-3.5 rounded-2xl border border-white/12 bg-black/30 p-3.5">
+            <div className="liquid-glass-subtle mt-3.5 rounded-2xl p-3.5">
               {selectedTile.ownerId ? (
                 <div className="grid gap-2.5">
                   <div className="flex items-center justify-between gap-2">
@@ -733,7 +733,7 @@ export function CrystalMonumentHub({
             </div>
 
             {/* Pricing Breakdown */}
-            <div className="mt-3.5 grid gap-1.5 rounded-xl border border-white/10 bg-[#0E0720]/75 p-3 text-xs">
+            <div className="liquid-glass-subtle mt-3.5 grid gap-1.5 rounded-xl p-3 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-purple-200/70">
                   {selectedTile.ownerId
@@ -834,7 +834,7 @@ export function CrystalMonumentHub({
                   maxLength={60}
                   required
                   placeholder="Dấu ấn huyền thoại dưới ánh trăng..."
-                  className="w-full rounded-xl border border-purple-300/25 bg-[#0E0720]/85 px-3 py-2.5 text-xs text-white outline-none focus:border-purple-400"
+                  className="liquid-glass-subtle w-full rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-purple-400"
                 />
               </div>
             </form>

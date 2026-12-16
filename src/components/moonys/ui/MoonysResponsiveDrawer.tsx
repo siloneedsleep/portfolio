@@ -39,7 +39,7 @@ export function MoonysResponsiveDrawer({
           <Drawer.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm" />
           <Drawer.Content
             data-lenis-prevent
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-3xl border border-white/[0.08] border-t-white/[0.16] bg-[#0D0F17]/95 text-[#EDEDEF] shadow-2xl backdrop-blur-2xl outline-none"
+            className="liquid-glass fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-3xl text-[#EDEDEF] outline-none"
           >
             <div className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-white/20" />
             <div className="flex items-start justify-between gap-3 border-b border-white/[0.07] px-5 pb-3 pt-3">
@@ -83,7 +83,7 @@ export function MoonysResponsiveDrawer({
       }}
     >
       <div
-        className={`w-full ${maxWidthClass} max-h-[86dvh] overflow-y-auto rounded-2xl border border-white/[0.08] border-t-white/[0.16] bg-[#0F111A]/95 p-6 text-[#EDEDEF] shadow-[0_24px_80px_rgba(0,0,0,0.7)] backdrop-blur-2xl`}
+        className={`liquid-glass w-full ${maxWidthClass} max-h-[86dvh] overflow-y-auto rounded-2xl p-6 text-[#EDEDEF]`}
       >
         <div className="mb-4 flex items-start justify-between gap-3 border-b border-white/[0.07] pb-3.5">
           <div className="min-w-0">

@@ -221,7 +221,7 @@ export function MoonysBroadcastOverlay() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="pointer-events-auto inline-flex max-w-[94vw] items-center gap-2.5 rounded-full border border-amber-300/45 bg-[#150A2C]/90 px-4 py-2 text-xs text-white shadow-[0_14px_36px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
+            className="liquid-glass-pill pointer-events-auto inline-flex max-w-[94vw] items-center gap-2.5 rounded-full border-amber-300/45 px-4 py-2 text-xs text-white"
           >
             <span className="text-base leading-none">
               {toastEffect.effectType === "heart_rain" ? "❤️" : "🎆"}
@@ -257,7 +257,7 @@ export function MoonysBroadcastOverlay() {
           >
             <Link
               href="/moonys/jukebox"
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-black/35 px-2.5 py-0.5 text-[11px] font-bold text-white transition hover:bg-black/50"
+              className="liquid-glass-subtle inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white transition hover:bg-white/15"
               title="Mở Phòng Đĩa Than Moonys"
             >
               <Radio size={12} className="text-amber-300" />
@@ -298,7 +298,7 @@ export function MoonysBroadcastOverlay() {
               type="button"
               onClick={() => setDismissedHeadId(headBroadcast.broadcastId)}
               aria-label="Ẩn thanh phát thanh hiện tại"
-              className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-black/30 text-white/80 transition hover:bg-black/50 hover:text-white"
+              className="liquid-glass-subtle grid h-6 w-6 shrink-0 place-items-center rounded-full text-white/80 transition hover:bg-white/15 hover:text-white"
             >
               <X size={12.5} strokeWidth={2} />
             </button>

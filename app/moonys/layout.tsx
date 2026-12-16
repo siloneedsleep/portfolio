@@ -100,13 +100,15 @@ export default async function Layout({
               richColors={false}
               toastOptions={{
                 style: {
-                  background: "rgba(17, 19, 27, 0.92)",
-                  border: "1px solid rgba(255, 255, 255, 0.1)",
-                  borderTopColor: "rgba(255, 255, 255, 0.18)",
+                  background:
+                    "linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(30, 18, 58, 0.48) 100%)",
+                  border: "1px solid rgba(255, 255, 255, 0.18)",
                   color: "#EDEDEF",
-                  backdropFilter: "blur(18px)",
+                  backdropFilter: "blur(22px) saturate(175%)",
+                  WebkitBackdropFilter: "blur(22px) saturate(175%)",
                   borderRadius: "14px",
-                  boxShadow: "0 16px 40px rgba(0, 0, 0, 0.55)",
+                  boxShadow:
+                    "inset 0 1px 0 0 rgba(255, 255, 255, 0.24), 0 14px 36px rgba(0, 0, 0, 0.34)",
                 },
               }}
             />

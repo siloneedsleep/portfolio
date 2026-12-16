@@ -183,13 +183,14 @@ export function MoonysDynamicIsland({
             isolation: "isolate",
             transform: "translateZ(0)",
             WebkitMaskImage: "-webkit-radial-gradient(white, black)",
-            background: "rgba(18, 19, 24, 0.74)",
-            backdropFilter: "blur(28px) saturate(165%)",
-            WebkitBackdropFilter: "blur(28px) saturate(165%)",
-            border: "1px solid rgba(255, 255, 255, 0.11)",
+            background:
+              "linear-gradient(145deg, rgba(255, 255, 255, 0.12) 0%, rgba(36, 22, 68, 0.36) 58%, rgba(22, 14, 46, 0.44) 100%)",
+            backdropFilter: "blur(24px) saturate(180%)",
+            WebkitBackdropFilter: "blur(24px) saturate(180%)",
+            border: "1px solid rgba(255, 255, 255, 0.2)",
             boxShadow: expanded
-              ? "inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 24px 60px rgba(0, 0, 0, 0.58)"
-              : "inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 10px 28px rgba(0, 0, 0, 0.48)",
+              ? "inset 0 1px 0 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 0 rgba(255, 255, 255, 0.06), 0 18px 44px rgba(0, 0, 0, 0.34)"
+              : "inset 0 1px 0 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 0 rgba(255, 255, 255, 0.05), 0 10px 26px rgba(0, 0, 0, 0.28)",
             willChange: "width, height",
           }}
         >
@@ -284,7 +285,7 @@ export function MoonysDynamicIsland({
                         style={{ width: 34, height: 34 }}
                       />
                     ) : (
-                      <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-[#1a0d30] text-xs font-bold text-white">
+                      <span className="liquid-glass-subtle grid h-[34px] w-[34px] place-items-center rounded-full text-xs font-bold text-white">
                         {monogram}
                       </span>
                     )}

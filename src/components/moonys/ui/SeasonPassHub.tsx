@@ -372,7 +372,7 @@ export function SeasonPassHub({
           background:
             track === "vip"
               ? "linear-gradient(155deg, rgba(42, 24, 12, 0.65), rgba(20, 10, 42, 0.85))"
-              : "rgba(17, 9, 36, 0.75)",
+              : "linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(28, 18, 54, 0.3) 100%)",
           boxShadow: canClaim
             ? `0 0 18px ${reward.accentHex}38`
             : undefined,
@@ -447,9 +447,8 @@ export function SeasonPassHub({
 
   return (
     <div className="mx-auto w-full max-w-[1200px] pb-8">
-      {/* Season 1 Winter / Noel Cosmic Hero Banner */}
       <section
-        className="relative mb-5 overflow-hidden rounded-2xl border border-white/[0.07] border-t-white/[0.15] bg-[#0F111A]/90 p-5 shadow-[0_20px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-7"
+        className="liquid-glass relative mb-5 overflow-hidden rounded-2xl p-5 sm:p-7"
       >
         <MoonysShaderBackdrop speed={0.14} opacity={0.62} />
         {!isVip ? <BorderBeam tone="gold" durationSeconds={11} /> : null}
@@ -484,7 +483,7 @@ export function SeasonPassHub({
 
           {/* Live Wallet & Quick Album Link */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="rounded-xl border border-white/[0.07] border-t-white/[0.15] bg-[#0B0C12]/90 px-4 py-2.5">
+            <div className="liquid-glass-subtle rounded-xl px-4 py-2.5">
               <span className="block text-[11px] text-[#8A8F98]">
                 Số dư ví MoonCoin
               </span>
@@ -543,7 +542,7 @@ export function SeasonPassHub({
               </span>
             </div>
 
-            <div className="h-2.5 w-full overflow-hidden rounded-full border border-white/[0.08] bg-[#07080D]">
+            <div className="h-2.5 w-full overflow-hidden rounded-full border border-white/15 bg-white/[0.07]">
               <motion.div
                 className="h-full rounded-full"
                 style={{

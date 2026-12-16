@@ -418,7 +418,7 @@ export function JukeboxLoungeHub({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-purple-300/25 bg-[#140A2A]/80 px-4 py-2.5 backdrop-blur-xl">
+        <div className="liquid-glass-subtle rounded-2xl px-4 py-2.5">
           <span className="block text-[11px] text-purple-200/70">
             Số dư ví MoonCoin
           </span>
@@ -609,7 +609,7 @@ export function JukeboxLoungeHub({
           </div>
 
           {/* Cosmic Frequency Bar Visualizer (Web Audio AnalyserNode + Ambient GPU Fallback) */}
-          <div className="rounded-2xl border border-white/10 bg-[#0B0518]/80 p-3.5">
+          <div className="liquid-glass-subtle rounded-2xl p-3.5">
             <div className="mb-2 flex items-center justify-between text-xs">
               <span className="truncate font-bold text-white">
                 {activeTrack.title}
@@ -804,7 +804,7 @@ export function JukeboxLoungeHub({
                   maxLength={110}
                   required
                   placeholder="Chúc cả server Moonys buổi tối vui vẻ nha..."
-                  className="w-full rounded-xl border border-purple-300/25 bg-[#0E0720]/80 px-3.5 py-2.5 text-sm text-white outline-none focus:border-purple-400"
+                  className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-purple-400"
                 />
               </div>
 
@@ -823,7 +823,7 @@ export function JukeboxLoungeHub({
                   onChange={(e) => setTrackVibe(e.target.value)}
                   maxLength={60}
                   placeholder={`${activeTrack.title} — ${activeTrack.artist}`}
-                  className="w-full rounded-xl border border-white/12 bg-[#0E0720]/65 px-3.5 py-2 text-xs text-purple-100 outline-none focus:border-purple-400"
+                  className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2 text-xs text-purple-100 outline-none focus:border-purple-400"
                 />
               </div>
 
@@ -877,7 +877,7 @@ export function JukeboxLoungeHub({
                 return (
                   <div
                     key={eKey}
-                    className="flex flex-col justify-between gap-3 rounded-2xl border border-white/12 bg-black/25 p-4"
+                    className="liquid-glass-subtle flex flex-col justify-between gap-3 rounded-2xl p-4"
                   >
                     <div>
                       <div className="flex items-center justify-between">

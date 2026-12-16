@@ -46,7 +46,7 @@ const AMBIENT_STARS = Array.from({ length: 58 }, (_, idx) => ({
 function StarMapZoomControls() {
   const { zoomIn, zoomOut, resetTransform } = useControls();
   return (
-    <div className="absolute right-3 top-3 z-20 flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0D061E]/85 p-1 shadow-lg backdrop-blur-xl">
+    <div className="liquid-glass-pill absolute right-3 top-3 z-20 flex items-center gap-1.5 rounded-full p-1">
       <button
         type="button"
         onClick={() => zoomIn(0.35)}
@@ -346,7 +346,7 @@ export function ConstellationStarMapHub({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="rounded-2xl border border-purple-300/25 bg-[#140A2A]/80 px-4 py-2.5 backdrop-blur-xl">
+          <div className="liquid-glass-subtle rounded-2xl px-4 py-2.5">
             <span className="block text-[11px] text-purple-200/70">
               Số dư ví MoonCoin
             </span>
@@ -468,7 +468,7 @@ export function ConstellationStarMapHub({
         {/* Zoomable / Pannable SVG Starfield Canvas */}
         <section
           data-lenis-prevent
-          className="relative min-h-[360px] overflow-hidden rounded-2xl border border-white/[0.07] border-t-white/[0.15] bg-[#0F111A]/90 p-0 shadow-xl backdrop-blur-xl sm:min-h-[480px]"
+          className="liquid-glass relative min-h-[360px] overflow-hidden rounded-2xl p-0 sm:min-h-[480px]"
         >
           <div className="pointer-events-none absolute left-3.5 top-3 z-20 flex flex-wrap items-center gap-2">
             <span
@@ -482,7 +482,7 @@ export function ConstellationStarMapHub({
               <span>{activeConstellation.symbol}</span>
               <span>{activeConstellation.name}</span>
             </span>
-            <span className="hidden rounded-full border border-white/10 bg-[#0D061E]/75 px-2.5 py-1 text-[11px] text-purple-200/75 backdrop-blur-md sm:inline-flex">
+            <span className="liquid-glass-pill hidden rounded-full px-2.5 py-1 text-[11px] text-purple-100/85 sm:inline-flex">
               Lăn chuột hoặc chạm 2 ngón để thu phóng · Kéo để di chuyển
             </span>
           </div>
@@ -775,7 +775,7 @@ export function ConstellationStarMapHub({
           </TransformWrapper>
 
           {/* Bottom Server Prestige Footer Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0D061D]/85 px-4 py-2.5 text-xs text-purple-200/75">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/12 bg-white/[0.04] px-4 py-2.5 text-xs text-purple-100/80 backdrop-blur-md">
             <span className="inline-flex items-center gap-1.5">
               <Compass size={13.5} className="text-purple-300" />
               <span>
@@ -834,7 +834,7 @@ export function ConstellationStarMapHub({
               {inspectedStar.lore}
             </p>
 
-            <div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3 text-xs">
+            <div className="liquid-glass-subtle mt-3 rounded-xl p-3 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-purple-200/70">Chi phí ngôi sao này:</span>
                 <strong className="mapp-mono text-sm text-amber-200">

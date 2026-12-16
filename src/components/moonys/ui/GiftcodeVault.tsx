@@ -744,7 +744,7 @@ export function GiftcodeVault({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-              className="rounded-2xl border border-purple-300/25 bg-[#120826]/85 p-4 sm:p-5"
+              className="liquid-glass-subtle rounded-2xl p-4 sm:p-5"
             >
               {/* Detected Header Badges */}
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -818,7 +818,7 @@ export function GiftcodeVault({
               </div>
 
               {/* Monospace Code & Expiry / Note */}
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-xs">
+              <div className="liquid-glass-subtle mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs">
                 <div className="flex items-center gap-2">
                   <span className="text-purple-200/70">Mã đã kiểm tra:</span>
                   <code className="mapp-mono font-bold tracking-wider text-white">
@@ -907,7 +907,7 @@ export function GiftcodeVault({
                       </div>
 
                       {item.weightPercent !== null ? (
-                        <span className="mapp-mono shrink-0 rounded-md bg-black/35 px-2 py-0.5 text-[11px] font-semibold text-purple-200">
+                        <span className="mapp-mono shrink-0 rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-purple-100">
                           {item.weightPercent}%
                         </span>
                       ) : (
@@ -1009,7 +1009,7 @@ export function GiftcodeVault({
                       <span>Hũ Bậc {spinData.sourceTier} — {spinData.tierLabel}</span>
                     </span>
 
-                    <span className="mapp-mono rounded-lg border border-white/15 bg-black/35 px-2.5 py-1 text-[11.5px] text-purple-200">
+                    <span className="liquid-glass-subtle mapp-mono rounded-lg px-2.5 py-1 text-[11.5px] text-purple-100">
                       Claim ID: <strong className="text-white">{spinData.claimId}</strong>
                     </span>
                   </div>

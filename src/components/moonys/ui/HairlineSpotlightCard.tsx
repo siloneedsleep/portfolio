@@ -65,7 +65,7 @@ export function HairlineSpotlightCard({
       onMouseLeave={handleMouseLeave}
       style={style}
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-white/[0.07] border-t-white/[0.15] bg-[#0F111A]/85 backdrop-blur-xl transition-colors duration-200 hover:border-white/[0.12]",
+        "liquid-glass relative overflow-hidden rounded-2xl transition-colors duration-200 hover:border-white/25",
         className,
       )}
     >

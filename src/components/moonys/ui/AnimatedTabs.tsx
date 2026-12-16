@@ -27,7 +27,7 @@ export function AnimatedTabs<T extends string>({
 }: AnimatedTabsProps<T>) {
   return (
     <div
-      className={`inline-flex flex-wrap items-center gap-1 rounded-xl border border-white/[0.07] bg-[#0B0C13]/85 p-1 ${className}`}
+      className={`liquid-glass-subtle inline-flex flex-wrap items-center gap-1 rounded-xl p-1 ${className}`}
     >
       {items.map((item) => {
         const isActive = item.id === activeId;
@@ -44,7 +44,7 @@ export function AnimatedTabs<T extends string>({
               <motion.span
                 layoutId={layoutId}
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-lg border border-white/[0.1] border-t-white/[0.18] bg-[#181B27] shadow-sm"
+                className="liquid-glass-pill absolute inset-0 rounded-lg"
               />
             ) : null}
             <span className="relative z-10 inline-flex items-center gap-1.5 leading-none">

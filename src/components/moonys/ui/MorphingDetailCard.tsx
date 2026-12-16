@@ -56,7 +56,7 @@ export function MorphingDetailModal({
             layoutId={prefersReduced ? undefined : layoutId}
             transition={{ type: "spring", stiffness: 340, damping: 32, mass: 0.85 }}
             className={cn(
-              "relative z-10 max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/[0.1] border-t-white/[0.18] bg-[#0E1018]/96 p-5 shadow-[0_28px_80px_rgba(0,0,0,0.75)] backdrop-blur-2xl",
+              "liquid-glass relative z-10 max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-2xl p-5",
               className,
             )}
             data-lenis-prevent

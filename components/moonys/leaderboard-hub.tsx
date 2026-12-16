@@ -474,9 +474,8 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
           <LeaderboardPodium3D entries={top3} tabKey={tab} />
 
           {entries.length > 3 ? (
-            <div className="overflow-hidden rounded-2xl border border-white/[0.07] border-t-white/[0.15] bg-[#0F111A]/85 backdrop-blur-xl">
-              {/* Origin UI Dark Data Filter & Column Header Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-white/[0.07] bg-[#0B0D14]/90 px-4 py-3">
+            <div className="liquid-glass overflow-hidden rounded-2xl">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-white/12 bg-white/[0.04] px-4 py-3">
                 <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
                   Hạng #4 – #{entries.length}
                 </span>
@@ -508,7 +507,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                 </div>
               </div>
 
-              <div className="sticky top-0 z-[2] grid grid-cols-[44px_1fr_auto] items-center gap-3 border-b border-white/[0.07] bg-[#0D0F17]/95 px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400 backdrop-blur-md">
+              <div className="sticky top-0 z-[2] grid grid-cols-[44px_1fr_auto] items-center gap-3 border-b border-white/12 bg-white/[0.05] px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-zinc-300 backdrop-blur-xl">
                 <span className="text-center">Hạng</span>
                 <span>Thành viên</span>
                 <span className="text-right">Chỉ số</span>
@@ -639,7 +638,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
       {tab === "mooncoin" && ownerEntries.length > 0 ? (
         <section
           aria-label="Bảng Owner"
-          className="mt-6 rounded-3xl border border-[#F1C40F]/35 bg-gradient-to-br from-[#F1C40F]/10 via-[#121629]/70 to-[#121629]/80 p-4 shadow-[0_18px_46px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(253,224,71,0.22)] backdrop-blur-xl sm:p-5"
+          className="liquid-glass mt-6 rounded-3xl border-[#F1C40F]/35 p-4 sm:p-5"
         >
           <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
@@ -675,7 +674,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                 <Link
                   key={owner.userId}
                   href={`/moonys/u/${owner.userId}`}
-                  className="group flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-[#F1C40F]/25 bg-[#0C0F1D]/65 px-3.5 py-3 transition hover:border-[#F1C40F]/55 hover:bg-[#141930]/80"
+                  className="liquid-glass-subtle group flex min-w-0 items-center justify-between gap-3 rounded-2xl border-[#F1C40F]/25 px-3.5 py-3 transition hover:border-[#F1C40F]/55 hover:bg-white/[0.1]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="mapp-avatar-ring shrink-0" data-gold="true">

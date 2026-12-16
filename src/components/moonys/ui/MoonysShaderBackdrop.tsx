@@ -5,7 +5,7 @@ import { useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { cn } from "./cn";
 
-const OBSIDIAN_MIDNIGHT_COLORS = ["#06070B", "#0B0D18", "#141226", "#1E1938"];
+const LIQUID_VIOLET_COLORS = ["#1e1538", "#2d1c54", "#181030", "#352163"];
 
 function detectWebGLSupport(): boolean {
   if (typeof window === "undefined" || typeof document === "undefined") {
@@ -25,7 +25,7 @@ function detectWebGLSupport(): boolean {
 export function MoonysShaderBackdrop({
   className,
   speed = 0.14,
-  opacity = 0.72,
+  opacity = 0.34,
 }: {
   className?: string;
   speed?: number;
@@ -50,22 +50,21 @@ export function MoonysShaderBackdrop({
         className,
       )}
     >
-      {/* Static obsidian fallback (always mounted beneath WebGL & used when reduced motion or no WebGL) */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 85% 70% at 18% 12%, rgba(30, 25, 56, 0.78), transparent 64%), radial-gradient(ellipse 75% 65% at 86% 82%, rgba(20, 18, 38, 0.72), transparent 62%), linear-gradient(160deg, #06070B 0%, #0B0D18 55%, #111021 100%)",
+            "radial-gradient(ellipse 85% 70% at 18% 12%, rgba(184, 169, 255, 0.14), transparent 64%), radial-gradient(ellipse 75% 65% at 86% 82%, rgba(124, 58, 237, 0.12), transparent 62%)",
         }}
       />
 
       {webglReady && !prefersReduced ? (
         <div
           className="absolute inset-0"
-          style={{ opacity, willChange: "transform" }}
+          style={{ opacity: Math.min(opacity, 0.36), willChange: "transform" }}
         >
           <MeshGradient
-            colors={OBSIDIAN_MIDNIGHT_COLORS}
+            colors={LIQUID_VIOLET_COLORS}
             speed={speed}
             distortion={0.45}
             swirl={0.22}
@@ -75,15 +74,6 @@ export function MoonysShaderBackdrop({
           />
         </div>
       ) : null}
-
-      {/* Soft obsidian vignette so foreground typography stays crisp */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 100% 90% at 50% 45%, transparent 32%, rgba(6, 7, 11, 0.72) 100%)",
-        }}
-      />
     </div>
   );
 }

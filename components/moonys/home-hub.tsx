@@ -45,7 +45,6 @@ import {
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
 import { EditorialHeadline } from "@/src/components/moonys/ui/EditorialHeadline";
 import { HolographicFoilCard } from "@/src/components/moonys/ui/HolographicFoilCard";
-import { MoonysShaderBackdrop } from "@/src/components/moonys/ui/MoonysShaderBackdrop";
 import {
   DashboardAnalyticsSkeleton,
   DashboardGoalsSkeleton,
@@ -795,9 +794,7 @@ export function HomeHub({
         </section>
       ) : null}
 
-      {/* Dynamic Greeting & Spatial Top Header */}
-      <header className="mapp-v2-topbar relative overflow-hidden rounded-2xl border border-white/[0.07] border-t-white/[0.15] bg-[#0F111A]/85 px-5 py-4 backdrop-blur-xl">
-        <MoonysShaderBackdrop speed={0.12} opacity={0.55} />
+      <header className="mapp-v2-topbar relative overflow-hidden">
         <div className="relative z-10" style={{ minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
             <span
@@ -1031,7 +1028,7 @@ export function HomeHub({
                     borderRadius: 999,
                     display: "grid",
                     placeItems: "center",
-                    background: "#121528",
+                    background: "rgba(255, 255, 255, 0.1)",
                     color: "#FFFFFF",
                     fontSize: 12,
                     fontWeight: 700,
@@ -1267,14 +1264,12 @@ export function HomeHub({
                         )}
                       </div>
 
-                      {/* Glowing Purple Cấp & EXP Progress Bar (Synced with Public Profile) */}
                       <div
+                        className="liquid-glass-subtle"
                         style={{
                           marginTop: 14,
                           padding: "10px 12px",
                           borderRadius: 13,
-                          background: "rgba(18, 8, 36, 0.56)",
-                          border: "1px solid rgba(216, 180, 254, 0.18)",
                         }}
                       >
                         <div
@@ -1534,14 +1529,12 @@ export function HomeHub({
                       </span>
                     </div>
 
-                    {/* Paired Vertical SVG Bars animating scaleY: 0 -> 1 */}
                     <div
+                      className="liquid-glass-subtle"
                       style={{
                         marginTop: 16,
                         padding: "14px 12px 10px",
                         borderRadius: 15,
-                        background: "rgba(18, 8, 36, 0.52)",
-                        border: "1px solid rgba(216, 180, 254, 0.14)",
                       }}
                     >
                       <div
@@ -2132,7 +2125,8 @@ export function HomeHub({
                             marginTop: 8,
                             padding: "7px 12px",
                             borderRadius: 11,
-                            background: "rgba(18, 20, 42, 0.85)",
+                            background: "rgba(32, 20, 62, 0.52)",
+                            backdropFilter: "blur(18px) saturate(175%)",
                             border: "1px solid rgba(255, 255, 255, 0.16)",
                             display: "flex",
                             flexWrap: "wrap",

@@ -120,7 +120,7 @@ export function SlideToConfirm({
     <div
       ref={trackRef}
       data-lenis-prevent
-      className={`relative flex h-[52px] w-full select-none items-center overflow-hidden rounded-xl border bg-[#0B0C12]/90 ${trackBorder} ${
+      className={`liquid-glass-subtle relative flex h-[52px] w-full select-none items-center overflow-hidden rounded-xl ${trackBorder} ${
         disabled ? "opacity-45" : ""
       } ${className}`}
     >

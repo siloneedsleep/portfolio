@@ -521,7 +521,7 @@ export function AlbumCollectorHub({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="rounded-2xl border border-white/15 bg-black/35 px-3.5 py-2 text-xs">
+            <div className="liquid-glass-subtle rounded-2xl px-3.5 py-2 text-xs">
               <span className="block text-[10.5px] text-purple-200/70">
                 Số dư ví hiện tại
               </span>
@@ -553,7 +553,7 @@ export function AlbumCollectorHub({
         </div>
 
         {/* Completion Progress Bar */}
-        <div className="relative z-10 mt-4 grid gap-2 rounded-2xl border border-white/10 bg-[#120826]/70 p-3.5 sm:grid-cols-[1fr_auto] sm:items-center">
+        <div className="liquid-glass-subtle relative z-10 mt-4 grid gap-2 rounded-2xl p-3.5 sm:grid-cols-[1fr_auto] sm:items-center">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-white">
@@ -668,7 +668,7 @@ export function AlbumCollectorHub({
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 text-xs font-extrabold">
                       <span>{def.name}</span>
-                      <span className="mapp-mono rounded-full bg-black/40 px-1.5 py-0.5 text-[10px]">
+                      <span className="mapp-mono rounded-full bg-white/10 px-1.5 py-0.5 text-[10px]">
                         {def.cardCount} lá
                       </span>
                     </div>
@@ -685,7 +685,7 @@ export function AlbumCollectorHub({
         </div>
 
         {/* Stage Body */}
-        <div className="mt-5 rounded-3xl border border-white/10 bg-[#0D061E]/85 p-4 sm:p-6">
+        <div className="liquid-glass-subtle mt-5 rounded-3xl p-4 sm:p-6">
           <AnimatePresence mode="wait">
             {stage === "sealed_pack" || stage === "tear_open" ? (
               <motion.div
@@ -792,7 +792,7 @@ export function AlbumCollectorHub({
                       }}
                     />
 
-                    <div className="relative z-10 mx-auto grid h-20 w-20 place-items-center rounded-full border border-white/25 bg-black/35 shadow-inner">
+                    <div className="liquid-glass-subtle relative z-10 mx-auto grid h-20 w-20 place-items-center rounded-full">
                       <Layers
                         size={36}
                         style={{ color: activePackDef.accentHex }}
@@ -819,7 +819,7 @@ export function AlbumCollectorHub({
                         return (
                           <div
                             key={rk}
-                            className="flex items-center justify-between rounded-lg border border-white/10 bg-black/35 px-2 py-1"
+                            className="liquid-glass-subtle flex items-center justify-between rounded-lg px-2 py-1"
                           >
                             <span style={{ color: rm.textHex }} className="font-bold">
                               {rm.label}
@@ -1238,7 +1238,7 @@ export function AlbumCollectorHub({
         ) : null}
 
         {/* 3 Burn Slots + Auto-pick button */}
-        <div className="mt-4 rounded-xl border border-white/[0.07] bg-[#090A10]/85 p-4">
+        <div className="liquid-glass-subtle mt-4 rounded-xl p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold tabular-nums text-[#F4F5F7]">
               Đã chọn {craftSlots.length} / 3 lá bậc {craftRarityMeta.label}

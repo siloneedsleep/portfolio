@@ -128,9 +128,9 @@ function GameEmblem({ id }: { id: GameSpec["id"] }) {
         borderRadius: 12,
         display: "grid",
         placeItems: "center",
-        background: "#0C0E14",
-        border: "1px solid rgba(255, 255, 255, 0.08)",
-        borderTopColor: "rgba(255, 255, 255, 0.18)",
+        background: "rgba(255, 255, 255, 0.08)",
+        border: "1px solid rgba(255, 255, 255, 0.16)",
+        borderTopColor: "rgba(255, 255, 255, 0.26)",
         color: "#EDEDEF",
         flexShrink: 0,
       }}
