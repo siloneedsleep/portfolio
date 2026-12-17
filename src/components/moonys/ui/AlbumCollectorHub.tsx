@@ -120,6 +120,7 @@ export function AlbumCollectorHub({
 
   const stageTimerRef = useRef<number | null>(null);
   const celebratedSlotsRef = useRef<Set<number>>(new Set());
+  const didDragTearRef = useRef(false);
 
   const fireLegendaryConfetti = useCallback(() => {
     if (prefersReduced) return;
@@ -684,44 +685,49 @@ export function AlbumCollectorHub({
           </div>
         </div>
 
-        {/* Stage Body */}
         <div className="liquid-glass-subtle mt-5 rounded-3xl p-4 sm:p-6">
-          <AnimatePresence mode="wait">
-            {stage === "sealed_pack" || stage === "tear_open" ? (
-              <motion.div
-                key="pack-sealed-stage"
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.22 }}
-                className="flex flex-col items-center justify-center py-3"
-              >
-                {/* Sealed Metallic Foil Booster Pack */}
-                <div className="relative w-full max-w-[290px] select-none">
-                  {/* Top Tearable Foil Strip */}
-                  <motion.div
-                    drag={
-                      stage === "sealed_pack" && !openingPack ? "x" : false
+          {stage === "sealed_pack" || stage === "tear_open" ? (
+            <motion.div
+              key="pack-sealed-stage"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.22 }}
+              className="flex flex-col items-center justify-center py-3"
+            >
+              <div className="relative w-full max-w-[290px] select-none">
+                <motion.div
+                  drag={
+                    stage === "sealed_pack" && !openingPack ? "x" : false
+                  }
+                  dragConstraints={{ left: 0, right: 170 }}
+                  dragElastic={0.18}
+                  dragSnapToOrigin
+                  onDragStart={() => {
+                    didDragTearRef.current = true;
+                  }}
+                  onDragEnd={(_, info) => {
+                    window.setTimeout(() => {
+                      didDragTearRef.current = false;
+                    }, 80);
+                    if (info.offset.x > 60) {
+                      void handleTearAndOpenPack();
                     }
-                    dragConstraints={{ left: 0, right: 170 }}
-                    dragElastic={0.18}
-                    onDragEnd={(_, info) => {
-                      if (info.offset.x > 60) {
-                        void handleTearAndOpenPack();
-                      }
-                    }}
-                    animate={
-                      stage === "tear_open"
-                        ? {
-                            x: 240,
-                            y: -34,
-                            rotate: 15,
-                            opacity: 0,
-                          }
-                        : { x: 0, y: 0, rotate: 0, opacity: 1 }
-                    }
-                    transition={{ duration: 0.44, ease: [0.22, 1, 0.36, 1] }}
-                    onClick={() => void handleTearAndOpenPack()}
+                  }}
+                  animate={
+                    stage === "tear_open"
+                      ? {
+                          x: 240,
+                          y: -34,
+                          rotate: 15,
+                          opacity: 0,
+                        }
+                      : { x: 0, y: 0, rotate: 0, opacity: 1 }
+                  }
+                  transition={{ duration: 0.44, ease: [0.22, 1, 0.36, 1] }}
+                  onClick={() => {
+                    if (didDragTearRef.current) return;
+                    void handleTearAndOpenPack();
+                  }}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
@@ -1045,8 +1051,7 @@ export function AlbumCollectorHub({
                   })}
                 </div>
               </motion.div>
-            )}
-          </AnimatePresence>
+          )}
         </div>
       </section>
 
