@@ -1,3 +1,4 @@
+import { attachEquippedPetsToLeaderboard } from "@/app/moonys/api/pets/_lib";
 import { ActivityAutoGate } from "@/components/moonys/activity-gate";
 import { MoonysAppShell } from "@/components/moonys/app-shell";
 import { LeaderboardHub } from "@/components/moonys/leaderboard-hub";
@@ -20,13 +21,14 @@ export default async function MoonysLeaderboardPage({
     return <ActivityAutoGate />;
   }
 
-  const initialData =
+  const baseData =
     preloadedData.guildId === ctx.profile.guildId
       ? preloadedData
       : await getLeaderboards({
           guildId: ctx.profile.guildId,
           limit: 25,
         });
+  const initialData = await attachEquippedPetsToLeaderboard(baseData);
 
   return (
     <MoonysAppShell

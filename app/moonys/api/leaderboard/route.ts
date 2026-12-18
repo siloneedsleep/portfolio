@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { attachEquippedPetsToLeaderboard } from "@/app/moonys/api/pets/_lib";
 import { getLeaderboards } from "@/src/lib/moonys-db";
 
 export const dynamic = "force-dynamic";
@@ -9,10 +10,11 @@ export async function GET(request: NextRequest) {
     const guild = request.nextUrl.searchParams.get("guild");
     const fresh = request.nextUrl.searchParams.get("fresh") === "1";
     const limitParam = Number(request.nextUrl.searchParams.get("limit") || 25);
-    const data = await getLeaderboards({
+    const baseData = await getLeaderboards({
       guildId: guild,
       limit: Number.isFinite(limitParam) ? limitParam : 25,
     });
+    const data = await attachEquippedPetsToLeaderboard(baseData);
     const cacheHeader = fresh
       ? "no-store"
       : "public, s-maxage=20, stale-while-revalidate=60";

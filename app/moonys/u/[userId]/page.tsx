@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { loadPublicEquippedPetForUser } from "@/app/moonys/api/pets/_lib";
 import { PublicProfileShowcase } from "@/components/moonys/public-profile-showcase";
+import type { PublicEquippedPetBadge } from "@/src/lib/astral-pets-catalog";
 import {
   CONSTELLATION_CATALOG,
   isConstellationId,
@@ -82,11 +84,12 @@ export default async function PublicProfilePage({
     hasWinterTitle: boolean;
     hasSeason1Badge: boolean;
   } | null = null;
+  let equippedPet: PublicEquippedPetBadge | null = null;
 
   try {
     const db = await moonysDb();
     const activeSeason = getActiveSeason();
-    const [cDoc, albumDoc, passDoc] = await Promise.all([
+    const [cDoc, albumDoc, passDoc, petBadge] = await Promise.all([
       db
         .collection<{
           _id: string;
@@ -113,7 +116,13 @@ export default async function PublicProfilePage({
         .findOne({
           _id: `${profile.guildId}:${activeSeason.seasonId}:${userId}`,
         }),
+      loadPublicEquippedPetForUser({
+        db,
+        guildId: profile.guildId,
+        userId,
+      }),
     ]);
+    equippedPet = petBadge;
 
     if (cDoc) {
       const completed = Array.isArray(cDoc.completed_constellations)
@@ -193,6 +202,7 @@ export default async function PublicProfilePage({
       pinnedAlbumCards={pinnedAlbumCards}
       albumUniqueCount={albumUniqueCount}
       seasonPassShowcase={seasonPassShowcase}
+      equippedPet={equippedPet}
     />
   );
 }

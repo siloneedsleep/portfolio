@@ -130,6 +130,7 @@ export function MoonysSpotlightSearch({
       { id: "pass", group: "pages", label: "Season Pass", sub: "Mùa 1 Đêm Đông Ánh Trăng · 30 cấp Miễn phí & VIP Cosmic", href: "/moonys/pass", icon: Ticket },
       { id: "album", group: "pages", label: "Sổ Thẻ Bài", sub: "Xé gói thẻ 3D Hologram, ghép 3 lá trùng & ghim Hồ sơ", href: "/moonys/album", icon: BookOpen },
       { id: "constellation", group: "pages", label: "Chòm Sao", sub: "Thắp sao thiên hà & mở khóa Tinh Ấn hồ sơ", href: "/moonys/constellation", icon: Compass },
+      { id: "astral-pets", group: "pages", label: "Hái Sao Linh Thú", sub: "Đài thiên văn hái sao, tiến hóa 10 Linh Thú & kỹ năng đồng hành", href: "/moonys/constellation?tab=pets", icon: Sparkles },
       { id: "jukebox", group: "pages", label: "Đĩa Than", sub: "Nhạc Lo-Fi, Loa Toàn Web & Pháo Hoa server", href: "/moonys/jukebox", icon: Disc3 },
       { id: "monument", group: "pages", label: "Tường Danh Vọng", sub: "100 ô pha lê vĩnh cửu & chiếm lĩnh 1.5×", href: "/moonys/monument", icon: Gem },
       { id: "lb", group: "pages", label: "Bảng Xếp Hạng", sub: "Bục Top 3 & bảng điểm toàn server", href: "/moonys/leaderboard", icon: Trophy },

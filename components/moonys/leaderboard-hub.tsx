@@ -20,7 +20,9 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { RoleTierIcon, stripEmoji } from "@/components/nocturne";
+import type { PublicEquippedPetBadge } from "@/src/lib/astral-pets-catalog";
 import type { MoonysRole, RoleBadgeTone } from "@/src/lib/moonys-db";
+import { AstralPetEmblem } from "@/src/components/moonys/pets/AstralPetEmblem";
 import { AnimatedNumber } from "@/src/components/moonys/ui/animated-number";
 import { EditorialHeadline } from "@/src/components/moonys/ui/EditorialHeadline";
 import { LeaderboardPodium3D } from "@/src/components/moonys/ui/LeaderboardPodium3D";
@@ -146,6 +148,7 @@ type LeaderboardPayload = {
     bestTile: number;
     games2048: number;
   }>;
+  equippedPets?: Record<string, PublicEquippedPetBadge>;
 };
 
 type TabKey =
@@ -170,6 +173,7 @@ type NormalizedEntry = {
   isRoyalGold?: boolean;
   vipBadge?: string;
   roleBadge?: LeaderboardRoleBadge;
+  equippedPet?: PublicEquippedPetBadge | null;
   numericValue?: number;
   isInfinite?: boolean;
 };
@@ -205,6 +209,8 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
     { key: "puzzle2048", label: "2048", icon: Hash },
   ];
 
+  const petMap = data.equippedPets ?? {};
+
   const entries: NormalizedEntry[] =
     tab === "mooncoin"
       ? data.mooncoin.map((e) => ({
@@ -216,6 +222,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
           subtitle: `Cấp ${e.infiniteExp ? "Vô hạn" : e.level} · Ngân hàng ${e.bank.toLocaleString("vi-VN")} MC`,
           isRoyalGold: e.infiniteBalance,
           roleBadge: e.roleBadge,
+          equippedPet: petMap[e.userId] ?? null,
           numericValue: Math.max(0, e.wallet),
           isInfinite: e.infiniteBalance,
           metricNode: e.infiniteBalance ? (
@@ -237,6 +244,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
             subtitle: `${e.totalMessages.toLocaleString("vi-VN")} tin nhắn · ${e.voiceMinutes.toLocaleString("vi-VN")} phút thoại`,
             isRoyalGold: Boolean(e.infiniteExp),
             roleBadge: e.roleBadge,
+            equippedPet: petMap[e.userId] ?? null,
             numericValue: e.level * 10000 + e.xp,
             isInfinite: Boolean(e.infiniteExp),
             metricNode: e.infiniteExp ? (
@@ -263,6 +271,8 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
               avatar2Url: e.partner2.avatarUrl,
               subtitle: `${stripEmoji(e.ringName)} · ${stripEmoji(e.houseName)} · Quỹ ${e.bank.toLocaleString("vi-VN")} MC`,
               isRoyalGold: e.isRoyalGold,
+              equippedPet:
+                petMap[e.partner1.userId] ?? petMap[e.partner2.userId] ?? null,
               numericValue: e.lovePoints,
               metricNode: (
                 <span
@@ -286,6 +296,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                 href: `/moonys/u/${e.userId}`,
                 avatarUrl: e.avatarUrl,
                 roleBadge: e.roleBadge,
+                equippedPet: petMap[e.userId] ?? null,
                 numericValue: e.unoWins,
                 subtitle: `${e.unoGames.toLocaleString("vi-VN")} ván · Thắng ${e.winRatePercent}% · ${e.unoPoints.toLocaleString("vi-VN")} điểm · Bắt UNO ${e.unoCatches} · Thách +4 ${e.unoChallengesWon}`,
                 metricNode: (
@@ -303,6 +314,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                   href: `/moonys/u/${e.userId}`,
                   avatarUrl: e.avatarUrl,
                   roleBadge: e.roleBadge,
+                  equippedPet: petMap[e.userId] ?? null,
                   numericValue: e.chessElo,
                   subtitle: `${e.chessGames} ván · ${e.chessWins} thắng / ${e.chessLosses} thua / ${e.chessDraws} hòa`,
                   metricNode: (
@@ -319,6 +331,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                     href: `/moonys/u/${e.userId}`,
                     avatarUrl: e.avatarUrl,
                     roleBadge: e.roleBadge,
+                    equippedPet: petMap[e.userId] ?? null,
                     numericValue: e.totalStrategyWins,
                     subtitle: `Caro ${e.caroWins}/${e.caroGames} · Nối 4 ${e.connect4Wins}/${e.connect4Games}`,
                     metricNode: (
@@ -336,6 +349,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                       href: `/moonys/u/${e.userId}`,
                       avatarUrl: e.avatarUrl,
                       roleBadge: e.roleBadge,
+                      equippedPet: petMap[e.userId] ?? null,
                       numericValue: e.bestScore,
                       subtitle: `Ô cao nhất: ${e.bestTile} · ${e.games2048} lượt chơi`,
                       vipBadge: e.bestTile >= 2048 ? `Ô ${e.bestTile}` : undefined,
@@ -352,6 +366,7 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                       href: `/moonys/u/${e.userId}`,
                       avatarUrl: e.avatarUrl,
                       roleBadge: e.roleBadge,
+                      equippedPet: petMap[e.userId] ?? null,
                       numericValue: e.snowflakes,
                       subtitle: `Đã góp ${e.snowflakesDonated.toLocaleString("vi-VN")} bông tuyết · Ném trúng ${e.snowballsHit.toLocaleString("vi-VN")}`,
                       vipBadge: e.vipFrostFrame ? "Khung Tuyết VIP" : undefined,
@@ -573,6 +588,25 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                                   <span>{stripEmoji(entry.roleBadge.label)}</span>
                                 </span>
                               ) : null}
+                              {entry.equippedPet ? (
+                                <span
+                                  title={`Linh thú đồng hành: ${
+                                    entry.equippedPet.nickname
+                                      ? `${entry.equippedPet.nickname} (${entry.equippedPet.name})`
+                                      : entry.equippedPet.name
+                                  } · Lv.${entry.equippedPet.level} (${entry.equippedPet.stageLabel})`}
+                                  className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] py-0.5 pl-0.5 pr-2 text-[10.5px] font-medium text-[#EDEDEF]"
+                                >
+                                  <AstralPetEmblem
+                                    petId={entry.equippedPet.petId}
+                                    level={entry.equippedPet.level}
+                                    size="xs"
+                                  />
+                                  <span className="font-mono tabular-nums text-[#B8A9FF]">
+                                    Lv.{entry.equippedPet.level}
+                                  </span>
+                                </span>
+                              ) : null}
                               {entry.vipBadge ? (
                                 <span className="badge badge-neutral">{entry.vipBadge}</span>
                               ) : null}
@@ -705,6 +739,28 @@ export function LeaderboardHub({ initialData }: { initialData: LeaderboardPayloa
                           )}
                           <span className="truncate">{badgeLabel}</span>
                         </span>
+                        {petMap[owner.userId] ? (() => {
+                          const ownerPet = petMap[owner.userId];
+                          return (
+                            <span
+                              title={`Linh thú đồng hành: ${
+                                ownerPet.nickname
+                                  ? `${ownerPet.nickname} (${ownerPet.name})`
+                                  : ownerPet.name
+                              } · Lv.${ownerPet.level} (${ownerPet.stageLabel})`}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#F1C40F]/30 bg-white/[0.06] py-0.5 pl-0.5 pr-2 text-[10.5px] font-medium text-[#FEF08A]"
+                            >
+                              <AstralPetEmblem
+                                petId={ownerPet.petId}
+                                level={ownerPet.level}
+                                size="xs"
+                              />
+                              <span className="font-mono tabular-nums">
+                                Lv.{ownerPet.level}
+                              </span>
+                            </span>
+                          );
+                        })() : null}
                       </div>
                     </div>
                   </div>

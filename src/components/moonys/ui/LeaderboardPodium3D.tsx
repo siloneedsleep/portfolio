@@ -5,7 +5,9 @@ import { Crown } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 import { RoleTierIcon, stripEmoji } from "@/components/nocturne";
+import type { PublicEquippedPetBadge } from "@/src/lib/astral-pets-catalog";
 import type { MoonysRole, RoleBadgeTone } from "@/src/lib/moonys-db";
+import { AstralPetEmblem } from "@/src/components/moonys/pets/AstralPetEmblem";
 
 export interface PodiumEntry {
   key: string;
@@ -23,6 +25,7 @@ export interface PodiumEntry {
     label: string;
     tone: RoleBadgeTone;
   } | null;
+  equippedPet?: PublicEquippedPetBadge | null;
 }
 
 /**
@@ -140,10 +143,26 @@ export function LeaderboardPodium3D({
             {/* Name & Role Pill */}
             <div className="mb-2 w-full min-w-0 px-1">
               <strong
-                className="block truncate text-xs font-semibold sm:text-sm"
+                className="inline-flex max-w-full items-center justify-center gap-1 text-xs font-semibold sm:text-sm"
                 style={{ color: isFirst || entry.isRoyalGold ? "#FDE68A" : "#FFFFFF" }}
               >
-                {entry.title}
+                <span className="truncate">{entry.title}</span>
+                {entry.equippedPet ? (
+                  <span
+                    title={`Linh thú đồng hành: ${
+                      entry.equippedPet.nickname
+                        ? `${entry.equippedPet.nickname} (${entry.equippedPet.name})`
+                        : entry.equippedPet.name
+                    } · Lv.${entry.equippedPet.level} (${entry.equippedPet.stageLabel})`}
+                    className="inline-flex shrink-0 items-center"
+                  >
+                    <AstralPetEmblem
+                      petId={entry.equippedPet.petId}
+                      level={entry.equippedPet.level}
+                      size="xs"
+                    />
+                  </span>
+                ) : null}
               </strong>
 
               {entry.roleBadge ? (

@@ -25,7 +25,9 @@ import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { RingTierIcon, RoleTierIcon, stripEmoji } from "@/components/nocturne";
 import type { AlbumCardDefinition } from "@/src/lib/album-catalog";
+import type { PublicEquippedPetBadge } from "@/src/lib/astral-pets-catalog";
 import type { LiveUserProfile } from "@/src/lib/moonys-db";
+import { AstralPetEmblem } from "@/src/components/moonys/pets/AstralPetEmblem";
 import { AlbumCardArtwork } from "@/src/components/moonys/ui/AlbumCardArtwork";
 import { HolographicFoilCard } from "@/src/components/moonys/ui/HolographicFoilCard";
 import { MorphingDetailModal } from "@/src/components/moonys/ui/MorphingDetailCard";
@@ -99,6 +101,7 @@ export function PublicProfileShowcase({
   pinnedAlbumCards = [],
   albumUniqueCount = 0,
   seasonPassShowcase = null,
+  equippedPet = null,
 }: {
   profile: LiveUserProfile;
   constellationPrestige?: UserConstellationPublicBadge | null;
@@ -111,6 +114,7 @@ export function PublicProfileShowcase({
     hasWinterTitle: boolean;
     hasSeason1Badge: boolean;
   } | null;
+  equippedPet?: PublicEquippedPetBadge | null;
 }) {
   const prefersReduced = useReducedMotion();
   const [hydrated, setHydrated] = useState(false);
@@ -299,6 +303,43 @@ export function PublicProfileShowcase({
                           </Link>
                         );
                       })() : null}
+                      {equippedPet ? (
+                        <Link
+                          href="/moonys/constellation?tab=pets"
+                          title={`Linh thú đồng hành: ${
+                            equippedPet.nickname
+                              ? `${equippedPet.nickname} (${equippedPet.name})`
+                              : equippedPet.name
+                          } · Lv.${equippedPet.level} (${equippedPet.stageLabel})`}
+                          className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold text-white transition hover:brightness-110"
+                          style={{
+                            borderColor:
+                              equippedPet.petId === "galaxy_dragon"
+                                ? "rgba(229, 193, 88, 0.72)"
+                                : `${equippedPet.primaryHex}88`,
+                            background:
+                              equippedPet.petId === "galaxy_dragon"
+                                ? "rgba(229, 193, 88, 0.18)"
+                                : `${equippedPet.primaryHex}22`,
+                            boxShadow:
+                              equippedPet.petId === "galaxy_dragon"
+                                ? "0 0 16px rgba(229, 193, 88, 0.35)"
+                                : undefined,
+                          }}
+                        >
+                          <AstralPetEmblem
+                            petId={equippedPet.petId}
+                            level={equippedPet.level}
+                            size="xs"
+                          />
+                          <span>
+                            {equippedPet.nickname ?? equippedPet.name}
+                          </span>
+                          <span className="font-mono text-[10.5px] tabular-nums opacity-85">
+                            Lv.{equippedPet.level}
+                          </span>
+                        </Link>
+                      ) : null}
                     </div>
 
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-purple-200/75">
@@ -446,6 +487,60 @@ export function PublicProfileShowcase({
                 hydrated={hydrated}
               />
             </div>
+
+            {/* 2b. Equipped Astral Pet Showcase Mini-Card */}
+            {equippedPet ? (
+              <motion.section
+                variants={prefersReduced ? undefined : PROFILE_CARD_DEBLUR}
+                aria-label="Linh Thú Đồng Hành"
+                className="liquid-glass flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5"
+                style={{
+                  borderColor: `${equippedPet.primaryHex}44`,
+                }}
+              >
+                <div className="flex min-w-0 items-center gap-4">
+                  <AstralPetEmblem
+                    petId={equippedPet.petId}
+                    level={equippedPet.level}
+                    size="md"
+                  />
+                  <div className="min-w-0">
+                    <span className="eyebrow">LINH THÚ ĐỒNG HÀNH</span>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <h2 className="m-0 truncate text-base font-bold text-white">
+                        {equippedPet.nickname
+                          ? `${equippedPet.nickname} (${equippedPet.name})`
+                          : equippedPet.name}
+                      </h2>
+                      <span
+                        className="rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+                        style={{
+                          borderColor: `${equippedPet.primaryHex}66`,
+                          backgroundColor: `${equippedPet.primaryHex}1E`,
+                          color: "#F4F5F7",
+                        }}
+                      >
+                        {equippedPet.rarityLabel}
+                      </span>
+                      <span className="rounded-full border border-white/15 bg-white/[0.06] px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[#B8A9FF]">
+                        Lv.{equippedPet.level} · {equippedPet.stageLabel}
+                      </span>
+                    </div>
+                    <p className="m-0 mt-1 text-xs text-[#D5D7DE]">
+                      {equippedPet.passiveSummary}
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  href="/moonys/constellation?tab=pets"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-purple-100 transition hover:bg-white/[0.12]"
+                >
+                  <span>Đài Thiên Văn</span>
+                  <span>→</span>
+                </Link>
+              </motion.section>
+            ) : null}
 
             {/* 3. Thành tích bàn chơi — 4-Card Bento Grid (grid-cols-2 lg:grid-cols-4) */}
             <motion.section
