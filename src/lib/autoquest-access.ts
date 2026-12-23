@@ -7,6 +7,7 @@ export const AUTOQUEST_GUILD_ID = (
   process.env.AUTOQUEST_GUILD_ID || "1516046884609720350"
 ).trim();
 export const AUTOQUEST_SNOWFLAKE_RE = /^\d{17,20}$/;
+export const AUTOQUEST_KEY_FORMAT_RE = /^MNQ-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 export const DEVICE_RESET_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 
 const MAX_INT64 = 9223372036854775807n;
@@ -34,6 +35,7 @@ export type AutoQuestAccessDoc = {
 export type AutoQuestVerifyReasonCode =
   | "ok"
   | "invalid_user"
+  | "invalid_device"
   | "not_found"
   | "revoked"
   | "expired"
@@ -517,6 +519,7 @@ export async function verifyAutoQuestLicense(
   },
   nowMs: number = Date.now(),
 ): Promise<{ httpStatus: number; body: AutoQuestVerifyBody }> {
+  // 1. Validate Discord Snowflake userId
   const userId = typeof input.userId === "string" ? input.userId.trim() : "";
   if (!AUTOQUEST_SNOWFLAKE_RE.test(userId)) {
     return {
@@ -531,9 +534,42 @@ export async function verifyAutoQuestLicense(
     };
   }
 
+  // 2. Validate non-empty licenseKey matching MNQ-XXXX-XXXX-XXXX
+  const normalizedKey = normalizeAutoQuestKey(input.licenseKey);
+  if (!AUTOQUEST_KEY_FORMAT_RE.test(normalizedKey)) {
+    return {
+      httpStatus: 200,
+      body: {
+        allowed: false,
+        reasonCode: "invalid_key",
+        expiresAt: null,
+        remainingDays: 0,
+        message:
+          "Vui lòng nhập License Key hợp lệ (dạng MNQ-XXXX-XXXX-XXXX). Nếu chưa có, vào server Moonys gõ /buyauto (10,000,000 MoonCoin / 30 ngày) để mở khóa!",
+      },
+    };
+  }
+
+  // 3. Validate non-empty deviceId (strictly required for single-device binding)
+  const cleanDeviceId =
+    typeof input.deviceId === "string" ? input.deviceId.trim().slice(0, 128) : "";
+  if (cleanDeviceId.length < 8) {
+    return {
+      httpStatus: 400,
+      body: {
+        allowed: false,
+        reasonCode: "invalid_device",
+        expiresAt: null,
+        remainingDays: 0,
+        message: "Thiếu mã định danh thiết bị (deviceId) hợp lệ.",
+      },
+    };
+  }
+
+  // 4. Look up exact user record in moonys_autoquest_access
   const col = await getAutoQuestCollection();
   const doc = await findAutoQuestDocForUser(col, userId, {
-    rawKey: input.licenseKey,
+    rawKey: normalizedKey,
     nowMs,
   });
 
@@ -551,6 +587,7 @@ export async function verifyAutoQuestLicense(
     };
   }
 
+  // 5. Require active status
   if (doc.status !== "active") {
     return {
       httpStatus: 200,
@@ -565,6 +602,7 @@ export async function verifyAutoQuestLicense(
     };
   }
 
+  // 6. Require permanent (null) or unexpired expires_at
   const expiresAtIso = normalizeIsoTimestamp(doc.expires_at);
   const expiry = computeExpiryState(expiresAtIso, nowMs);
 
@@ -582,7 +620,8 @@ export async function verifyAutoQuestLicense(
     };
   }
 
-  if (!verifyLicenseKeyConstantTime(input.licenseKey, doc.license_key_hash)) {
+  // 7. Constant-time SHA-256 verification of license_key_hash
+  if (!verifyLicenseKeyConstantTime(normalizedKey, doc.license_key_hash)) {
     return {
       httpStatus: 200,
       body: {
@@ -596,44 +635,29 @@ export async function verifyAutoQuestLicense(
     };
   }
 
-  const cleanDeviceId =
-    typeof input.deviceId === "string" ? input.deviceId.trim().slice(0, 128) : "";
+  // 8. Strict single-device binding (bind atomically on first use, reject mismatch)
   const existingDevice =
     typeof doc.device_id === "string" ? doc.device_id.trim() : "";
 
-  if (cleanDeviceId) {
-    if (!existingDevice) {
-      const bindResult = await col.updateOne(
-        {
-          _id: doc._id,
-          $or: [
-            { device_id: null },
-            { device_id: "" },
-            { device_id: { $exists: false } },
-            { device_id: cleanDeviceId },
-          ],
+  if (!existingDevice) {
+    const bindResult = await col.updateOne(
+      {
+        _id: doc._id,
+        $or: [
+          { device_id: null },
+          { device_id: "" },
+          { device_id: { $exists: false } },
+          { device_id: cleanDeviceId },
+        ],
+      },
+      {
+        $set: {
+          device_id: cleanDeviceId,
+          updated_at: new Date(nowMs).toISOString(),
         },
-        {
-          $set: {
-            device_id: cleanDeviceId,
-            updated_at: new Date(nowMs).toISOString(),
-          },
-        },
-      );
-      if (bindResult.matchedCount === 0) {
-        return {
-          httpStatus: 200,
-          body: {
-            allowed: false,
-            reasonCode: "device_mismatch",
-            expiresAt: expiry.expiresAt,
-            remainingDays: expiry.remainingDays,
-            message:
-              "License Key đang được gắn trên thiết bị khác. Vào web /moonys hoặc gõ /autokey để đặt lại thiết bị!",
-          },
-        };
-      }
-    } else if (existingDevice !== cleanDeviceId) {
+      },
+    );
+    if (bindResult.matchedCount === 0) {
       return {
         httpStatus: 200,
         body: {
@@ -646,10 +670,21 @@ export async function verifyAutoQuestLicense(
         },
       };
     }
+  } else if (existingDevice !== cleanDeviceId) {
+    return {
+      httpStatus: 200,
+      body: {
+        allowed: false,
+        reasonCode: "device_mismatch",
+        expiresAt: expiry.expiresAt,
+        remainingDays: expiry.remainingDays,
+        message:
+          "License Key đang được gắn trên thiết bị khác. Vào web /moonys hoặc gõ /autokey để đặt lại thiết bị!",
+      },
+    };
   }
 
   const edition = normalizeAutoQuestEdition(input.edition);
-  const boundDeviceId = cleanDeviceId || existingDevice;
 
   return {
     httpStatus: 200,
@@ -666,7 +701,7 @@ export async function verifyAutoQuestLicense(
       message: "Xác minh thành công! Đã mở khóa Silo AutoQuest.",
       runtimeConfig: buildAutoQuestRuntimeConfig({
         userId,
-        deviceId: boundDeviceId,
+        deviceId: cleanDeviceId,
         edition,
         nowMs,
       }),
