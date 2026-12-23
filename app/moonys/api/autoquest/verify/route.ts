@@ -128,6 +128,9 @@ export async function POST(request: NextRequest) {
   const licenseKey =
     typeof payload.licenseKey === "string" ? payload.licenseKey : undefined;
   const deviceId = typeof payload.deviceId === "string" ? payload.deviceId : undefined;
+  const edition = typeof payload.edition === "string" ? payload.edition : undefined;
+  const product = typeof payload.product === "string" ? payload.product : undefined;
+  const version = typeof payload.version === "string" ? payload.version : undefined;
 
   const clientIp = getClientIp(request);
   const rateLimitKey = `${clientIp}:${/^\d{17,20}$/.test(userId) ? userId : "invalid"}`;
@@ -152,7 +155,14 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await verifyAutoQuestLicense({ userId, licenseKey, deviceId });
+    const result = await verifyAutoQuestLicense({
+      userId,
+      licenseKey,
+      deviceId,
+      edition,
+      product,
+      version,
+    });
     return NextResponse.json(result.body, { status: result.httpStatus, headers });
   } catch {
     return NextResponse.json(

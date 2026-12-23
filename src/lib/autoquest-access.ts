@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { Long, type Collection, type Db } from "mongodb";
 import { moonysDb } from "@/lib/moonys/mongodb";
 
@@ -40,6 +40,82 @@ export type AutoQuestVerifyReasonCode =
   | "invalid_key"
   | "device_mismatch";
 
+export type AutoQuestEdition = "full" | "banless";
+export type AutoQuestProduct = "autoquest" | "badge_helper";
+
+export type AutoQuestEndpointsConfig = {
+  videoProgressPath: string;
+  heartbeatPath: string;
+  enrollPath: string;
+  claimPath: string;
+  questsPath: string;
+  enrollLocation: number;
+  streamKeyPrefix: string;
+  streamKeySuffix: string;
+  dispatchEvent: string;
+  supportedTasks: string[];
+};
+
+export type AutoQuestSpeedProfile = {
+  videoStep: number;
+  videoMaxCatchupStep: number;
+  videoIntervalMin: number;
+  videoIntervalJitter: number;
+  heartbeatMin: number;
+  heartbeatJitter: number;
+  pacerFloorMs: number;
+  pacerStartMs: number;
+};
+
+export type AutoQuestFullTimingConfig = {
+  heartbeatIntervalMs: number;
+  stepCadenceMs: number;
+  jitterRangeMs: [number, number];
+  maxBatchDelayMs: number;
+  enrollGapMs: number;
+  heartbeatBucketGapMs: number;
+  watchdogMs: number;
+  maxGamesAtOnce: number;
+  maxVideoWorkers: number;
+  maxFutureBufferSec: number;
+  profiles: {
+    normal: AutoQuestSpeedProfile;
+    fast: AutoQuestSpeedProfile;
+    superfast: AutoQuestSpeedProfile;
+  };
+};
+
+export type AutoQuestBanLessTimingConfig = {
+  heartbeatIntervalMs: number;
+  stepCadenceMs: number;
+  jitterRangeMs: [number, number];
+  maxBatchDelayMs: number;
+  minGlobalGapMs: number;
+  maxGlobalGapMs: number;
+  slotJitterRangeMs: [number, number];
+  warmupRangeMs: [number, number];
+  videoStepIntervalRangeMs: [number, number];
+  videoMaxDeltaSec: number;
+  heartbeatIntervalRangeMs: [number, number];
+  cooldownRangeMs: [number, number];
+  circuitBreakerThreshold: number;
+};
+
+export type AutoQuestFeatureFlags = {
+  allowVideo: boolean;
+  allowPlay: boolean;
+  allowStream: boolean;
+  allowAutoEnroll: boolean;
+  banLessMode: boolean;
+};
+
+export type AutoQuestRuntimeConfig = {
+  sessionToken: string;
+  endpoints: AutoQuestEndpointsConfig;
+  timing: AutoQuestFullTimingConfig | AutoQuestBanLessTimingConfig;
+  featureFlags: AutoQuestFeatureFlags;
+};
+
 export type AutoQuestVerifyBody = {
   allowed: boolean;
   reasonCode: AutoQuestVerifyReasonCode;
@@ -48,6 +124,7 @@ export type AutoQuestVerifyBody = {
   remainingDays: number | null;
   keyPrefix?: string | null;
   message: string;
+  runtimeConfig?: AutoQuestRuntimeConfig;
 };
 
 export type AutoQuestUserStatus = {
@@ -199,11 +276,169 @@ export function formatCooldownVi(remainingMs: number): string {
   return `${minutes} phút`;
 }
 
+const AUTOQUEST_SESSION_TTL_SEC = 30 * 60;
+const AUTOQUEST_DEV_FALLBACK_SECRET = "moonys-autoquest-dev-only-session-secret";
+
+function normalizeAutoQuestEdition(raw?: string): AutoQuestEdition {
+  return typeof raw === "string" && raw.trim().toLowerCase() === "banless"
+    ? "banless"
+    : "full";
+}
+
+function getAutoQuestSessionSecret(): string {
+  const secret = (
+    process.env.AUTOQUEST_SESSION_SECRET ||
+    process.env.DASHBOARD_SESSION_SECRET ||
+    ""
+  ).trim();
+  if (secret) return secret;
+  if (process.env.NODE_ENV !== "production") {
+    return AUTOQUEST_DEV_FALLBACK_SECRET;
+  }
+  throw new Error("Missing AUTOQUEST_SESSION_SECRET or DASHBOARD_SESSION_SECRET.");
+}
+
+export function signAutoQuestSessionToken(params: {
+  userId: string;
+  deviceId: string;
+  edition: AutoQuestEdition;
+  nowMs?: number;
+}): string {
+  const nowSec = Math.floor((params.nowMs ?? Date.now()) / 1000);
+  const payload = {
+    v: 1,
+    uid: params.userId,
+    did: params.deviceId,
+    ed: params.edition,
+    iat: nowSec,
+    exp: nowSec + AUTOQUEST_SESSION_TTL_SEC,
+  };
+  const payloadB64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sigB64 = createHmac("sha256", getAutoQuestSessionSecret())
+    .update(payloadB64, "utf8")
+    .digest("base64url");
+  return `${payloadB64}.${sigB64}`;
+}
+
+export function buildAutoQuestRuntimeConfig(params: {
+  userId: string;
+  deviceId: string;
+  edition: AutoQuestEdition;
+  nowMs?: number;
+}): AutoQuestRuntimeConfig {
+  const isBanLess = params.edition === "banless";
+  const endpoints: AutoQuestEndpointsConfig = {
+    videoProgressPath: "/quests/{id}/video-progress",
+    heartbeatPath: "/quests/{id}/heartbeat",
+    enrollPath: "/quests/{id}/enroll",
+    claimPath: "/quests/{id}/claim-reward",
+    questsPath: "/quests/@me",
+    enrollLocation: 11,
+    streamKeyPrefix: "call:",
+    streamKeySuffix: ":1",
+    dispatchEvent: "QUESTS_USER_STATUS_UPDATE",
+    supportedTasks: [
+      "WATCH_VIDEO",
+      "PLAY_ON_DESKTOP",
+      "STREAM_ON_DESKTOP",
+      "PLAY_ACTIVITY",
+      "WATCH_VIDEO_ON_MOBILE",
+    ],
+  };
+
+  const timing: AutoQuestFullTimingConfig | AutoQuestBanLessTimingConfig = isBanLess
+    ? {
+        heartbeatIntervalMs: 22000,
+        stepCadenceMs: 4000,
+        jitterRangeMs: [2000, 10000],
+        maxBatchDelayMs: 1600,
+        minGlobalGapMs: 1600,
+        maxGlobalGapMs: 4000,
+        slotJitterRangeMs: [200, 600],
+        warmupRangeMs: [3000, 6000],
+        videoStepIntervalRangeMs: [4000, 7000],
+        videoMaxDeltaSec: 7.5,
+        heartbeatIntervalRangeMs: [22000, 32000],
+        cooldownRangeMs: [15000, 35000],
+        circuitBreakerThreshold: 2,
+      }
+    : {
+        heartbeatIntervalMs: 24000,
+        stepCadenceMs: 650,
+        jitterRangeMs: [180, 5000],
+        maxBatchDelayMs: 1200,
+        enrollGapMs: 1200,
+        heartbeatBucketGapMs: 1200,
+        watchdogMs: 55000,
+        maxGamesAtOnce: 2,
+        maxVideoWorkers: 6,
+        maxFutureBufferSec: 9.5,
+        profiles: {
+          normal: {
+            videoStep: 3,
+            videoMaxCatchupStep: 5,
+            videoIntervalMin: 2400,
+            videoIntervalJitter: 400,
+            heartbeatMin: 26000,
+            heartbeatJitter: 4000,
+            pacerFloorMs: 650,
+            pacerStartMs: 800,
+          },
+          fast: {
+            videoStep: 6,
+            videoMaxCatchupStep: 10,
+            videoIntervalMin: 1200,
+            videoIntervalJitter: 250,
+            heartbeatMin: 25000,
+            heartbeatJitter: 4000,
+            pacerFloorMs: 320,
+            pacerStartMs: 450,
+          },
+          superfast: {
+            videoStep: 7,
+            videoMaxCatchupStep: 15,
+            videoIntervalMin: 650,
+            videoIntervalJitter: 180,
+            heartbeatMin: 24000,
+            heartbeatJitter: 5000,
+            pacerFloorMs: 180,
+            pacerStartMs: 260,
+          },
+        },
+      };
+
+  const featureFlags: AutoQuestFeatureFlags = isBanLess
+    ? {
+        allowVideo: true,
+        allowPlay: true,
+        allowStream: true,
+        allowAutoEnroll: false,
+        banLessMode: true,
+      }
+    : {
+        allowVideo: true,
+        allowPlay: true,
+        allowStream: true,
+        allowAutoEnroll: true,
+        banLessMode: false,
+      };
+
+  return {
+    sessionToken: signAutoQuestSessionToken(params),
+    endpoints,
+    timing,
+    featureFlags,
+  };
+}
+
 export async function verifyAutoQuestLicense(
   input: {
     userId: string;
     licenseKey?: string;
     deviceId?: string;
+    edition?: string;
+    product?: string;
+    version?: string;
   },
   nowMs: number = Date.now(),
 ): Promise<{ httpStatus: number; body: AutoQuestVerifyBody }> {
@@ -335,6 +570,9 @@ export async function verifyAutoQuestLicense(
     }
   }
 
+  const edition = normalizeAutoQuestEdition(input.edition);
+  const boundDeviceId = cleanDeviceId || existingDevice;
+
   return {
     httpStatus: 200,
     body: {
@@ -348,6 +586,12 @@ export async function verifyAutoQuestLicense(
           ? doc.license_key_prefix.trim()
           : null,
       message: "Xác minh thành công! Đã mở khóa Silo AutoQuest.",
+      runtimeConfig: buildAutoQuestRuntimeConfig({
+        userId,
+        deviceId: boundDeviceId,
+        edition,
+        nowMs,
+      }),
     },
   };
 }
