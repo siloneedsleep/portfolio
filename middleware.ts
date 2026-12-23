@@ -16,7 +16,6 @@ const MOONYS_PUBLIC_PATHS = new Set([
   "/api/avatar-proxy",
   "/api/health",
   "/api/leaderboard",
-  "/api/autoquest/verify",
 ]);
 const VALID_ROLES = new Set([
   "owner",

@@ -52,7 +52,6 @@ import {
 } from "@/src/components/moonys/ui/SkeletonShimmer";
 import { StatCard } from "@/src/components/moonys/ui/StatCard";
 import { useCountUp } from "@/src/components/moonys/ui/useCountUp";
-import { AutoQuestStatusCard } from "@/src/components/moonys/AutoQuestStatusCard";
 import { CopyProfileButton } from "./copy-profile-button";
 import { DebtClearedDialog } from "./debt-cleared-dialog";
 import { useDiscordPresence } from "./discord-activity-provider";
@@ -1705,10 +1704,6 @@ export function HomeHub({
                     )}
                   </HolographicFoilCard>
                 </motion.section>
-              </div>
-
-              <div className="mt-4">
-                <AutoQuestStatusCard />
               </div>
 
               {/* Matching 4-Card Thành tích bàn chơi Bento Strip (Synced with /moonys/u/[userId]) */}
