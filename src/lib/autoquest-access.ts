@@ -1,5 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { Long, type Collection, type Db } from "mongodb";
+import { Long, type Collection, type Db, type WithId } from "mongodb";
 import { moonysDb } from "@/lib/moonys/mongodb";
 
 export const AUTOQUEST_COLLECTION = "moonys_autoquest_access";
@@ -184,6 +184,81 @@ export function buildAutoQuestFilter(
     guild_id: { $in: snowflakeCandidates(guildId) },
     user_id: { $in: snowflakeCandidates(userId) },
   };
+}
+
+function docUpdatedAtMs(doc: AutoQuestAccessDoc): number {
+  const iso = normalizeIsoTimestamp(doc.updated_at);
+  if (!iso) return 0;
+  const ms = new Date(iso).getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+async function findAutoQuestDocForUser(
+  col: Collection<AutoQuestAccessDoc>,
+  userId: string,
+  options: { rawKey?: unknown; nowMs: number },
+): Promise<WithId<AutoQuestAccessDoc> | null> {
+  const primaryDoc = await col.findOne(buildAutoQuestFilter(userId, AUTOQUEST_GUILD_ID));
+  const hasKeyInput = Boolean(normalizeAutoQuestKey(options.rawKey));
+
+  // Fast path: primary guild record exists and either no key was given or key matches it
+  if (
+    primaryDoc &&
+    (!hasKeyInput ||
+      (primaryDoc.status === "active" &&
+        verifyLicenseKeyConstantTime(options.rawKey, primaryDoc.license_key_hash)))
+  ) {
+    return primaryDoc;
+  }
+
+  // Fallback across all guilds for this user_id (e.g. key purchased/granted in a secondary guild)
+  const allDocs = await col
+    .find({ user_id: { $in: snowflakeCandidates(userId) } })
+    .toArray();
+  if (allDocs.length === 0) {
+    return primaryDoc;
+  }
+
+  // 1. If a license key was supplied, prefer an active record whose SHA-256 hash matches
+  if (hasKeyInput) {
+    const exactActiveMatch = allDocs.find(
+      (d) =>
+        d.status === "active" &&
+        !computeExpiryState(normalizeIsoTimestamp(d.expires_at), options.nowMs).expired &&
+        verifyLicenseKeyConstantTime(options.rawKey, d.license_key_hash),
+    );
+    if (exactActiveMatch) return exactActiveMatch;
+
+    const exactAnyActive = allDocs.find(
+      (d) =>
+        d.status === "active" &&
+        verifyLicenseKeyConstantTime(options.rawKey, d.license_key_hash),
+    );
+    if (exactAnyActive) return exactAnyActive;
+  }
+
+  // 2. Otherwise prefer primary guild if active & unexpired, else any active & unexpired record
+  if (
+    primaryDoc &&
+    primaryDoc.status === "active" &&
+    !computeExpiryState(normalizeIsoTimestamp(primaryDoc.expires_at), options.nowMs).expired
+  ) {
+    return primaryDoc;
+  }
+
+  const activeValid = allDocs
+    .filter(
+      (d) =>
+        d.status === "active" &&
+        !computeExpiryState(normalizeIsoTimestamp(d.expires_at), options.nowMs).expired,
+    )
+    .sort((a, b) => docUpdatedAtMs(b) - docUpdatedAtMs(a));
+  if (activeValid.length > 0) return activeValid[0];
+
+  if (primaryDoc) return primaryDoc;
+
+  allDocs.sort((a, b) => docUpdatedAtMs(b) - docUpdatedAtMs(a));
+  return allDocs[0] ?? null;
 }
 
 function normalizeIsoTimestamp(value: unknown): string | null {
@@ -457,7 +532,10 @@ export async function verifyAutoQuestLicense(
   }
 
   const col = await getAutoQuestCollection();
-  const doc = await col.findOne(buildAutoQuestFilter(userId));
+  const doc = await findAutoQuestDocForUser(col, userId, {
+    rawKey: input.licenseKey,
+    nowMs,
+  });
 
   if (!doc) {
     return {
@@ -527,7 +605,7 @@ export async function verifyAutoQuestLicense(
     if (!existingDevice) {
       const bindResult = await col.updateOne(
         {
-          ...buildAutoQuestFilter(userId),
+          _id: doc._id,
           $or: [
             { device_id: null },
             { device_id: "" },
@@ -638,7 +716,7 @@ export async function getAutoQuestUserStatus(
   }
 
   const col = await getAutoQuestCollection();
-  const doc = await col.findOne(buildAutoQuestFilter(cleanId));
+  const doc = await findAutoQuestDocForUser(col, cleanId, { nowMs });
 
   if (!doc) {
     return {
@@ -716,8 +794,7 @@ export async function resetAutoQuestUserDevice(
   }
 
   const col = await getAutoQuestCollection();
-  const filter = buildAutoQuestFilter(cleanId);
-  const doc = await col.findOne(filter);
+  const doc = await findAutoQuestDocForUser(col, cleanId, { nowMs });
 
   if (!doc) {
     return {
@@ -751,13 +828,16 @@ export async function resetAutoQuestUserDevice(
   }
 
   const nowIso = new Date(nowMs).toISOString();
-  await col.updateOne(filter, {
-    $set: {
-      device_id: null,
-      device_reset_at: nowIso,
-      updated_at: nowIso,
+  await col.updateOne(
+    { _id: doc._id },
+    {
+      $set: {
+        device_id: null,
+        device_reset_at: nowIso,
+        updated_at: nowIso,
+      },
     },
-  });
+  );
 
   const status = await getAutoQuestUserStatus(cleanId, nowMs);
   return {
