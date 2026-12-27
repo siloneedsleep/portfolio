@@ -229,6 +229,12 @@ export function MoonysGlassSidebar({
       color: "#facc15",
     },
     {
+      key: "space-silo-zone",
+      label: "Silo Zone",
+      href: "/moonys/silo-zone",
+      color: "#b8a9ff",
+    },
+    {
       key: "space-profile",
       label: "Hồ Sơ Công Khai",
       href: `/moonys/u/${user.userId}`,

@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  computeEffectiveLiveState,
+  computeStreamTierProgress,
+  constantTimeMatch,
+  decryptSiloSecret,
+  deriveSiloAesKey,
+  encryptSiloSecret,
+  extractDiscordSnowflake,
+  resolvePresenceImagePreviewUrl,
+  signSiloAdminCookie,
+  verifySiloAdminCookie,
+} from "../src/lib/silo-zone-crypto.ts";
+
+test("AES-256-GCM encrypt/decrypt works with hex64 key and passphrase", () => {
+  const hexKey = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+  const passphrase = "my-super-secret-silo-passphrase";
+  const sample = "mfa.fake_test_token_1234567890_không_lộ";
+
+  assert.equal(deriveSiloAesKey(hexKey).length, 32);
+  assert.equal(deriveSiloAesKey(passphrase).length, 32);
+
+  const encHex = encryptSiloSecret(sample, hexKey);
+  assert.match(encHex, /^v1:[0-9a-f]{24}:[0-9a-f]+$/);
+  assert.equal(decryptSiloSecret(encHex, hexKey), sample);
+  assert.throws(() => decryptSiloSecret(encHex, passphrase));
+
+  const encPass = encryptSiloSecret(sample, passphrase);
+  assert.equal(decryptSiloSecret(encPass, passphrase), sample);
+
+  // Tamper ciphertext byte should fail auth tag verification
+  const parts = encHex.split(":");
+  const tamperedPayload =
+    (parts[2][0] === "0" ? "1" : "0") + parts[2].slice(1);
+  assert.throws(() =>
+    decryptSiloSecret(`${parts[0]}:${parts[1]}:${tamperedPayload}`, hexKey),
+  );
+});
+
+test("constantTimeMatch and admin cookie sign/verify", () => {
+  assert.equal(constantTimeMatch("abc123", "abc123"), true);
+  assert.equal(constantTimeMatch("abc123", "abc124"), false);
+  assert.equal(constantTimeMatch("", "abc123"), false);
+
+  const now = 1_750_000_000;
+  const cookie = signSiloAdminCookie("pin-secret-xyz", now, 3600);
+  assert.equal(verifySiloAdminCookie(cookie, "pin-secret-xyz", now + 10), true);
+  assert.equal(verifySiloAdminCookie(cookie, "wrong-secret", now + 10), false);
+  assert.equal(verifySiloAdminCookie(cookie, "pin-secret-xyz", now + 3601), false);
+  assert.equal(verifySiloAdminCookie("invalid.cookie", "pin-secret-xyz", now), false);
+});
+
+test("stream tier progress, snowflake extraction, and presence image resolver", () => {
+  const zero = computeStreamTierProgress(0);
+  assert.equal(zero.currentTier, null);
+  assert.equal(zero.nextTier?.tier, 1);
+  assert.equal(zero.progressPercent, 0);
+
+  const mid = computeStreamTierProgress(12.5);
+  assert.equal(mid.currentTier?.tier, 2);
+  assert.equal(mid.nextTier?.tier, 3);
+  assert.equal(mid.hoursRemaining, 7.5);
+  assert.equal(mid.progressPercent, 50);
+
+  const max = computeStreamTierProgress(6000);
+  assert.equal(max.currentTier?.tier, 10);
+  assert.equal(max.nextTier, null);
+  assert.equal(max.progressPercent, 100);
+
+  assert.equal(
+    extractDiscordSnowflake("https://discord.com/channels/1516046884609720350/1516046884609720359"),
+    "1516046884609720359",
+  );
+  assert.equal(extractDiscordSnowflake("  914831312295165982  "), "914831312295165982");
+
+  assert.equal(
+    resolvePresenceImagePreviewUrl("https://example.com/cover.png"),
+    "https://example.com/cover.png",
+  );
+  assert.equal(
+    resolvePresenceImagePreviewUrl("mp:external/abc/https/example.com/x.png"),
+    "https://media.discordapp.net/external/abc/https/example.com/x.png",
+  );
+  assert.equal(
+    resolvePresenceImagePreviewUrl("my_asset_key", "123456789012345678"),
+    "https://cdn.discordapp.com/app-assets/123456789012345678/my_asset_key.png",
+  );
+});
+
+test("effective live state flips to offline when heartbeat exceeds 45s", () => {
+  const nowMs = 1_750_000_000_000;
+  const fresh = computeEffectiveLiveState({
+    isOnline: true,
+    streamActive: true,
+    viewers: 2,
+    lastHeartbeatAt: new Date(nowMs - 15_000),
+    nowMs,
+  });
+  assert.equal(fresh.liveState, "live");
+  assert.equal(fresh.isOnline, true);
+
+  const paused = computeEffectiveLiveState({
+    isOnline: true,
+    streamActive: true,
+    viewers: 0,
+    lastHeartbeatAt: new Date(nowMs - 20_000),
+    nowMs,
+  });
+  assert.equal(paused.liveState, "paused");
+
+  const stale = computeEffectiveLiveState({
+    isOnline: true,
+    streamActive: true,
+    viewers: 3,
+    lastHeartbeatAt: new Date(nowMs - 46_000),
+    nowMs,
+  });
+  assert.equal(stale.liveState, "offline");
+  assert.equal(stale.isOnline, false);
+  assert.equal(stale.streamActive, false);
+  assert.equal(stale.viewers, 0);
+});

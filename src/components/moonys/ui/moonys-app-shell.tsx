@@ -9,6 +9,7 @@ import {
   Gem,
   Gift,
   Home,
+  Radio,
   RefreshCw,
   Shield,
   Sparkles,
@@ -47,6 +48,7 @@ export type NavKey =
   | "jukebox"
   | "monument"
   | "leaderboard"
+  | "silo-zone"
   | "profile"
   | "admin";
 
@@ -261,6 +263,12 @@ export function MoonysAppShell({
       label: "Bảng Xếp Hạng",
       href: "/moonys/leaderboard",
       icon: Trophy,
+    },
+    {
+      key: "silo-zone",
+      label: "Silo Zone",
+      href: "/moonys/silo-zone",
+      icon: Radio,
     },
     {
       key: "profile",
