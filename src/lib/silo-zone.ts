@@ -54,6 +54,7 @@ export type SiloConfigDoc = SiloPresenceFields & {
   game_batch_count: number;
   game_hours_per_game: number;
   game_fingerprint_enc: string | null;
+  game_fingerprint_count?: number;
   game_claim_nonce: number;
   game_claim_count: number;
   game_claim_hours: number;
@@ -136,6 +137,7 @@ export type AdminSiloZoneConfig = SiloPresenceFields & {
   has_alt_token: boolean;
   has_cookie: boolean;
   has_fingerprint: boolean;
+  fingerprint_count: number;
   game_playtime_enabled: boolean;
   game_interval_minutes: number;
   game_batch_count: number;
@@ -164,6 +166,7 @@ export type HostSyncConfigPayload = SiloPresenceFields & {
   game_batch_count: number;
   game_hours_per_game: number;
   game_fingerprint_enc: string | null;
+  game_fingerprint_count?: number;
   game_claim_nonce: number;
   game_claim_count: number;
   game_claim_hours: number;
@@ -241,6 +244,7 @@ export function buildDefaultConfigDoc(): SiloConfigDoc {
     game_batch_count: 1,
     game_hours_per_game: 1,
     game_fingerprint_enc: null,
+    game_fingerprint_count: 0,
     game_claim_nonce: 0,
     game_claim_count: 5,
     game_claim_hours: 1,
@@ -441,6 +445,12 @@ function hydrateConfigDoc(doc: Partial<SiloConfigDoc> | null): SiloConfigDoc {
       typeof doc.game_fingerprint_enc === "string" && doc.game_fingerprint_enc
         ? doc.game_fingerprint_enc
         : null,
+    game_fingerprint_count:
+      typeof doc.game_fingerprint_count === "number" && Number.isFinite(doc.game_fingerprint_count)
+        ? Math.max(0, Math.trunc(doc.game_fingerprint_count))
+        : doc.game_fingerprint_enc
+          ? 1
+          : 0,
     game_claim_nonce:
       typeof doc.game_claim_nonce === "number" && Number.isFinite(doc.game_claim_nonce)
         ? Math.max(0, Math.trunc(doc.game_claim_nonce))
@@ -705,6 +715,7 @@ export async function getAdminSiloZoneConfig(dbArg?: Db): Promise<AdminSiloZoneC
     has_alt_token: Boolean(cfg.alt_token_enc),
     has_cookie: Boolean(cfg.cf_cookie_enc),
     has_fingerprint: Boolean(cfg.game_fingerprint_enc),
+    fingerprint_count: cfg.game_fingerprint_enc ? Math.max(1, cfg.game_fingerprint_count ?? 1) : 0,
     game_playtime_enabled: cfg.game_playtime_enabled,
     game_interval_minutes: cfg.game_interval_minutes,
     game_batch_count: cfg.game_batch_count,
@@ -791,15 +802,36 @@ export async function updateAdminSiloZoneConfig(
   }
 
   let game_fingerprint_enc = existing.game_fingerprint_enc;
+  let game_fingerprint_count = existing.game_fingerprint_enc
+    ? Math.max(1, existing.game_fingerprint_count ?? 1)
+    : 0;
   if (body.clear_game_fingerprint === true) {
     game_fingerprint_enc = null;
+    game_fingerprint_count = 0;
   } else if (
     typeof body.game_fingerprint === "string" &&
     body.game_fingerprint.trim().length > 0
   ) {
-    const raw = body.game_fingerprint.trim();
-    if (raw.length > 1024) throw new Error("Executable Fingerprint quá dài.");
-    game_fingerprint_enc = encryptSiloSecret(raw);
+    const lines = Array.from(
+      new Set(
+        body.game_fingerprint
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0),
+      ),
+    ).slice(0, 20);
+    if (lines.length === 0) {
+      game_fingerprint_enc = null;
+      game_fingerprint_count = 0;
+    } else {
+      for (const line of lines) {
+        if (line.length > 1024) {
+          throw new Error("Mỗi chuỗi Executable Fingerprint tối đa 1024 ký tự.");
+        }
+      }
+      game_fingerprint_enc = encryptSiloSecret(lines.join("\n"));
+      game_fingerprint_count = lines.length;
+    }
   }
 
   const game_playtime_enabled =
@@ -856,6 +888,7 @@ export async function updateAdminSiloZoneConfig(
         game_batch_count,
         game_hours_per_game,
         game_fingerprint_enc,
+        game_fingerprint_count,
         game_claim_nonce,
         game_claim_count,
         game_claim_hours,

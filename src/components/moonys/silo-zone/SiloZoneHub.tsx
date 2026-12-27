@@ -223,7 +223,6 @@ export function SiloZoneHub({
 
   const [showMainToken, setShowMainToken] = useState(false);
   const [showCookie, setShowCookie] = useState(false);
-  const [showFingerprint, setShowFingerprint] = useState(false);
   const [triggeringGameClaim, setTriggeringGameClaim] = useState(false);
   const [newPresetLabel, setNewPresetLabel] = useState("");
   const [uploadingSlot, setUploadingSlot] = useState<"large" | "small" | null>(null);
@@ -1310,7 +1309,7 @@ export function SiloZoneHub({
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-medium text-[#EDEDEF]">
-                          Executable Fingerprint (tùy chọn, mã hóa AES-256-GCM)
+                          Executable Fingerprints (mỗi dòng 1 chuỗi EF · tự xoay tua)
                         </span>
                         <div className="flex items-center gap-2">
                           <span
@@ -1323,7 +1322,7 @@ export function SiloZoneHub({
                             {draft.clear_game_fingerprint
                               ? "Sẽ xóa khi lưu"
                               : config.has_fingerprint
-                                ? "Đã lưu"
+                                ? `Đã lưu ${config.fingerprint_count} EF · xoay tua`
                                 : "Không bắt buộc"}
                           </span>
                           {config.has_fingerprint ? (
@@ -1343,34 +1342,19 @@ export function SiloZoneHub({
                           ) : null}
                         </div>
                       </div>
-                      <div className="relative">
-                        <input
-                          type={showFingerprint ? "text" : "password"}
-                          value={draft.game_fingerprint}
-                          onChange={(e) =>
-                            setDraft({
-                              ...draft,
-                              game_fingerprint: e.target.value,
-                              clear_game_fingerprint: false,
-                            })
-                          }
-                          placeholder="Để trống = giữ nguyên (không bắt buộc cho giờ chơi)"
-                          autoComplete="new-password"
-                          className={`${GLASS_INPUT} pr-10 font-mono text-xs`}
-                        />
-                        <button
-                          type="button"
-                          aria-label="Hiện hoặc ẩn fingerprint"
-                          onClick={() => setShowFingerprint((v) => !v)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A3A8B8] hover:text-[#EDEDEF]"
-                        >
-                          {showFingerprint ? (
-                            <EyeOff size={15} strokeWidth={1.5} />
-                          ) : (
-                            <Eye size={15} strokeWidth={1.5} />
-                          )}
-                        </button>
-                      </div>
+                      <textarea
+                        rows={3}
+                        value={draft.game_fingerprint}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            game_fingerprint: e.target.value,
+                            clear_game_fingerprint: false,
+                          })
+                        }
+                        placeholder={"Dán 1 hoặc nhiều chuỗi EF (mỗi dòng 1 chuỗi, tối đa 20).\nĐể trống = giữ nguyên danh sách EF đang lưu."}
+                        className="w-full resize-y rounded-xl border border-white/[0.14] border-t-white/[0.22] bg-white/[0.05] px-3.5 py-2.5 font-mono text-xs text-[#EDEDEF] placeholder:text-[#8A8F98]/70 backdrop-blur-md outline-none transition-colors focus:border-white/[0.32] focus:bg-white/[0.08]"
+                      />
                     </div>
 
                     <div className={`${GLASS_SUBCARD} flex flex-col justify-between gap-2.5 p-3.5`}>
