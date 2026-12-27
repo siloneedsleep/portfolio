@@ -910,6 +910,54 @@ export function SiloZoneHub({
               ))}
             </div>
           </div>
+          {/* Discord Profile Badges synced from the real account */}
+          <div className="mapp-v2-glass-panel p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-[#EDEDEF]">
+                  Huy hiệu trên hồ sơ Discord
+                </h2>
+                <p className="mt-0.5 text-xs text-[#A3A8B8]">
+                  Đồng bộ trực tiếp từ tài khoản chính (làm mới mỗi ~30 phút)
+                </p>
+              </div>
+              <span className="rounded-full border border-white/[0.14] bg-white/[0.05] px-2.5 py-0.5 font-mono text-[10.5px] text-[#C7CAD1] backdrop-blur-md">
+                {status.profile_badges.length} huy hiệu
+              </span>
+            </div>
+            {status.profile_badges.length === 0 ? (
+              <p className="mt-4 text-xs text-[#A3A8B8]">
+                Chưa đồng bộ được huy hiệu nào. Host sẽ tự lấy sau khi kết nối Gateway thành công.
+              </p>
+            ) : (
+              <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {status.profile_badges.map((badge) => (
+                  <div
+                    key={badge.id}
+                    className={`${GLASS_SUBCARD} flex items-center gap-3 px-3.5 py-2.5`}
+                  >
+                    {badge.icon ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={`https://cdn.discordapp.com/badge-icons/${badge.icon}.png`}
+                        alt=""
+                        width={28}
+                        height={28}
+                        className="h-7 w-7 shrink-0"
+                      />
+                    ) : (
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/[0.14] bg-white/[0.06]">
+                        <Check size={13} strokeWidth={1.5} className="text-[#B8A9FF]" />
+                      </span>
+                    )}
+                    <span className="min-w-0 truncate text-xs font-medium text-[#EDEDEF]">
+                      {badge.description || badge.id}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Right Column: Discord Presence Preview */}

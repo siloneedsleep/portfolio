@@ -74,9 +74,16 @@ export type SiloCurrentPresenceSnapshot = Partial<SiloPresenceFields> & {
   started_at?: string | null;
 };
 
+export type SiloProfileBadge = {
+  id: string;
+  description: string;
+  icon: string;
+};
+
 export type SiloStatusDoc = {
   _id: string;
   id: string;
+  profile_badges?: SiloProfileBadge[];
   is_online: boolean;
   stream_active: boolean;
   viewers: number;
@@ -119,6 +126,7 @@ export type PublicSiloZoneStatus = {
   last_game_sync_at: string | null;
   last_game_error: string | null;
   game_tier_progress: SiloStreamTierProgress;
+  profile_badges: SiloProfileBadge[];
   presence: SiloPresenceFields & {
     user_id: string | null;
     user_tag: string | null;
@@ -713,6 +721,9 @@ export function buildPublicStatusFromDocs(
         ? statusDocRaw.last_game_error.trim().slice(0, 300)
         : null,
     game_tier_progress: computeGameTierProgress(totalGameHours),
+    profile_badges: Array.isArray(statusDocRaw?.profile_badges)
+      ? statusDocRaw.profile_badges.slice(0, 30)
+      : [],
     presence,
     tier_progress: computeStreamTierProgress(totalHours),
     server_time: new Date(nowMs).toISOString(),
@@ -1178,6 +1189,17 @@ export async function processHostSyncHeartbeat(
     last_heartbeat_at: now,
   };
   if (last_game_name !== undefined) setFields.last_game_name = last_game_name;
+  if (Array.isArray(body.profile_badges) && body.profile_badges.length > 0) {
+    setFields.profile_badges = body.profile_badges
+      .slice(0, 30)
+      .filter((b): b is Record<string, unknown> => Boolean(b && typeof b === "object"))
+      .map((b) => ({
+        id: typeof b.id === "string" ? b.id.slice(0, 64) : "",
+        description: typeof b.description === "string" ? b.description.slice(0, 120) : "",
+        icon: typeof b.icon === "string" ? b.icon.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) : "",
+      }))
+      .filter((b) => b.id);
+  }
   if (last_game_error !== undefined) setFields.last_game_error = last_game_error;
   if (lastGameSyncDate !== undefined) setFields.last_game_sync_at = lastGameSyncDate;
   if (lastProcessedNonce !== undefined) setFields.last_processed_claim_nonce = lastProcessedNonce;
