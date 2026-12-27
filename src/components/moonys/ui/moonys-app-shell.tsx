@@ -264,16 +264,12 @@ export function MoonysAppShell({
       href: "/moonys/leaderboard",
       icon: Trophy,
     },
-    ...(userId === "914831312295165982"
-      ? [
-          {
-            key: "silo-zone",
-            label: "Silo Zone",
-            href: "/moonys/silo-zone",
-            icon: Radio,
-          },
-        ]
-      : []),
+    {
+      key: "silo-zone",
+      label: "Silo Zone",
+      href: "/moonys/silo-zone",
+      icon: Radio,
+    },
     {
       key: "profile",
       label: "Hồ Sơ",

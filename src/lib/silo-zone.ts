@@ -9,6 +9,11 @@ import {
   extractDiscordSnowflake,
   type SiloStreamTierProgress,
 } from "./silo-zone-crypto.ts";
+import {
+  getSiloOwnerId,
+  isSiloOwnerId,
+  listActiveSiloUserIds,
+} from "./silo-zone-subscription.ts";
 
 export const SILO_CONFIG_COLLECTION = "silo_zone_config";
 export const SILO_STATUS_COLLECTION = "silo_zone_status";
@@ -730,11 +735,57 @@ export function buildPublicStatusFromDocs(
   };
 }
 
-export async function getPublicSiloZoneStatus(dbArg?: Db): Promise<PublicSiloZoneStatus> {
+let legacyMigratedOwner: string | null = null;
+
+function resolveSiloDocId(userId?: string): string {
+  const cleaned = String(userId ?? "").trim();
+  return cleaned || getSiloOwnerId();
+}
+
+export async function migrateLegacyDefaultDocIfNeeded(docId: string, db: Db): Promise<void> {
+  if (!isSiloOwnerId(docId) || legacyMigratedOwner === docId) return;
+  const configs = db.collection<SiloConfigDoc>(SILO_CONFIG_COLLECTION);
+  const statuses = db.collection<SiloStatusDoc>(SILO_STATUS_COLLECTION);
+
+  const [ownerCfg, legacyCfg] = await Promise.all([
+    configs.findOne({ _id: docId }, { projection: { _id: 1 } }),
+    configs.findOne({ _id: SILO_DEFAULT_DOC_ID }),
+  ]);
+  if (!ownerCfg && legacyCfg) {
+    const { _id: _omit, ...rest } = legacyCfg;
+    await configs.updateOne(
+      { _id: docId },
+      { $setOnInsert: { ...rest, id: docId } },
+      { upsert: true },
+    );
+  }
+
+  const [ownerSt, legacySt] = await Promise.all([
+    statuses.findOne({ _id: docId }, { projection: { _id: 1 } }),
+    statuses.findOne({ _id: SILO_DEFAULT_DOC_ID }),
+  ]);
+  if (!ownerSt && legacySt) {
+    const { _id: _omit, ...rest } = legacySt;
+    await statuses.updateOne(
+      { _id: docId },
+      { $setOnInsert: { ...rest, id: docId } },
+      { upsert: true },
+    );
+  }
+
+  legacyMigratedOwner = docId;
+}
+
+export async function getPublicSiloZoneStatus(
+  dbArg?: Db,
+  userId?: string,
+): Promise<PublicSiloZoneStatus> {
   const db = dbArg ?? (await moonysDb());
+  const docId = resolveSiloDocId(userId);
+  await migrateLegacyDefaultDocIfNeeded(docId, db);
   const [configDoc, statusDoc] = await Promise.all([
     db.collection<SiloConfigDoc>(SILO_CONFIG_COLLECTION).findOne(
-      { _id: SILO_DEFAULT_DOC_ID },
+      { _id: docId },
       {
         projection: {
           discord_token_enc: 0,
@@ -746,21 +797,26 @@ export async function getPublicSiloZoneStatus(dbArg?: Db): Promise<PublicSiloZon
     ),
     db
       .collection<SiloStatusDoc>(SILO_STATUS_COLLECTION)
-      .findOne({ _id: SILO_DEFAULT_DOC_ID }),
+      .findOne({ _id: docId }),
   ]);
   return buildPublicStatusFromDocs(configDoc, statusDoc);
 }
 
-export async function getAdminSiloZoneConfig(dbArg?: Db): Promise<AdminSiloZoneConfig> {
+export async function getAdminSiloZoneConfig(
+  dbArg?: Db,
+  userId?: string,
+): Promise<AdminSiloZoneConfig> {
   const db = dbArg ?? (await moonysDb());
+  const docId = resolveSiloDocId(userId);
+  await migrateLegacyDefaultDocIfNeeded(docId, db);
   const [rawCfg, statusDoc] = await Promise.all([
     db
       .collection<SiloConfigDoc>(SILO_CONFIG_COLLECTION)
-      .findOne({ _id: SILO_DEFAULT_DOC_ID }),
+      .findOne({ _id: docId }),
     db
       .collection<SiloStatusDoc>(SILO_STATUS_COLLECTION)
       .findOne(
-        { _id: SILO_DEFAULT_DOC_ID },
+        { _id: docId },
         { projection: { total_stream_hours: 1, total_game_hours: 1, total_games_claimed: 1 } },
       ),
   ]);
@@ -819,14 +875,17 @@ export async function getAdminSiloZoneConfig(dbArg?: Db): Promise<AdminSiloZoneC
 export async function updateAdminSiloZoneConfig(
   input: unknown,
   dbArg?: Db,
+  userId?: string,
 ): Promise<AdminSiloZoneConfig> {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new Error("Dữ liệu cấu hình không hợp lệ.");
   }
   const body = input as Record<string, unknown>;
   const db = dbArg ?? (await moonysDb());
+  const docId = resolveSiloDocId(userId);
+  await migrateLegacyDefaultDocIfNeeded(docId, db);
   const configs = db.collection<SiloConfigDoc>(SILO_CONFIG_COLLECTION);
-  const existing = hydrateConfigDoc(await configs.findOne({ _id: SILO_DEFAULT_DOC_ID }));
+  const existing = hydrateConfigDoc(await configs.findOne({ _id: docId }));
 
   let channel_id = existing.channel_id;
   if (body.channel_id !== undefined) {
@@ -964,10 +1023,10 @@ export async function updateAdminSiloZoneConfig(
   const nextVersion = existing.config_version + 1;
 
   await configs.updateOne(
-    { _id: SILO_DEFAULT_DOC_ID },
+    { _id: docId },
     {
       $set: {
-        id: SILO_DEFAULT_DOC_ID,
+        id: docId,
         channel_id,
         auto_stream,
         alt_viewer_enabled,
@@ -1023,10 +1082,10 @@ export async function updateAdminSiloZoneConfig(
 
   if (Object.keys(statusOverrideSet).length > 0) {
     await db.collection<SiloStatusDoc>(SILO_STATUS_COLLECTION).updateOne(
-      { _id: SILO_DEFAULT_DOC_ID },
+      { _id: docId },
       {
         $set: {
-          id: SILO_DEFAULT_DOC_ID,
+          id: docId,
           ...statusOverrideSet,
         },
         $setOnInsert: {
@@ -1044,26 +1103,49 @@ export async function updateAdminSiloZoneConfig(
     );
   }
 
-  return getAdminSiloZoneConfig(db);
+  return getAdminSiloZoneConfig(db, docId);
 }
 
-export async function processHostSyncHeartbeat(
-  input: unknown,
-  dbArg?: Db,
-): Promise<{
-  ok: true;
-  config: HostSyncConfigPayload;
-  total_stream_hours: number;
-  server_time: string;
-}> {
-  const body =
-    input && typeof input === "object" && !Array.isArray(input)
-      ? (input as Record<string, unknown>)
-      : {};
-  const db = dbArg ?? (await moonysDb());
-  const statuses = db.collection<SiloStatusDoc>(SILO_STATUS_COLLECTION);
-  const now = new Date();
+function serializeHostConfig(cfg: SiloConfigDoc): HostSyncConfigPayload {
+  return {
+    id: cfg.id,
+    channel_id: cfg.channel_id,
+    auto_stream: cfg.auto_stream,
+    alt_viewer_enabled: cfg.alt_viewer_enabled,
+    discord_token_enc: cfg.discord_token_enc,
+    alt_token_enc: cfg.alt_token_enc,
+    cf_cookie_enc: cfg.cf_cookie_enc,
+    game_playtime_enabled: cfg.game_playtime_enabled,
+    game_interval_minutes: cfg.game_interval_minutes,
+    game_batch_count: cfg.game_batch_count,
+    game_hours_per_game: cfg.game_hours_per_game,
+    game_fingerprint_enc: cfg.game_fingerprint_enc,
+    game_claim_nonce: cfg.game_claim_nonce,
+    game_claim_count: cfg.game_claim_count,
+    game_claim_hours: cfg.game_claim_hours,
+    presence_enabled: cfg.presence_enabled,
+    presence_status: cfg.presence_status,
+    presence_type: cfg.presence_type,
+    presence_name: cfg.presence_name,
+    presence_details: cfg.presence_details,
+    presence_state: cfg.presence_state,
+    presence_large_image: cfg.presence_large_image,
+    presence_small_image: cfg.presence_small_image,
+    presence_application_id: cfg.presence_application_id,
+    presence_stream_url: cfg.presence_stream_url,
+    presence_buttons: cfg.presence_buttons,
+    config_version: cfg.config_version,
+    updated_at: cfg.updated_at.toISOString(),
+  };
+}
 
+async function upsertSingleWorkerStatus(
+  docId: string,
+  body: Record<string, unknown>,
+  now: Date,
+  db: Db,
+): Promise<void> {
+  const statuses = db.collection<SiloStatusDoc>(SILO_STATUS_COLLECTION);
   const is_online = typeof body.is_online === "boolean" ? body.is_online : true;
   const stream_active = Boolean(body.stream_active);
   const viewers = Math.max(0, Math.min(500, Math.trunc(Number(body.viewers ?? 0) || 0)));
@@ -1078,7 +1160,11 @@ export async function processHostSyncHeartbeat(
       : null;
 
   let current_presence: SiloCurrentPresenceSnapshot | null = null;
-  if (body.current_presence && typeof body.current_presence === "object" && !Array.isArray(body.current_presence)) {
+  if (
+    body.current_presence &&
+    typeof body.current_presence === "object" &&
+    !Array.isArray(body.current_presence)
+  ) {
     const rawSnap = body.current_presence as Record<string, unknown>;
     current_presence = {
       presence_enabled:
@@ -1174,10 +1260,10 @@ export async function processHostSyncHeartbeat(
       ? Math.max(0, Math.trunc(body.last_processed_claim_nonce))
       : undefined;
 
-  const existingStatus = await statuses.findOne({ _id: SILO_DEFAULT_DOC_ID });
+  const existingStatus = await statuses.findOne({ _id: docId });
   const initialTotalHoursRaw = Number(body.initial_total_stream_hours ?? 0);
   const setFields: Partial<SiloStatusDoc> = {
-    id: SILO_DEFAULT_DOC_ID,
+    id: docId,
     is_online,
     stream_active,
     viewers,
@@ -1216,14 +1302,14 @@ export async function processHostSyncHeartbeat(
     if (Object.keys(incFields).length > 0) {
       updateOp.$inc = incFields;
     }
-    await statuses.updateOne({ _id: SILO_DEFAULT_DOC_ID }, updateOp);
+    await statuses.updateOne({ _id: docId }, updateOp);
   } else {
     const seedHours =
       Number.isFinite(initialTotalHoursRaw) && initialTotalHoursRaw > 0
         ? initialTotalHoursRaw
         : 0;
     await statuses.updateOne(
-      { _id: SILO_DEFAULT_DOC_ID },
+      { _id: docId },
       {
         $set: {
           ...setFields,
@@ -1235,51 +1321,98 @@ export async function processHostSyncHeartbeat(
       { upsert: true },
     );
   }
+}
 
-  const [rawCfg, updatedStatus] = await Promise.all([
+export async function processHostSyncHeartbeat(
+  input: unknown,
+  dbArg?: Db,
+): Promise<{
+  ok: true;
+  mode: "single" | "multi";
+  config: HostSyncConfigPayload;
+  total_stream_hours: number;
+  active_user_ids: string[];
+  configs: Record<string, HostSyncConfigPayload>;
+  total_stream_hours_map: Record<string, number>;
+  server_time: string;
+}> {
+  const body =
+    input && typeof input === "object" && !Array.isArray(input)
+      ? (input as Record<string, unknown>)
+      : {};
+  const db = dbArg ?? (await moonysDb());
+  const now = new Date();
+  const ownerId = getSiloOwnerId();
+  await migrateLegacyDefaultDocIfNeeded(ownerId, db);
+
+  const isMulti = Boolean(
+    body.workers && typeof body.workers === "object" && !Array.isArray(body.workers),
+  );
+
+  if (isMulti) {
+    const workersMap = body.workers as Record<string, unknown>;
+    const entries = Object.entries(workersMap).slice(0, 100);
+    await Promise.all(
+      entries.map(([uid, payload]) => {
+        if (!/^\d{17,20}$/.test(uid)) return Promise.resolve();
+        const rec =
+          payload && typeof payload === "object" && !Array.isArray(payload)
+            ? (payload as Record<string, unknown>)
+            : {};
+        return upsertSingleWorkerStatus(uid, rec, now, db);
+      }),
+    );
+  } else {
+    await upsertSingleWorkerStatus(ownerId, body, now, db);
+  }
+
+  const activeUserIds = await listActiveSiloUserIds(db);
+  const [rawCfgDocs, statusDocs] = await Promise.all([
     db
       .collection<SiloConfigDoc>(SILO_CONFIG_COLLECTION)
-      .findOne({ _id: SILO_DEFAULT_DOC_ID }),
-    statuses.findOne(
-      { _id: SILO_DEFAULT_DOC_ID },
-      { projection: { total_stream_hours: 1, total_game_hours: 1 } },
-    ),
+      .find({ _id: { $in: activeUserIds } })
+      .toArray(),
+    db
+      .collection<SiloStatusDoc>(SILO_STATUS_COLLECTION)
+      .find(
+        { _id: { $in: activeUserIds } },
+        { projection: { _id: 1, total_stream_hours: 1 } },
+      )
+      .toArray(),
   ]);
-  const cfg = hydrateConfigDoc(rawCfg);
+
+  const cfgById = new Map<string, SiloConfigDoc>();
+  for (const doc of rawCfgDocs) {
+    cfgById.set(doc._id, doc);
+  }
+  const hoursById = new Map<string, number>();
+  for (const doc of statusDocs) {
+    hoursById.set(
+      doc._id,
+      Math.round(Math.max(0, Number(doc.total_stream_hours ?? 0)) * 1000) / 1000,
+    );
+  }
+
+  const configs: Record<string, HostSyncConfigPayload> = {};
+  const total_stream_hours_map: Record<string, number> = {};
+  for (const uid of activeUserIds) {
+    const hydrated = hydrateConfigDoc(cfgById.get(uid) ?? null);
+    hydrated.id = uid;
+    configs[uid] = serializeHostConfig(hydrated);
+    total_stream_hours_map[uid] = hoursById.get(uid) ?? 0;
+  }
+
+  const ownerCfg = configs[ownerId] ?? serializeHostConfig(hydrateConfigDoc(null));
+  const ownerHours = total_stream_hours_map[ownerId] ?? 0;
 
   return {
     ok: true,
-    config: {
-      id: cfg.id,
-      channel_id: cfg.channel_id,
-      auto_stream: cfg.auto_stream,
-      alt_viewer_enabled: cfg.alt_viewer_enabled,
-      discord_token_enc: cfg.discord_token_enc,
-      alt_token_enc: cfg.alt_token_enc,
-      cf_cookie_enc: cfg.cf_cookie_enc,
-      game_playtime_enabled: cfg.game_playtime_enabled,
-      game_interval_minutes: cfg.game_interval_minutes,
-      game_batch_count: cfg.game_batch_count,
-      game_hours_per_game: cfg.game_hours_per_game,
-      game_fingerprint_enc: cfg.game_fingerprint_enc,
-      game_claim_nonce: cfg.game_claim_nonce,
-      game_claim_count: cfg.game_claim_count,
-      game_claim_hours: cfg.game_claim_hours,
-      presence_enabled: cfg.presence_enabled,
-      presence_status: cfg.presence_status,
-      presence_type: cfg.presence_type,
-      presence_name: cfg.presence_name,
-      presence_details: cfg.presence_details,
-      presence_state: cfg.presence_state,
-      presence_large_image: cfg.presence_large_image,
-      presence_small_image: cfg.presence_small_image,
-      presence_application_id: cfg.presence_application_id,
-      presence_stream_url: cfg.presence_stream_url,
-      presence_buttons: cfg.presence_buttons,
-      config_version: cfg.config_version,
-      updated_at: cfg.updated_at.toISOString(),
-    },
-    total_stream_hours: Math.round(Math.max(0, Number(updatedStatus?.total_stream_hours ?? 0)) * 1000) / 1000,
+    mode: isMulti ? "multi" : "single",
+    config: ownerCfg,
+    total_stream_hours: ownerHours,
+    active_user_ids: activeUserIds,
+    configs,
+    total_stream_hours_map,
     server_time: now.toISOString(),
   };
 }

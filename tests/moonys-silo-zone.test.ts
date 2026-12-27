@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  SILO_SUB_MS_PER_MONTH,
+  SILO_SUB_PRICE_PER_MONTH,
+  computeSiloSubscriptionView,
+  computeStackedExpiry,
+  shouldSendExpiryReminder,
+} from "../src/lib/silo-zone-subscription.ts";
+import {
   computeEffectiveLiveState,
   computeStreamTierProgress,
   constantTimeMatch,
@@ -120,4 +127,45 @@ test("effective live state flips to offline when heartbeat exceeds 45s", () => {
   assert.equal(stale.isOnline, false);
   assert.equal(stale.streamActive, false);
   assert.equal(stale.viewers, 0);
+});
+
+test("silo zone subscription stacking, owner bypass, and 3-day reminder logic", () => {
+  const nowMs = 1_800_000_000_000;
+  assert.equal(SILO_SUB_PRICE_PER_MONTH, 20_000_000);
+
+  const exp1 = computeStackedExpiry(null, 1, nowMs);
+  assert.equal(exp1.getTime(), nowMs + SILO_SUB_MS_PER_MONTH);
+
+  const exp3 = computeStackedExpiry(exp1, 2, nowMs + 60_000);
+  assert.equal(exp3.getTime(), nowMs + 3 * SILO_SUB_MS_PER_MONTH);
+
+  const past = new Date(nowMs - 5 * 86_400_000);
+  const expFresh = computeStackedExpiry(past, 1, nowMs);
+  assert.equal(expFresh.getTime(), nowMs + SILO_SUB_MS_PER_MONTH);
+
+  const ownerView = computeSiloSubscriptionView(null, "914831312295165982", nowMs);
+  assert.equal(ownerView.has_access, true);
+  assert.equal(ownerView.is_owner, true);
+
+  const guestView = computeSiloSubscriptionView(null, "123456789012345678", nowMs);
+  assert.equal(guestView.has_access, false);
+  assert.equal(guestView.is_owner, false);
+
+  const expIn2Days = new Date(nowMs + 2 * 86_400_000);
+  assert.equal(
+    shouldSendExpiryReminder({ expires_at: expIn2Days, reminded_for_expires_at: null }, nowMs),
+    true,
+  );
+  assert.equal(
+    shouldSendExpiryReminder(
+      { expires_at: expIn2Days, reminded_for_expires_at: expIn2Days },
+      nowMs,
+    ),
+    false,
+  );
+  const expIn5Days = new Date(nowMs + 5 * 86_400_000);
+  assert.equal(
+    shouldSendExpiryReminder({ expires_at: expIn5Days, reminded_for_expires_at: null }, nowMs),
+    false,
+  );
 });

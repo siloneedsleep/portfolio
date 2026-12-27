@@ -17,9 +17,18 @@ import {
 import {
   getAdminSiloZoneConfig,
   getPublicSiloZoneStatus,
+  migrateLegacyDefaultDocIfNeeded,
   processHostSyncHeartbeat,
   updateAdminSiloZoneConfig,
 } from "@/src/lib/silo-zone";
+import {
+  getSiloOwnerId,
+  getSiloSubscriptionStatus,
+  getUserWalletSnapshot,
+  isSiloOwnerId,
+  purchaseSiloSubscription,
+  type SiloSubscriptionStatus,
+} from "@/src/lib/silo-zone-subscription";
 
 const siloAuthLimiter = new InMemoryRateLimiter();
 const NO_STORE_HEADERS = { "Cache-Control": "no-store, no-cache, must-revalidate" };
@@ -43,68 +52,235 @@ function getBearerToken(request: NextRequest): string {
   return "";
 }
 
+function extractDiscordUserIdFromSession(user: {
+  uid: string;
+  discordId?: string | null;
+}): string {
+  const fromField = String(user.discordId ?? "").trim();
+  if (/^\d{17,20}$/.test(fromField)) return fromField;
+  if (user.uid.startsWith("discord:")) {
+    const sliced = user.uid.slice("discord:".length).trim();
+    if (/^\d{17,20}$/.test(sliced)) return sliced;
+  }
+  if (/^\d{17,20}$/.test(user.uid)) return user.uid;
+  return "";
+}
+
 async function checkSiloAdminAuth(request: NextRequest): Promise<{
+  authenticated: boolean;
   authorized: boolean;
+  userId: string;
   actor: string;
   viaCookie: boolean;
+  isOwner: boolean;
+  subscription: SiloSubscriptionStatus | null;
 }> {
-  const adminSecret = (process.env.SILO_ADMIN_SECRET ?? "").trim();
+  const ownerId = getSiloOwnerId();
 
+  // 1. Check logged-in Moonys user session first (multi-tenant per-user access)
+  try {
+    const user = await currentUser();
+    if (user) {
+      const discordId = extractDiscordUserIdFromSession(user);
+      if (discordId) {
+        const isOwner =
+          isSiloOwnerId(discordId) ||
+          user.role === "owner" ||
+          user.role === "OWNER_BOT";
+        const sub = await getSiloSubscriptionStatus(discordId);
+        return {
+          authenticated: true,
+          authorized: isOwner || sub.has_access,
+          userId: discordId,
+          actor: user.displayName || user.username || discordId,
+          viaCookie: true,
+          isOwner,
+          subscription: sub,
+        };
+      }
+    }
+  } catch {
+    // Ignore session lookup error for unauthenticated visitors
+  }
+
+  // 2. Fallback: SILO_ADMIN_SECRET (owner/API automation compatibility)
+  const adminSecret = (process.env.SILO_ADMIN_SECRET ?? "").trim();
   if (adminSecret) {
     const hdrSecret = (request.headers.get("x-silo-admin-secret") ?? "").trim();
     if (hdrSecret && constantTimeMatch(hdrSecret, adminSecret)) {
-      return { authorized: true, actor: "silo-admin-header", viaCookie: false };
+      return {
+        authenticated: true,
+        authorized: true,
+        userId: ownerId,
+        actor: "silo-admin-header",
+        viaCookie: false,
+        isOwner: true,
+        subscription: null,
+      };
     }
     const bearer = getBearerToken(request);
     if (bearer && constantTimeMatch(bearer, adminSecret)) {
-      return { authorized: true, actor: "silo-admin-bearer", viaCookie: false };
+      return {
+        authenticated: true,
+        authorized: true,
+        userId: ownerId,
+        actor: "silo-admin-bearer",
+        viaCookie: false,
+        isOwner: true,
+        subscription: null,
+      };
     }
     const cookieToken =
       request.cookies.get(SILO_ADMIN_COOKIE_NAME)?.value ??
       (await cookies()).get(SILO_ADMIN_COOKIE_NAME)?.value;
     if (verifySiloAdminCookie(cookieToken, adminSecret)) {
-      return { authorized: true, actor: "silo-admin-pin", viaCookie: true };
+      return {
+        authenticated: true,
+        authorized: true,
+        userId: ownerId,
+        actor: "silo-admin-pin",
+        viaCookie: true,
+        isOwner: true,
+        subscription: null,
+      };
     }
   }
 
+  return {
+    authenticated: false,
+    authorized: false,
+    userId: "",
+    actor: "",
+    viaCookie: false,
+    isOwner: false,
+    subscription: null,
+  };
+}
+
+export async function handleGetSiloSubscription(): Promise<NextResponse> {
+  const user = await currentUser();
+  if (!user) {
+    return NextResponse.json(
+      { error: "Vui lòng đăng nhập Moonys để xem gói Silo Zone." },
+      { status: 401, headers: NO_STORE_HEADERS },
+    );
+  }
+  const discordId = extractDiscordUserIdFromSession(user);
+  if (!discordId) {
+    return NextResponse.json(
+      { error: "Tài khoản chưa liên kết Discord ID hợp lệ." },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
+  }
   try {
-    const user = await currentUser();
-    if (user) {
-      const discordId =
-        user.discordId ||
-        (user.uid.startsWith("discord:") ? user.uid.slice("discord:".length) : "");
-      if (discordId && discordId === getOwnerBotId()) {
-        return {
-          authorized: true,
-          actor: user.displayName || user.username || "OWNER_BOT",
-          viaCookie: true,
-        };
-      }
-      if (user.role === "owner" || user.role === "OWNER_BOT") {
-        return {
-          authorized: true,
-          actor: user.displayName || user.username || "OWNER_BOT",
-          viaCookie: true,
-        };
-      }
+    const [subscription, walletSnap] = await Promise.all([
+      getSiloSubscriptionStatus(discordId),
+      getUserWalletSnapshot(discordId),
+    ]);
+    return NextResponse.json(
+      {
+        subscription,
+        wallet: walletSnap.wallet,
+        infinite_balance: walletSnap.infinite_balance,
+      },
+      { status: 200, headers: NO_STORE_HEADERS },
+    );
+  } catch (err) {
+    return failure(err, 500);
+  }
+}
+
+export async function handlePostSiloSubscription(request: NextRequest): Promise<NextResponse> {
+  if (!checkOrigin(request)) {
+    return NextResponse.json(
+      { error: "Nguồn yêu cầu không hợp lệ." },
+      { status: 403, headers: NO_STORE_HEADERS },
+    );
+  }
+  const user = await currentUser();
+  if (!user) {
+    return NextResponse.json(
+      { error: "Vui lòng đăng nhập Moonys để mua gói Silo Zone." },
+      { status: 401, headers: NO_STORE_HEADERS },
+    );
+  }
+  const discordId = extractDiscordUserIdFromSession(user);
+  if (!discordId) {
+    return NextResponse.json(
+      { error: "Tài khoản chưa liên kết Discord ID hợp lệ." },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const limit = siloAuthLimiter.check(`silo_sub_buy:${discordId}`, 10, 5 * 60 * 1000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: `Thao tác quá nhanh. Vui lòng thử lại sau ${limit.retryAfterSeconds} giây.` },
+      { status: 429, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  let body: Record<string, unknown> = {};
+  try {
+    const parsed = await limitedJson(request);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      body = parsed as Record<string, unknown>;
     }
   } catch {
-    // Ignore session lookup error for unauthenticated Silo Zone visitors
+    return NextResponse.json(
+      { error: "Dữ liệu thanh toán không hợp lệ." },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
   }
 
-  return { authorized: false, actor: "", viaCookie: false };
+  const months = Math.trunc(Number(body.months ?? 1));
+  try {
+    const result = await purchaseSiloSubscription({
+      userId: discordId,
+      months,
+      source: "web",
+    });
+    try {
+      const db = await moonysDb();
+      await db.collection("dashboard_audit_logs").insertOne({
+        actor: user.displayName || user.username || discordId,
+        action: "silo_zone.subscription.purchase",
+        guild_id: null,
+        target: discordId,
+        months: result.months,
+        cost: result.cost,
+        expires_at: result.subscription.expires_at,
+        created_at: new Date(),
+      });
+    } catch {
+      // Non-fatal audit log error
+    }
+    return NextResponse.json(result, { status: 200, headers: NO_STORE_HEADERS });
+  } catch (err) {
+    return failure(err, 400);
+  }
 }
 
 export async function handleGetSiloStatus(request: NextRequest): Promise<NextResponse> {
   const auth = await checkSiloAdminAuth(request);
+  if (!auth.authenticated) {
+    return NextResponse.json(
+      { error: "Vui lòng đăng nhập Moonys." },
+      { status: 401, headers: NO_STORE_HEADERS },
+    );
+  }
   if (!auth.authorized) {
     return NextResponse.json(
-      { error: "Không tìm thấy tài nguyên." },
-      { status: 404, headers: NO_STORE_HEADERS },
+      {
+        error: "Bạn cần kích hoạt gói Silo Zone Pass (20.000.000 MoonCoin / 30 ngày) để sử dụng.",
+        code: "SUBSCRIPTION_REQUIRED",
+        subscription: auth.subscription,
+      },
+      { status: 402, headers: NO_STORE_HEADERS },
     );
   }
   try {
-    const data = await getPublicSiloZoneStatus();
+    const data = await getPublicSiloZoneStatus(undefined, auth.userId);
     return NextResponse.json(data, { status: 200, headers: NO_STORE_HEADERS });
   } catch (err) {
     return failure(err, 500);
@@ -200,14 +376,23 @@ export async function handleDeleteSiloAuth(): Promise<NextResponse> {
 
 export async function handleGetSiloConfig(request: NextRequest): Promise<NextResponse> {
   const auth = await checkSiloAdminAuth(request);
-  if (!auth.authorized) {
+  if (!auth.authenticated) {
     return NextResponse.json(
-      { error: "Vui lòng mở khóa khu vực quản trị Silo Zone." },
+      { error: "Vui lòng đăng nhập Moonys." },
       { status: 401, headers: NO_STORE_HEADERS },
     );
   }
+  if (!auth.authorized) {
+    return NextResponse.json(
+      {
+        error: "Bạn cần kích hoạt gói Silo Zone Pass (20.000.000 MoonCoin / 30 ngày) để sử dụng.",
+        code: "SUBSCRIPTION_REQUIRED",
+      },
+      { status: 402, headers: NO_STORE_HEADERS },
+    );
+  }
   try {
-    const config = await getAdminSiloZoneConfig();
+    const config = await getAdminSiloZoneConfig(undefined, auth.userId);
     return NextResponse.json(config, { status: 200, headers: NO_STORE_HEADERS });
   } catch (err) {
     return failure(err, 500);
@@ -216,10 +401,19 @@ export async function handleGetSiloConfig(request: NextRequest): Promise<NextRes
 
 export async function handlePutSiloConfig(request: NextRequest): Promise<NextResponse> {
   const auth = await checkSiloAdminAuth(request);
+  if (!auth.authenticated) {
+    return NextResponse.json(
+      { error: "Vui lòng đăng nhập Moonys." },
+      { status: 401, headers: NO_STORE_HEADERS },
+    );
+  }
   if (!auth.authorized) {
     return NextResponse.json(
-      { error: "Vui lòng mở khóa khu vực quản trị Silo Zone." },
-      { status: 401, headers: NO_STORE_HEADERS },
+      {
+        error: "Bạn cần kích hoạt gói Silo Zone Pass (20.000.000 MoonCoin / 30 ngày) để lưu cấu hình.",
+        code: "SUBSCRIPTION_REQUIRED",
+      },
+      { status: 402, headers: NO_STORE_HEADERS },
     );
   }
   if (auth.viaCookie && !checkOrigin(request)) {
@@ -237,14 +431,14 @@ export async function handlePutSiloConfig(request: NextRequest): Promise<NextRes
   }
 
   try {
-    const updated = await updateAdminSiloZoneConfig(body);
+    const updated = await updateAdminSiloZoneConfig(body, undefined, auth.userId);
     try {
       const db = await moonysDb();
       await db.collection("dashboard_audit_logs").insertOne({
-        actor: auth.actor || "silo-admin",
+        actor: auth.actor || auth.userId || "silo-user",
         action: "silo_zone.config.update",
         guild_id: null,
-        target: "default",
+        target: auth.userId,
         config_version: updated.config_version,
         created_at: new Date(),
       });
@@ -278,7 +472,7 @@ export async function handlePostSiloSync(request: NextRequest): Promise<NextResp
   try {
     const raw = await request.text();
     if (raw.trim()) {
-      if (Buffer.byteLength(raw, "utf8") > 65536) {
+      if (Buffer.byteLength(raw, "utf8") > 512 * 1024) {
         return NextResponse.json(
           { error: "Payload đồng bộ quá lớn." },
           { status: 413, headers: NO_STORE_HEADERS },
@@ -350,11 +544,25 @@ export async function handlePostSiloScience(request: NextRequest): Promise<NextR
 
   try {
     const db = await moonysDb();
+    const targetUserId =
+      typeof body.user_id === "string" && /^\d{17,20}$/.test(body.user_id.trim())
+        ? body.user_id.trim()
+        : getSiloOwnerId();
+
+    const sub = await getSiloSubscriptionStatus(targetUserId, db);
+    if (!sub.has_access) {
+      return NextResponse.json(
+        { status: 403, error: "Gói Silo Zone của tài khoản này đã hết hạn." },
+        { status: 200, headers: NO_STORE_HEADERS },
+      );
+    }
+    await migrateLegacyDefaultDocIfNeeded(targetUserId, db);
+
     const cfg = await db
       .collection<{ _id: string; discord_token_enc?: string | null; cf_cookie_enc?: string | null }>(
         "silo_zone_config",
       )
-      .findOne({ _id: "default" }, { projection: { discord_token_enc: 1, cf_cookie_enc: 1 } });
+      .findOne({ _id: targetUserId }, { projection: { discord_token_enc: 1, cf_cookie_enc: 1 } });
 
     const token = cfg?.discord_token_enc ? decryptSiloSecret(cfg.discord_token_enc) : "";
     const cookie = cfg?.cf_cookie_enc ? normalizeCfCookie(decryptSiloSecret(cfg.cf_cookie_enc)) : "";

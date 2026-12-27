@@ -1,21 +1,17 @@
-import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
 import { ActivityAutoGate } from "@/components/moonys/activity-gate";
 import { MoonysAppShell } from "@/components/moonys/app-shell";
 import { loadMoonysPageContext } from "@/lib/moonys/page-context";
 import {
-  SILO_ADMIN_COOKIE_NAME,
-  verifySiloAdminCookie,
-} from "@/src/lib/silo-zone-crypto";
-import {
   buildPublicStatusFromDocs,
   getPublicSiloZoneStatus,
 } from "@/src/lib/silo-zone";
+import {
+  getSiloSubscriptionStatus,
+  getUserWalletSnapshot,
+} from "@/src/lib/silo-zone-subscription";
 import { SiloZoneHub } from "@/src/components/moonys/silo-zone/SiloZoneHub";
 
 export const dynamic = "force-dynamic";
-
-const SILO_ZONE_ALLOWED_USER_ID = "914831312295165982";
 
 export default async function SiloZonePage({
   searchParams,
@@ -28,23 +24,20 @@ export default async function SiloZonePage({
     return <ActivityAutoGate />;
   }
 
-  if (ctx.profile.userId !== SILO_ZONE_ALLOWED_USER_ID) {
-    notFound();
-  }
+  const userId = ctx.profile.userId;
+  const [subscription, walletSnap] = await Promise.all([
+    getSiloSubscriptionStatus(userId),
+    getUserWalletSnapshot(userId),
+  ]);
 
-  let initialStatus;
-  try {
-    initialStatus = await getPublicSiloZoneStatus();
-  } catch {
-    initialStatus = buildPublicStatusFromDocs(null, null);
+  let initialStatus = buildPublicStatusFromDocs(null, null);
+  if (subscription.has_access) {
+    try {
+      initialStatus = await getPublicSiloZoneStatus(undefined, userId);
+    } catch {
+      initialStatus = buildPublicStatusFromDocs(null, null);
+    }
   }
-
-  const adminSecret = (process.env.SILO_ADMIN_SECRET ?? "").trim();
-  const jar = await cookies();
-  const cookieUnlocked = verifySiloAdminCookie(
-    jar.get(SILO_ADMIN_COOKIE_NAME)?.value,
-    adminSecret,
-  );
 
   return (
     <MoonysAppShell
@@ -59,7 +52,10 @@ export default async function SiloZonePage({
     >
       <SiloZoneHub
         initialStatus={initialStatus}
-        initialUnlocked={cookieUnlocked || true}
+        initialUnlocked={subscription.has_access}
+        initialSubscription={subscription}
+        initialWallet={walletSnap.wallet}
+        initialInfiniteBalance={walletSnap.infinite_balance}
       />
     </MoonysAppShell>
   );

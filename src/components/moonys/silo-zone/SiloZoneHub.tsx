@@ -3,8 +3,11 @@
 import {
   AlertCircle,
   Bookmark,
+  CalendarClock,
   Check,
   Clock,
+  Coins,
+  Crown,
   Eye,
   EyeOff,
   Gamepad2,
@@ -16,6 +19,8 @@ import {
   Radio,
   RefreshCw,
   Save,
+  ShieldCheck,
+  Sparkles,
   Trash2,
   Unlock,
   Upload,
@@ -32,11 +37,15 @@ import type {
   SiloPresenceStatus,
   SiloPresenceType,
 } from "@/src/lib/silo-zone";
+import type { SiloSubscriptionStatus } from "@/src/lib/silo-zone-subscription";
 import { DiscordPresenceCard } from "./DiscordPresenceCard";
 
 type SiloZoneHubProps = {
   initialStatus: PublicSiloZoneStatus;
   initialUnlocked?: boolean;
+  initialSubscription: SiloSubscriptionStatus;
+  initialWallet: number;
+  initialInfiniteBalance?: boolean;
 };
 
 type FormDraft = {
@@ -203,7 +212,16 @@ function ToggleSwitch({
 export function SiloZoneHub({
   initialStatus,
   initialUnlocked = false,
+  initialSubscription,
+  initialWallet,
+  initialInfiniteBalance = false,
 }: SiloZoneHubProps) {
+  const [subscription, setSubscription] = useState<SiloSubscriptionStatus>(initialSubscription);
+  const [wallet, setWallet] = useState<number>(initialWallet);
+  const [infiniteBalance, setInfiniteBalance] = useState<boolean>(initialInfiniteBalance);
+  const [selectedMonths, setSelectedMonths] = useState<number>(1);
+  const [purchasing, setPurchasing] = useState<boolean>(false);
+
   const [status, setStatus] = useState<PublicSiloZoneStatus>(initialStatus);
   const [tickNowMs, setTickNowMs] = useState(() => Date.now());
   const [displaySessionSec, setDisplaySessionSec] = useState(
@@ -211,7 +229,7 @@ export function SiloZoneHub({
   );
   const [refreshing, setRefreshing] = useState(false);
 
-  const [unlocked, setUnlocked] = useState(initialUnlocked);
+  const [unlocked, setUnlocked] = useState(initialUnlocked || initialSubscription.has_access);
   const [pinInput, setPinInput] = useState("");
   const [unlocking, setUnlocking] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -228,9 +246,17 @@ export function SiloZoneHub({
   const [uploadingSlot, setUploadingSlot] = useState<"large" | "small" | null>(null);
 
   const fetchStatus = useCallback(async (manual = false) => {
+    if (!subscription.has_access) return;
     if (manual) setRefreshing(true);
     try {
       const res = await fetch("/moonys/api/silo-zone/status", { cache: "no-store" });
+      if (res.status === 402) {
+        const body = (await res.json().catch(() => ({}))) as {
+          subscription?: SiloSubscriptionStatus;
+        };
+        if (body.subscription) setSubscription(body.subscription);
+        return;
+      }
       if (!res.ok) return;
       const data = (await res.json()) as PublicSiloZoneStatus;
       setStatus(data);
@@ -241,13 +267,14 @@ export function SiloZoneHub({
     } finally {
       if (manual) setRefreshing(false);
     }
-  }, []);
+  }, [subscription.has_access]);
 
   const loadConfig = useCallback(async () => {
+    if (!subscription.has_access) return;
     setLoadingConfig(true);
     try {
       const res = await fetch("/moonys/api/silo-zone/config", { cache: "no-store" });
-      if (res.status === 401) {
+      if (res.status === 401 || res.status === 402) {
         setUnlocked(false);
         setConfig(null);
         setDraft(null);
@@ -267,14 +294,58 @@ export function SiloZoneHub({
     } finally {
       setLoadingConfig(false);
     }
-  }, []);
+  }, [subscription.has_access]);
+
+  async function handlePurchase(monthsToBuy: number) {
+    if (purchasing) return;
+    const cost = monthsToBuy * subscription.price_per_month;
+    if (!infiniteBalance && wallet < cost) {
+      toast.error(
+        `Không đủ MoonCoin. Cần ${cost.toLocaleString("vi-VN")} MC, hiện có ${Math.max(0, wallet).toLocaleString("vi-VN")} MC.`,
+      );
+      return;
+    }
+    setPurchasing(true);
+    try {
+      const res = await fetch("/moonys/api/silo-zone/subscription", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ months: monthsToBuy }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        months?: number;
+        cost?: number;
+        wallet_after?: number;
+        infinite_balance?: boolean;
+        subscription?: SiloSubscriptionStatus;
+      };
+      if (!res.ok || !data.ok || !data.subscription) {
+        toast.error(data.error || "Không thể thanh toán gói Silo Zone.");
+        return;
+      }
+      setSubscription(data.subscription);
+      if (typeof data.wallet_after === "number") setWallet(data.wallet_after);
+      if (typeof data.infinite_balance === "boolean") setInfiniteBalance(data.infinite_balance);
+      setUnlocked(true);
+      toast.success(
+        `Đã kích hoạt thành công +${data.months ?? monthsToBuy} tháng Silo Zone Pass (cộng dồn tới ${data.subscription.expires_at ? new Date(data.subscription.expires_at).toLocaleDateString("vi-VN") : "vĩnh viễn"}).`,
+      );
+    } catch {
+      toast.error("Lỗi kết nối khi thanh toán gói Silo Zone.");
+    } finally {
+      setPurchasing(false);
+    }
+  }
 
   useEffect(() => {
+    if (!subscription.has_access) return;
     const poll = window.setInterval(() => {
       void fetchStatus(false);
     }, 10_000);
     return () => window.clearInterval(poll);
-  }, [fetchStatus]);
+  }, [fetchStatus, subscription.has_access]);
 
   useEffect(() => {
     const tick = window.setInterval(() => {
@@ -287,10 +358,10 @@ export function SiloZoneHub({
   }, [status.live_state, status.counted_session_seconds]);
 
   useEffect(() => {
-    if (unlocked && !config) {
+    if (subscription.has_access && unlocked && !config) {
       void loadConfig();
     }
-  }, [unlocked, config, loadConfig]);
+  }, [subscription.has_access, unlocked, config, loadConfig]);
 
   async function handleUnlock(e: React.FormEvent) {
     e.preventDefault();
@@ -618,8 +689,214 @@ export function SiloZoneHub({
   const tier = status.tier_progress;
   const gameTier = status.game_tier_progress;
 
+  const totalCost = selectedMonths * subscription.price_per_month;
+  const canAfford = infiniteBalance || wallet >= totalCost;
+  const expiryText = subscription.expires_at
+    ? new Date(subscription.expires_at).toLocaleString("vi-VN", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
+
+  if (!subscription.has_access) {
+    return (
+      <div className="mx-auto w-full max-w-[960px] space-y-6 pb-10">
+        <header className="mapp-v2-glass-panel p-6 sm:p-8">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#B8A9FF]/30 bg-[#B8A9FF]/[0.12] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-[#D8CFFF]">
+            <Crown size={13} strokeWidth={1.5} />
+            <span>Silo Zone Pass · 20.000.000 MoonCoin / 30 ngày</span>
+          </div>
+          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#EDEDEF] sm:text-3xl">
+            Mở khóa toàn bộ công cụ Silo Zone 24/7
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#A3A8B8]">
+            Sở hữu không gian riêng để chạy AutoBadge Go Live Stream, cày Huy hiệu Thời gian chơi Game và tùy chỉnh Discord Custom Presence (hỗ trợ ảnh GIF) 24/7 trên máy chủ đám mây. Thời hạn có thể cộng dồn nhiều tháng.
+          </p>
+
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            <div className={`${GLASS_SUBCARD} p-4`}>
+              <div className="flex items-center gap-2 text-xs font-medium text-[#EDEDEF]">
+                <Video size={15} strokeWidth={1.5} className="text-[#B8A9FF]" />
+                <span>AutoBadge Go Live 24/7</span>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#A3A8B8]">
+                Tự động phát luồng vào kênh thoại, tự nhận diện người xem trong phòng và tích lũy tiến độ 10 cấp huy hiệu Stream.
+              </p>
+            </div>
+            <div className={`${GLASS_SUBCARD} p-4`}>
+              <div className="flex items-center gap-2 text-xs font-medium text-[#EDEDEF]">
+                <Gamepad2 size={15} strokeWidth={1.5} className="text-[#34D399]" />
+                <span>Huy hiệu Thời gian chơi</span>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#A3A8B8]">
+                Cày tự động định kỳ hoặc gửi lô nhanh 1-click, hỗ trợ xoay tua nhiều Executable Fingerprint không bị giới hạn IP.
+              </p>
+            </div>
+            <div className={`${GLASS_SUBCARD} p-4`}>
+              <div className="flex items-center gap-2 text-xs font-medium text-[#EDEDEF]">
+                <Sparkles size={15} strokeWidth={1.5} className="text-[#F59E0B]" />
+                <span>Custom Presence &amp; GIF</span>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#A3A8B8]">
+                Hiển thị trạng thái Discord tùy chỉnh kèm ảnh động GIF, nút liên kết và lưu nhiều bộ Preset chuyển đổi 1-click.
+              </p>
+            </div>
+          </div>
+
+          <div className={`${GLASS_SUBCARD} mt-6 p-5`}>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.10] pb-4">
+              <div className="flex items-center gap-2.5">
+                <Coins size={18} strokeWidth={1.5} className="text-[#F59E0B]" />
+                <div>
+                  <div className="text-xs text-[#A3A8B8]">Số dư MoonCoin của bạn</div>
+                  <div className="font-mono text-lg font-semibold text-[#EDEDEF]">
+                    {infiniteBalance
+                      ? "∞ MoonCoin"
+                      : `${Math.max(0, wallet).toLocaleString("vi-VN")} MC`}
+                  </div>
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-xs text-[#A3A8B8]">Đơn giá gói</div>
+                <div className="font-mono text-sm font-medium text-[#D8CFFF]">
+                  20.000.000 MC / 30 ngày · Cộng dồn
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <div className="text-xs font-medium text-[#C7CAD1]">
+                Chọn thời hạn kích hoạt (tự động cộng dồn)
+              </div>
+              <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {[1, 3, 6, 12].map((m) => {
+                  const active = selectedMonths === m;
+                  const priceM = m * subscription.price_per_month;
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setSelectedMonths(m)}
+                      className={`rounded-xl border p-3 text-left transition-all ${
+                        active
+                          ? "border-[#B8A9FF]/70 bg-[#B8A9FF]/[0.16] text-[#EDEDEF] shadow-[0_0_24px_rgba(184,169,255,0.18)]"
+                          : "border-white/[0.12] bg-white/[0.04] text-[#C7CAD1] hover:border-white/[0.24] hover:bg-white/[0.08]"
+                      }`}
+                    >
+                      <div className="text-sm font-semibold">{m} tháng</div>
+                      <div className="mt-0.5 text-[11px] text-[#A3A8B8]">{m * 30} ngày</div>
+                      <div className="mt-1.5 font-mono text-xs text-[#D8CFFF]">
+                        {(priceM / 1_000_000).toLocaleString("vi-VN")}M MC
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-xs text-[#A3A8B8]">
+                Tổng thanh toán:{" "}
+                <span className="font-mono font-semibold text-[#EDEDEF]">
+                  {totalCost.toLocaleString("vi-VN")} MoonCoin
+                </span>{" "}
+                ({selectedMonths * 30} ngày). Bot sẽ tự nhắn DM nhắc trước 3 ngày hết hạn.
+              </div>
+              <button
+                type="button"
+                disabled={purchasing || !canAfford}
+                onClick={() => void handlePurchase(selectedMonths)}
+                className={`${GLASS_BTN_PRIMARY} h-10 px-5 text-sm`}
+              >
+                <ShieldCheck size={16} strokeWidth={1.5} />
+                <span>
+                  {purchasing
+                    ? "Đang xử lý..."
+                    : canAfford
+                      ? `Mua gói ${selectedMonths} tháng`
+                      : "Không đủ MoonCoin"}
+                </span>
+              </button>
+            </div>
+
+            <p className="mt-3 text-[11px] text-[#8A8F98]">
+              Mẹo: Bạn cũng có thể mua hoặc gia hạn trực tiếp trên Discord Bot bằng lệnh{" "}
+              <code className="rounded bg-white/[0.08] px-1.5 py-0.5 text-[#D8CFFF]">/silozone</code>{" "}
+              hoặc{" "}
+              <code className="rounded bg-white/[0.08] px-1.5 py-0.5 text-[#D8CFFF]">/buy silozone</code>.
+            </p>
+          </div>
+        </header>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto w-full max-w-[1180px] space-y-6 pb-10">
+      {/* Subscription Status & Quick Renewal Bar */}
+      <div
+        className={`mapp-v2-glass-panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between ${
+          subscription.expiring_soon ? "border-[#F59E0B]/45 bg-[#F59E0B]/[0.07]" : ""
+        }`}
+      >
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B8A9FF]/35 bg-[#B8A9FF]/[0.14] px-3 py-1 font-medium text-[#D8CFFF]">
+            <Crown size={13} strokeWidth={1.5} />
+            {subscription.is_owner
+              ? "Owner · Miễn phí vĩnh viễn"
+              : `Silo Zone Pass · Còn ${subscription.remaining_days} ngày`}
+          </span>
+          {!subscription.is_owner && expiryText && (
+            <span className="inline-flex items-center gap-1.5 text-[#C7CAD1]">
+              <CalendarClock size={13.5} strokeWidth={1.5} className="text-[#A3A8B8]" />
+              <span>Hết hạn: {expiryText}</span>
+            </span>
+          )}
+          {subscription.expiring_soon && (
+            <span className="inline-flex items-center gap-1 text-[#FCD34D]">
+              <AlertCircle size={13.5} strokeWidth={1.5} />
+              <span>Sắp hết hạn (≤ 3 ngày) — hãy gia hạn sớm để không bị ngắt luồng!</span>
+            </span>
+          )}
+        </div>
+
+        {!subscription.is_owner && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-xs text-[#A3A8B8]">
+              Ví:{" "}
+              <strong className="text-[#EDEDEF]">
+                {infiniteBalance
+                  ? "∞ MC"
+                  : `${Math.max(0, wallet).toLocaleString("vi-VN")} MC`}
+              </strong>
+            </span>
+            <button
+              type="button"
+              disabled={purchasing || (!infiniteBalance && wallet < subscription.price_per_month)}
+              onClick={() => void handlePurchase(1)}
+              className={`${GLASS_BTN_SECONDARY} h-8 px-3 text-xs`}
+            >
+              <Plus size={13} strokeWidth={1.5} />
+              <span>Gia hạn +1 tháng (20M MC)</span>
+            </button>
+            <button
+              type="button"
+              disabled={
+                purchasing || (!infiniteBalance && wallet < subscription.price_per_month * 3)
+              }
+              onClick={() => void handlePurchase(3)}
+              className={`${GLASS_BTN_PRIMARY} h-8 px-3 text-xs`}
+            >
+              <Plus size={13} strokeWidth={1.5} />
+              <span>+3 tháng (60M MC)</span>
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* Liquid Glass Hero Header */}
       <header className="mapp-v2-glass-panel flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
         <div className="space-y-1.5">
