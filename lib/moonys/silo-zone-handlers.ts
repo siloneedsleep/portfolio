@@ -10,6 +10,7 @@ import { getOwnerBotId } from "@/src/lib/moonys-db";
 import {
   SILO_ADMIN_COOKIE_NAME,
   constantTimeMatch,
+  decryptSiloSecret,
   signSiloAdminCookie,
   verifySiloAdminCookie,
 } from "@/src/lib/silo-zone-crypto";
@@ -295,6 +296,149 @@ export async function handlePostSiloSync(request: NextRequest): Promise<NextResp
   try {
     const result = await processHostSyncHeartbeat(body);
     return NextResponse.json(result, { status: 200, headers: NO_STORE_HEADERS });
+  } catch (err) {
+    return failure(err, 500);
+  }
+}
+
+function normalizeCfCookie(raw: string): string {
+  const val = raw.trim();
+  if (!val) return "";
+  return val.includes("=") ? val : `cf_clearance=${val}`;
+}
+
+export async function handlePostSiloScience(request: NextRequest): Promise<NextResponse> {
+  const syncSecret = (process.env.SILO_SYNC_SECRET ?? "").trim();
+  if (!syncSecret) {
+    return NextResponse.json(
+      { error: "Chưa cấu hình SILO_SYNC_SECRET trên máy chủ Web." },
+      { status: 503, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const bearer = getBearerToken(request);
+  if (!constantTimeMatch(bearer, syncSecret)) {
+    return NextResponse.json(
+      { error: "Unauthorized host sync token." },
+      { status: 401, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    const raw = await request.text();
+    if (!raw.trim() || Buffer.byteLength(raw, "utf8") > 512 * 1024) {
+      return NextResponse.json(
+        { error: "Payload science không hợp lệ hoặc quá lớn." },
+        { status: 400, headers: NO_STORE_HEADERS },
+      );
+    }
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return NextResponse.json(
+        { error: "JSON không hợp lệ." },
+        { status: 400, headers: NO_STORE_HEADERS },
+      );
+    }
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return NextResponse.json(
+      { error: "JSON không hợp lệ." },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  try {
+    const db = await moonysDb();
+    const cfg = await db
+      .collection<{ _id: string; discord_token_enc?: string | null; cf_cookie_enc?: string | null }>(
+        "silo_zone_config",
+      )
+      .findOne({ _id: "default" }, { projection: { discord_token_enc: 1, cf_cookie_enc: 1 } });
+
+    const token = cfg?.discord_token_enc ? decryptSiloSecret(cfg.discord_token_enc) : "";
+    const cookie = cfg?.cf_cookie_enc ? normalizeCfCookie(decryptSiloSecret(cfg.cf_cookie_enc)) : "";
+    if (!token) {
+      return NextResponse.json(
+        { status: 400, error: "Chưa có Main Discord Token trong DB." },
+        { status: 200, headers: NO_STORE_HEADERS },
+      );
+    }
+
+    const userAgent =
+      typeof body.user_agent === "string" && body.user_agent.trim()
+        ? body.user_agent.trim().slice(0, 300)
+        : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) discord/1.0.9175 Chrome/128.0.6613.186 Electron/32.2.7 Safari/537.36";
+    const superProps =
+      typeof body.super_properties === "string" ? body.super_properties.trim().slice(0, 2048) : "";
+
+    const action = typeof body.action === "string" ? body.action.trim() : "science";
+
+    if (action === "analytics_token") {
+      const headers: Record<string, string> = {
+        authorization: token,
+        "user-agent": userAgent,
+      };
+      if (superProps) headers["x-super-properties"] = superProps;
+      if (cookie) headers.cookie = cookie;
+
+      const res = await fetch("https://discord.com/api/v9/users/@me?with_analytics_token=true", {
+        method: "GET",
+        headers,
+        cache: "no-store",
+        signal: AbortSignal.timeout(12_000),
+      });
+      const retryAfter = res.headers.get("retry-after") || undefined;
+      if (!res.ok) {
+        return NextResponse.json(
+          { status: res.status, analytics_token: "", retry_after: retryAfter },
+          { status: 200, headers: NO_STORE_HEADERS },
+        );
+      }
+      const data = (await res.json().catch(() => ({}))) as { analytics_token?: unknown };
+      const atoken = typeof data.analytics_token === "string" ? data.analytics_token : "";
+      return NextResponse.json(
+        { status: res.status, analytics_token: atoken },
+        { status: 200, headers: NO_STORE_HEADERS },
+      );
+    }
+
+    const analyticsToken = typeof body.analytics_token === "string" ? body.analytics_token.trim() : "";
+    const events = Array.isArray(body.events) ? body.events : [];
+    if (!analyticsToken || events.length === 0) {
+      return NextResponse.json(
+        { status: 400, error: "Thiếu analytics_token hoặc events." },
+        { status: 200, headers: NO_STORE_HEADERS },
+      );
+    }
+
+    const headers: Record<string, string> = {
+      accept: "*/*",
+      "accept-language": "en-US",
+      authorization: token,
+      "content-type": "application/json",
+      origin: "https://discord.com",
+      referer: "https://discord.com/channels/@me",
+      "user-agent": userAgent,
+      "x-debug-options": "bugReporterEnabled",
+      "x-discord-locale": "en-US",
+      "x-discord-timezone": "UTC",
+    };
+    if (superProps) headers["x-super-properties"] = superProps;
+    if (cookie) headers.cookie = cookie;
+
+    const res = await fetch("https://discord.com/api/v9/science", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ token: analyticsToken, events }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+    const retryAfter = res.headers.get("retry-after") || undefined;
+    return NextResponse.json(
+      { status: res.status, retry_after: retryAfter },
+      { status: 200, headers: NO_STORE_HEADERS },
+    );
   } catch (err) {
     return failure(err, 500);
   }
