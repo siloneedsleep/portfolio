@@ -277,7 +277,9 @@ export async function purchaseSiloSubscription(params: {
     const existingWalletDoc = await records.findOne({ _id: walletId }, { session });
     const oldWallet = asSignedInt(existingWalletDoc?.body?.wallet, 0);
     const oldInfinite = Boolean(
-      existingWalletDoc?.infinite_balance || existingWalletDoc?.body?.infinite_balance,
+      isSiloOwnerId(userId) ||
+        existingWalletDoc?.infinite_balance ||
+        existingWalletDoc?.body?.infinite_balance,
     );
 
     if (!oldInfinite && oldWallet < cost) {

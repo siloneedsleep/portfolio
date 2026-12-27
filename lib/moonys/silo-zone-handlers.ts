@@ -707,6 +707,55 @@ export async function handlePostSiloScience(request: NextRequest): Promise<NextR
       );
     }
 
+    if (action === "channel_info") {
+      const channelId =
+        typeof body.channel_id === "string" && /^\d{17,20}$/.test(body.channel_id.trim())
+          ? body.channel_id.trim()
+          : "";
+      if (!channelId) {
+        return NextResponse.json(
+          { status: 400, error: "Thiếu channel_id hợp lệ." },
+          { status: 200, headers: NO_STORE_HEADERS },
+        );
+      }
+      const headers: Record<string, string> = {
+        authorization: token,
+        "user-agent": userAgent,
+      };
+      if (superProps) headers["x-super-properties"] = superProps;
+      if (cookie) headers.cookie = cookie;
+
+      const res = await fetch(`https://discord.com/api/v9/channels/${channelId}`, {
+        method: "GET",
+        headers,
+        cache: "no-store",
+        signal: AbortSignal.timeout(12_000),
+      });
+      const retryAfter = res.headers.get("retry-after") || undefined;
+      if (!res.ok) {
+        return NextResponse.json(
+          { status: res.status, retry_after: retryAfter },
+          { status: 200, headers: NO_STORE_HEADERS },
+        );
+      }
+      const ch = (await res.json().catch(() => ({}))) as {
+        id?: unknown;
+        guild_id?: unknown;
+        name?: unknown;
+        type?: unknown;
+      };
+      return NextResponse.json(
+        {
+          status: res.status,
+          id: typeof ch.id === "string" ? ch.id : channelId,
+          guild_id: typeof ch.guild_id === "string" ? ch.guild_id : "",
+          name: typeof ch.name === "string" ? ch.name.slice(0, 100) : "voice",
+          type: typeof ch.type === "number" ? ch.type : -1,
+        },
+        { status: 200, headers: NO_STORE_HEADERS },
+      );
+    }
+
     const analyticsToken = typeof body.analytics_token === "string" ? body.analytics_token.trim() : "";
     const events = Array.isArray(body.events) ? body.events : [];
     if (!analyticsToken || events.length === 0) {
@@ -802,10 +851,19 @@ function detectImageFormat(buf: Buffer): { ext: string; contentType: string } | 
 
 export async function handlePostSiloUpload(request: NextRequest): Promise<NextResponse> {
   const auth = await checkSiloAdminAuth(request);
+  if (!auth.authenticated) {
+    return NextResponse.json(
+      { error: "Vui lòng đăng nhập Moonys." },
+      { status: 401, headers: NO_STORE_HEADERS },
+    );
+  }
   if (!auth.authorized) {
     return NextResponse.json(
-      { error: "Vui lòng mở khóa khu vực quản trị Silo Zone." },
-      { status: 401, headers: NO_STORE_HEADERS },
+      {
+        error: "Bạn cần kích hoạt gói Silo Zone Pass (20.000.000 MoonCoin / 30 ngày) để tải ảnh lên.",
+        code: "SUBSCRIPTION_REQUIRED",
+      },
+      { status: 402, headers: NO_STORE_HEADERS },
     );
   }
   if (auth.viaCookie && !checkOrigin(request)) {
@@ -863,7 +921,9 @@ export async function handlePostSiloUpload(request: NextRequest): Promise<NextRe
 
     const rawOrigin = (
       process.env.DASHBOARD_PUBLIC_ORIGIN?.trim() || request.nextUrl.origin
-    ).replace(/\/+$/, "");
+    )
+      .replace(/\/+$/, "")
+      .replace(/^https:\/\/siloneedsleep\.xyz$/i, "https://www.siloneedsleep.xyz");
     const publicUrl = `${rawOrigin}/api/silo-zone/media/${id}.${detected.ext}`;
 
     return NextResponse.json(

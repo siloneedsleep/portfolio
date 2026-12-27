@@ -478,14 +478,20 @@ function sanitizePresets(raw: unknown, fallback: SiloPresencePreset[]): SiloPres
   return out;
 }
 
-function hydrateConfigDoc(doc: Partial<SiloConfigDoc> | null): SiloConfigDoc {
+function hydrateConfigDoc(
+  doc: Partial<SiloConfigDoc> | null,
+  docId: string = SILO_DEFAULT_DOC_ID,
+): SiloConfigDoc {
   const base = buildDefaultConfigDoc();
-  if (!doc) return base;
+  if (!doc) {
+    return { ...base, _id: docId, id: docId };
+  }
+  const resolvedId = docId || doc._id || doc.id || SILO_DEFAULT_DOC_ID;
   return {
     ...base,
     ...doc,
-    _id: SILO_DEFAULT_DOC_ID,
-    id: SILO_DEFAULT_DOC_ID,
+    _id: resolvedId,
+    id: resolvedId,
     channel_id: typeof doc.channel_id === "string" ? doc.channel_id : base.channel_id,
     auto_stream: typeof doc.auto_stream === "boolean" ? doc.auto_stream : base.auto_stream,
     alt_viewer_enabled:
@@ -1396,8 +1402,7 @@ export async function processHostSyncHeartbeat(
   const configs: Record<string, HostSyncConfigPayload> = {};
   const total_stream_hours_map: Record<string, number> = {};
   for (const uid of activeUserIds) {
-    const hydrated = hydrateConfigDoc(cfgById.get(uid) ?? null);
-    hydrated.id = uid;
+    const hydrated = hydrateConfigDoc(cfgById.get(uid) ?? null, uid);
     configs[uid] = serializeHostConfig(hydrated);
     total_stream_hours_map[uid] = hoursById.get(uid) ?? 0;
   }

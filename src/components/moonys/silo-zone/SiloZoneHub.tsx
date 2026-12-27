@@ -332,6 +332,9 @@ export function SiloZoneHub({
       toast.success(
         `Đã kích hoạt thành công +${data.months ?? monthsToBuy} tháng Silo Zone Pass (cộng dồn tới ${data.subscription.expires_at ? new Date(data.subscription.expires_at).toLocaleDateString("vi-VN") : "vĩnh viễn"}).`,
       );
+      window.setTimeout(() => {
+        void fetchStatus(false);
+      }, 0);
     } catch {
       toast.error("Lỗi kết nối khi thanh toán gói Silo Zone.");
     } finally {
@@ -461,10 +464,19 @@ export function SiloZoneHub({
         error?: string;
       };
       if (!res.ok) {
-        if (res.status === 401) {
+        if (res.status === 401 || res.status === 402) {
           setUnlocked(false);
           setConfig(null);
           setDraft(null);
+          if (res.status === 402) {
+            setSubscription((prev) => ({
+              ...prev,
+              has_access: false,
+              is_active: false,
+              remaining_seconds: 0,
+              remaining_days: 0,
+            }));
+          }
         }
         toast.error(data.error || "Lưu cấu hình thất bại.");
         return;
