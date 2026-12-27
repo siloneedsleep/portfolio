@@ -320,9 +320,16 @@ export function MoonysAppShell({
     }
     setSigningOut(true);
     try {
-      await fetch("/moonys/api/auth/logout", { method: "POST" });
-      router.push("/moonys/login");
-      router.refresh();
+      await fetch("/moonys/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+      if (typeof window !== "undefined") {
+        window.location.assign("/moonys/login");
+      } else {
+        router.push("/moonys/login");
+        router.refresh();
+      }
     } finally {
       setSigningOut(false);
     }

@@ -79,7 +79,7 @@ export async function currentUser(): Promise<Session | null> {
       .collection<DiscordProfileDoc>("moonys_discord_profiles")
       .findOne({ _id: discordId });
     if (!doc) return null;
-    if (doc.session_version && session.sid && doc.session_version !== session.sid) {
+    if (session.sid && (!doc.session_version || doc.session_version !== session.sid)) {
       return null;
     }
     return {
@@ -318,9 +318,5 @@ export async function logout(): Promise<void> {
   } finally {
     const jar = await cookies();
     jar.set(MOONYS_SESSION_COOKIE, "", sessionCookieOptions(0));
-    jar.set(MOONYS_SESSION_COOKIE, "", {
-      ...sessionCookieOptions(0),
-      path: "/moonys",
-    });
   }
 }
