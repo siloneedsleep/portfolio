@@ -517,13 +517,13 @@ export function SiloZoneHub({
     switch (status.live_state) {
       case "live":
         return {
-          label: `Đang Live · ${status.viewers} người xem`,
+          label: `Đang Live · ${status.viewers} người trong phòng`,
           dotColor: "#F23F43",
           cls: "border-[#F23F43]/40 bg-[#F23F43]/16 text-[#FECACA]",
         };
       case "paused":
         return {
-          label: "Tạm dừng - 0 người xem",
+          label: "Tạm dừng - Phòng trống (0 người)",
           dotColor: "#F0B232",
           cls: "border-[#F0B232]/40 bg-[#F0B232]/16 text-[#FDE68A]",
         };
@@ -644,7 +644,7 @@ export function SiloZoneHub({
               <div className={`${GLASS_SUBCARD} p-4`}>
                 <div className="flex items-center gap-1.5 text-[11px] text-[#A3A8B8]">
                   <Users size={13.5} strokeWidth={1.5} />
-                  <span>Người xem trong VC</span>
+                  <span>Người trong phòng thoại</span>
                 </div>
                 <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#EDEDEF]">
                   {status.viewers}
@@ -695,8 +695,8 @@ export function SiloZoneHub({
             <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-white/[0.16] border-t-white/[0.26] bg-white/[0.055] px-4 py-3 text-xs text-[#D5D8E2] backdrop-blur-md">
               <Info size={15} strokeWidth={1.5} className="mt-0.5 shrink-0 text-[#B8A9FF]" />
               <div className="min-w-0 leading-relaxed">
-                <strong className="font-medium text-[#EDEDEF]">Lưu ý tính giờ Stream:</strong>{" "}
-                Discord chỉ tính giờ khi có ít nhất <strong>1 người xem</strong> trong phòng thoại. Hãy tự đăng nhập acc phụ bằng app Discord / trình duyệt trên thiết bị của bạn (hoặc rủ bạn bè) vào ngồi chung kênh thoại — stream một mình (0 người xem) sẽ tự tạm dừng tính giờ.
+                <strong className="font-medium text-[#EDEDEF]">Tự động nhận diện phòng thoại:</strong>{" "}
+                Chỉ cần có ít nhất <strong>1 tài khoản người thật khác</strong> ngồi chung phòng thoại (không cần bấm xem stream) là hệ thống tự nhận diện và tự tính giờ. Nếu phòng trống (0 người), bộ đếm sẽ tự tạm dừng.
               </div>
             </div>
 
