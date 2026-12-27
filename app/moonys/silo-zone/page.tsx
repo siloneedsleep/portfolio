@@ -75,12 +75,12 @@ export default async function SiloZonePage({
   }
 
   return (
-    <div className="min-h-screen bg-[#08090D] text-[#EDEDEF]">
-      <header className="sticky top-0 z-20 border-b border-white/[0.08] bg-[#08090D]/85 backdrop-blur-md">
+    <div className="min-h-screen bg-transparent text-[#EDEDEF]">
+      <header className="sticky top-0 z-20 border-b border-white/[0.14] bg-[#140B29]/55 backdrop-blur-2xl">
         <div className="mx-auto flex h-14 max-w-[1180px] items-center justify-between gap-3 px-4 sm:px-6">
           <Link
             href="/moonys"
-            className="inline-flex items-center gap-2 text-xs font-medium text-[#8A8F98] transition-colors hover:text-[#EDEDEF]"
+            className="inline-flex items-center gap-2 text-xs font-medium text-[#C7CAD1] transition-colors hover:text-[#EDEDEF]"
           >
             <ArrowLeft size={14} strokeWidth={1.5} />
             <span>Về Moonys Hub</span>
@@ -91,7 +91,7 @@ export default async function SiloZonePage({
           </div>
           <Link
             href="/moonys/login"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] border-t-white/[0.16] bg-[#11131A] px-3 text-xs font-medium text-[#EDEDEF] transition-colors hover:bg-[#171A24]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-white/[0.16] border-t-white/[0.26] bg-white/[0.06] px-3.5 text-xs font-medium text-[#EDEDEF] backdrop-blur-md transition-colors hover:bg-white/[0.12]"
           >
             <LogIn size={13} strokeWidth={1.5} />
             <span>Đăng nhập</span>

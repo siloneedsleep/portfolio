@@ -129,30 +129,30 @@ export function DiscordPresenceCard({
   const visibleButtons = (buttons || []).filter((b) => b.label.trim() && b.url.trim()).slice(0, 2);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/[0.08] border-t-white/[0.16] bg-[#11131A]">
-      {/* Profile Banner */}
-      <div className="relative h-24 bg-[#181B26]">
+    <div className="mapp-v2-glass-panel overflow-hidden">
+      {/* Translucent Liquid Glass Banner */}
+      <div className="relative h-24 border-b border-white/[0.12]">
         <div
           className="absolute inset-0"
           style={{
             background:
               type === 1 && presenceEnabled
-                ? "linear-gradient(125deg, #27173E 0%, #141622 65%, #11131A 100%)"
-                : "linear-gradient(125deg, #1B1E2E 0%, #12141D 60%, #0C0E14 100%)",
+                ? "linear-gradient(135deg, rgba(168, 85, 247, 0.34) 0%, rgba(59, 25, 112, 0.36) 55%, rgba(16, 10, 34, 0.45) 100%)"
+                : "linear-gradient(135deg, rgba(184, 169, 255, 0.22) 0%, rgba(42, 24, 78, 0.32) 58%, rgba(15, 10, 32, 0.42) 100%)",
           }}
         />
         <div className="absolute right-3 top-3 flex items-center gap-1.5">
           {isStreamActive ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F23F43]/40 bg-[#F23F43]/15 px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#FECACA]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F23F43]/45 bg-[#F23F43]/20 px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#FECACA] backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-[#F23F43]" />
               Live trên Discord
             </span>
           ) : isLivePreview ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-[#08090D]/75 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#EDEDEF]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.2] bg-white/[0.08] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#EDEDEF] backdrop-blur-md">
               Xem trước trực tiếp
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.10] bg-[#08090D]/70 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#8A8F98]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.16] bg-white/[0.06] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#C7CAD1] backdrop-blur-md">
               Hồ sơ Discord
             </span>
           )}
@@ -162,7 +162,7 @@ export function DiscordPresenceCard({
       {/* Avatar & Identity */}
       <div className="px-5 pb-5">
         <div className="-mt-11 mb-3 flex items-end justify-between gap-3">
-          <div className="relative h-20 w-20 shrink-0 rounded-full bg-[#11131A] p-1">
+          <div className="relative h-20 w-20 shrink-0 rounded-full border border-white/[0.22] bg-[#160E2B]/80 p-1 backdrop-blur-xl">
             {avatarUrl && !avatarErr ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -171,36 +171,36 @@ export function DiscordPresenceCard({
                 width={72}
                 height={72}
                 onError={() => setAvatarErr(true)}
-                className="h-[72px] w-[72px] rounded-full object-cover"
+                className="h-[70px] w-[70px] rounded-full object-cover"
               />
             ) : (
-              <div className="grid h-[72px] w-[72px] place-items-center rounded-full border border-white/[0.08] bg-[#191C28] text-xl font-semibold text-[#EDEDEF]">
+              <div className="grid h-[70px] w-[70px] place-items-center rounded-full border border-white/[0.14] bg-white/[0.06] text-xl font-semibold text-[#EDEDEF]">
                 {resolvedName.charAt(0).toUpperCase()}
               </div>
             )}
 
-            {/* Authentic Discord Status Dot */}
+            {/* Discord Status Dot */}
             <span
               title={statusMeta.label}
-              className="absolute bottom-1 right-1 grid h-6 w-6 place-items-center rounded-full bg-[#11131A]"
+              className="absolute bottom-0.5 right-0.5 grid h-6 w-6 place-items-center rounded-full bg-[#150E2A]"
             >
               {effectiveStatus === "online" ? (
                 <span className="h-4 w-4 rounded-full bg-[#23A55A]" />
               ) : effectiveStatus === "idle" ? (
                 <span className="relative h-4 w-4 rounded-full bg-[#F0B232]">
-                  <span className="absolute -left-0.5 -top-0.5 h-3 w-3 rounded-full bg-[#11131A]" />
+                  <span className="absolute -left-0.5 -top-0.5 h-3 w-3 rounded-full bg-[#150E2A]" />
                 </span>
               ) : effectiveStatus === "dnd" ? (
                 <span className="grid h-4 w-4 place-items-center rounded-full bg-[#F23F43]">
-                  <span className="h-[3px] w-2.5 rounded-full bg-[#11131A]" />
+                  <span className="h-[3px] w-2.5 rounded-full bg-[#150E2A]" />
                 </span>
               ) : (
-                <span className="h-4 w-4 rounded-full border-[3px] border-[#80848E] bg-[#11131A]" />
+                <span className="h-4 w-4 rounded-full border-[3px] border-[#80848E] bg-[#150E2A]" />
               )}
             </span>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[11px] text-[#8A8F98]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.15] bg-white/[0.06] px-3 py-1 text-[11px] text-[#E2E4EC] backdrop-blur-md">
             <span
               className="h-2 w-2 rounded-full"
               style={{ backgroundColor: statusMeta.color }}
@@ -213,15 +213,15 @@ export function DiscordPresenceCard({
           <div className="truncate text-lg font-semibold tracking-tight text-[#EDEDEF]">
             {resolvedName}
           </div>
-          <div className="truncate font-mono text-xs text-[#8A8F98]">
+          <div className="truncate font-mono text-xs text-[#A3A8B8]">
             {resolvedTag}
           </div>
         </div>
 
         {/* Custom Status (type 4) */}
         {presenceEnabled && type === 4 ? (
-          <div className="mt-4 rounded-lg border border-white/[0.08] bg-[#0B0D12] px-3.5 py-2.5">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-[#8A8F98]">
+          <div className="mt-4 rounded-2xl border border-white/[0.14] border-t-white/[0.24] bg-white/[0.05] px-4 py-3 backdrop-blur-md">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-[#A3A8B8]">
               {ACTIVITY_TYPE_LABELS[4]}
             </div>
             <div className="mt-1 text-sm text-[#EDEDEF]">
@@ -232,18 +232,18 @@ export function DiscordPresenceCard({
 
         {/* Rich Activity Block (types 0, 1, 2, 3, 5) */}
         {presenceEnabled && type !== 4 ? (
-          <div className="mt-4 rounded-lg border border-white/[0.08] bg-[#0B0D12] p-3.5">
+          <div className="mt-4 rounded-2xl border border-white/[0.14] border-t-white/[0.24] bg-white/[0.05] p-3.5 backdrop-blur-md">
             <div className="mb-2.5 flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#EDEDEF]">
                 {type === 1 ? (
                   <span className="h-2 w-2 rounded-full bg-[#9147FF]" />
                 ) : (
-                  <Radio size={12} strokeWidth={1.5} className="text-[#8A8F98]" />
+                  <Radio size={12} strokeWidth={1.5} className="text-[#C7CAD1]" />
                 )}
                 {ACTIVITY_TYPE_LABELS[type]}
               </span>
               {elapsed ? (
-                <span className="font-mono text-[11px] tabular-nums text-[#8A8F98]">
+                <span className="font-mono text-[11px] tabular-nums text-[#A3A8B8]">
                   {elapsed}
                 </span>
               ) : null}
@@ -259,10 +259,10 @@ export function DiscordPresenceCard({
                     width={64}
                     height={64}
                     onError={() => setLargeErr(true)}
-                    className="h-16 w-16 rounded-lg border border-white/[0.08] object-cover"
+                    className="h-16 w-16 rounded-xl border border-white/[0.16] object-cover"
                   />
                 ) : (
-                  <div className="grid h-16 w-16 place-items-center rounded-lg border border-white/[0.08] bg-[#161923] text-[#8A8F98]">
+                  <div className="grid h-16 w-16 place-items-center rounded-xl border border-white/[0.14] bg-white/[0.06] text-[#A3A8B8]">
                     <Radio size={22} strokeWidth={1.5} />
                   </div>
                 )}
@@ -275,7 +275,7 @@ export function DiscordPresenceCard({
                     width={24}
                     height={24}
                     onError={() => setSmallErr(true)}
-                    className="absolute -bottom-1 -right-1 h-6 w-6 rounded-full border-2 border-[#0B0D12] bg-[#161923] object-cover"
+                    className="absolute -bottom-1 -right-1 h-6 w-6 rounded-full border-2 border-[#170F2E] bg-[#1E1438] object-cover"
                   />
                 ) : null}
               </div>
@@ -285,13 +285,13 @@ export function DiscordPresenceCard({
                   {name.trim() || "Moonys Hub"}
                 </div>
                 {details.trim() ? (
-                  <div className="truncate text-xs text-[#C7CAD1]">{details.trim()}</div>
+                  <div className="truncate text-xs text-[#D5D8E2]">{details.trim()}</div>
                 ) : null}
                 {state.trim() ? (
-                  <div className="truncate text-xs text-[#8A8F98]">{state.trim()}</div>
+                  <div className="truncate text-xs text-[#A3A8B8]">{state.trim()}</div>
                 ) : null}
                 {type === 1 && streamUrl?.trim() ? (
-                  <div className="truncate pt-0.5 font-mono text-[10.5px] text-[#8A8F98]">
+                  <div className="truncate pt-0.5 font-mono text-[10.5px] text-[#A3A8B8]">
                     {streamUrl.trim()}
                   </div>
                 ) : null}
@@ -306,10 +306,10 @@ export function DiscordPresenceCard({
                     href={btn.url}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-white/[0.08] bg-white/[0.06] px-3 text-xs font-medium text-[#EDEDEF] transition-colors hover:border-white/[0.16] hover:bg-white/[0.10]"
+                    className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-xl border border-white/[0.16] border-t-white/[0.26] bg-white/[0.08] px-3 text-xs font-medium text-[#EDEDEF] backdrop-blur-md transition-colors hover:bg-white/[0.14]"
                   >
                     <span className="truncate">{btn.label}</span>
-                    <ExternalLink size={11.5} strokeWidth={1.5} className="shrink-0 opacity-70" />
+                    <ExternalLink size={11.5} strokeWidth={1.5} className="shrink-0 opacity-75" />
                   </a>
                 ))}
               </div>
@@ -318,7 +318,7 @@ export function DiscordPresenceCard({
         ) : null}
 
         {!presenceEnabled ? (
-          <div className="mt-4 rounded-lg border border-dashed border-white/[0.10] bg-[#0B0D12]/60 px-3.5 py-4 text-center text-xs text-[#8A8F98]">
+          <div className="mt-4 rounded-2xl border border-dashed border-white/[0.16] bg-white/[0.03] px-3.5 py-4 text-center text-xs text-[#A3A8B8]">
             Custom Presence đang tắt. Tài khoản chỉ hiển thị trạng thái mặc định của Discord.
           </div>
         ) : null}

@@ -7,13 +7,13 @@ import {
   Clock,
   Eye,
   EyeOff,
+  Info,
   KeyRound,
   Lock,
   Plus,
   Radio,
   RefreshCw,
   Save,
-  ShieldCheck,
   Trash2,
   Unlock,
   Upload,
@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { TactileButton, TactileCard } from "@/components/nocturne";
 import type {
   AdminSiloZoneConfig,
   PublicSiloZoneStatus,
@@ -41,12 +40,9 @@ type SiloZoneHubProps = {
 type FormDraft = {
   channel_id: string;
   auto_stream: boolean;
-  alt_viewer_enabled: boolean;
   discord_token: string;
-  alt_token: string;
   cf_cookie: string;
   clear_discord_token: boolean;
-  clear_alt_token: boolean;
   clear_cf_cookie: boolean;
   total_stream_hours_override: string;
   presence_enabled: boolean;
@@ -79,6 +75,21 @@ const TYPE_OPTIONS: Array<{ value: SiloPresenceType; label: string }> = [
   { value: 5, label: "Đang thi đấu (5)" },
 ];
 
+const GLASS_SUBCARD =
+  "rounded-2xl border border-white/[0.13] border-t-white/[0.24] bg-white/[0.045] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]";
+
+const GLASS_INPUT =
+  "h-10 w-full rounded-xl border border-white/[0.14] border-t-white/[0.22] bg-white/[0.05] px-3.5 text-sm text-[#EDEDEF] placeholder:text-[#8A8F98]/70 backdrop-blur-md outline-none transition-colors focus:border-white/[0.32] focus:bg-white/[0.08]";
+
+const GLASS_BTN_SECONDARY =
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-white/[0.15] border-t-white/[0.26] bg-white/[0.06] text-[#EDEDEF] backdrop-blur-md transition-[background-color,border-color,transform] duration-150 hover:border-white/[0.26] hover:bg-white/[0.12] active:scale-[0.985] disabled:pointer-events-none disabled:opacity-45";
+
+const GLASS_BTN_PRIMARY =
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-[#B8A9FF] font-medium text-[#08090D] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_10px_28px_rgba(184,169,255,0.22)] transition-[background-color,transform] duration-150 hover:bg-[#C6B9FF] active:scale-[0.985] disabled:pointer-events-none disabled:opacity-45";
+
+const GLASS_BTN_DANGER =
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-[#F43F5E]/30 bg-[#F43F5E]/[0.10] text-[#FDA4AF] backdrop-blur-md transition-colors hover:border-[#F43F5E]/55 hover:bg-[#F43F5E]/22 hover:text-white";
+
 function formatDurationHMS(secondsRaw: number): string {
   const sec = Math.max(0, Math.floor(secondsRaw));
   const h = Math.floor(sec / 3600);
@@ -105,12 +116,9 @@ function configToDraft(cfg: AdminSiloZoneConfig): FormDraft {
   return {
     channel_id: cfg.channel_id || "",
     auto_stream: Boolean(cfg.auto_stream),
-    alt_viewer_enabled: Boolean(cfg.alt_viewer_enabled),
     discord_token: "",
-    alt_token: "",
     cf_cookie: "",
     clear_discord_token: false,
-    clear_alt_token: false,
     clear_cf_cookie: false,
     total_stream_hours_override: "",
     presence_enabled: Boolean(cfg.presence_enabled),
@@ -147,33 +155,30 @@ function ToggleSwitch({
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex w-full items-center justify-between gap-4 rounded-lg border border-white/[0.08] bg-[#0B0D12] px-3.5 py-2.5 text-left transition-colors hover:border-white/[0.14]"
+      className={`${GLASS_SUBCARD} flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-white/[0.075]`}
     >
       <div className="min-w-0">
         <div className="text-sm font-medium text-[#EDEDEF]">{label}</div>
         {description ? (
-          <div className="mt-0.5 text-xs text-[#8A8F98]">{description}</div>
+          <div className="mt-0.5 text-xs text-[#A3A8B8]">{description}</div>
         ) : null}
       </div>
       <span
         className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
           checked
-            ? "border-white/20 bg-[#B8A9FF]"
-            : "border-white/[0.12] bg-white/[0.06]"
+            ? "border-white/30 bg-[#B8A9FF]"
+            : "border-white/[0.18] bg-white/[0.08]"
         }`}
       >
         <span
           className={`inline-block h-3.5 w-3.5 rounded-full transition-transform ${
-            checked ? "translate-x-[18px] bg-[#08090D]" : "translate-x-[2px] bg-[#8A8F98]"
+            checked ? "translate-x-[18px] bg-[#08090D]" : "translate-x-[2px] bg-[#C7CAD1]"
           }`}
         />
       </span>
     </button>
   );
 }
-
-const INPUT_CLASS =
-  "h-10 w-full rounded-lg border border-white/[0.08] bg-[#0B0D12] px-3 text-sm text-[#EDEDEF] placeholder:text-[#5E636E] outline-none transition-colors focus:border-white/[0.24]";
 
 export function SiloZoneHub({
   initialStatus,
@@ -197,7 +202,6 @@ export function SiloZoneHub({
   const [saving, setSaving] = useState(false);
 
   const [showMainToken, setShowMainToken] = useState(false);
-  const [showAltToken, setShowAltToken] = useState(false);
   const [showCookie, setShowCookie] = useState(false);
   const [newPresetLabel, setNewPresetLabel] = useState("");
   const [uploadingSlot, setUploadingSlot] = useState<"large" | "small" | null>(null);
@@ -316,9 +320,9 @@ export function SiloZoneHub({
       const payload: Record<string, unknown> = {
         channel_id: draft.channel_id.trim(),
         auto_stream: draft.auto_stream,
-        alt_viewer_enabled: draft.alt_viewer_enabled,
+        alt_viewer_enabled: false,
+        clear_alt_token: true,
         clear_discord_token: draft.clear_discord_token,
-        clear_alt_token: draft.clear_alt_token,
         clear_cf_cookie: draft.clear_cf_cookie,
         presence_enabled: draft.presence_enabled,
         presence_status: draft.presence_status,
@@ -336,7 +340,6 @@ export function SiloZoneHub({
         presets: draft.presets,
       };
       if (draft.discord_token.trim()) payload.discord_token = draft.discord_token.trim();
-      if (draft.alt_token.trim()) payload.alt_token = draft.alt_token.trim();
       if (draft.cf_cookie.trim()) payload.cf_cookie = draft.cf_cookie.trim();
       if (draft.total_stream_hours_override.trim() !== "") {
         payload.total_stream_hours_override = Number(draft.total_stream_hours_override);
@@ -516,25 +519,25 @@ export function SiloZoneHub({
         return {
           label: `Đang Live · ${status.viewers} người xem`,
           dotColor: "#F23F43",
-          cls: "border-[#F23F43]/35 bg-[#F23F43]/12 text-[#FECACA]",
+          cls: "border-[#F23F43]/40 bg-[#F23F43]/16 text-[#FECACA]",
         };
       case "paused":
         return {
           label: "Tạm dừng - 0 người xem",
           dotColor: "#F0B232",
-          cls: "border-[#F0B232]/35 bg-[#F0B232]/12 text-[#FDE68A]",
+          cls: "border-[#F0B232]/40 bg-[#F0B232]/16 text-[#FDE68A]",
         };
       case "standby":
         return {
           label: "Trực tuyến · Chờ Go Live",
           dotColor: "#23A55A",
-          cls: "border-[#23A55A]/35 bg-[#23A55A]/12 text-[#A7F3D0]",
+          cls: "border-[#23A55A]/40 bg-[#23A55A]/16 text-[#A7F3D0]",
         };
       default:
         return {
           label: "Offline",
           dotColor: "#80848E",
-          cls: "border-white/[0.10] bg-white/[0.04] text-[#8A8F98]",
+          cls: "border-white/[0.16] bg-white/[0.06] text-[#C7CAD1]",
         };
     }
   })();
@@ -572,25 +575,25 @@ export function SiloZoneHub({
   const tier = status.tier_progress;
 
   return (
-    <div className="mx-auto w-full max-w-[1180px] space-y-6 pb-8">
-      {/* Page Header */}
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.08] pb-5">
+    <div className="mx-auto w-full max-w-[1180px] space-y-6 pb-10">
+      {/* Liquid Glass Hero Header */}
+      <header className="mapp-v2-glass-panel flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
         <div className="space-y-1.5">
-          <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#8A8F98]">
-            <Radio size={13} strokeWidth={1.5} />
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.16] bg-white/[0.06] px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#D8D0F5] backdrop-blur-md">
+            <Radio size={12.5} strokeWidth={1.5} className="text-[#B8A9FF]" />
             <span>Silo Zone · AutoBadge &amp; Presence</span>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-[#EDEDEF] sm:text-[28px]">
             Trung tâm điều phối Silo Zone
           </h1>
-          <p className="max-w-2xl text-sm text-[#8A8F98]">
-            Theo dõi phiên Go Live, tiến độ huy hiệu Stream và đồng bộ Custom Presence trực tiếp tới host Pterodactyl 24/7.
+          <p className="max-w-2xl text-sm text-[#A3A8B8]">
+            Theo dõi phiên Go Live, tiến độ huy hiệu Stream và đồng bộ Custom Presence trực tiếp với host Pterodactyl 24/7.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <span
-            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium ${liveBadge.cls}`}
+            className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium backdrop-blur-md ${liveBadge.cls}`}
           >
             <span
               className="h-2 w-2 rounded-full"
@@ -598,11 +601,11 @@ export function SiloZoneHub({
             />
             {liveBadge.label}
           </span>
-          <TactileButton
-            variant="secondary"
-            size="sm"
+          <button
+            type="button"
             onClick={() => void fetchStatus(true)}
             disabled={refreshing}
+            className={`${GLASS_BTN_SECONDARY} h-8 px-3.5 text-xs`}
           >
             <RefreshCw
               size={13.5}
@@ -610,21 +613,21 @@ export function SiloZoneHub({
               className={refreshing ? "animate-spin" : undefined}
             />
             <span>Làm mới</span>
-          </TactileButton>
+          </button>
         </div>
       </header>
 
-      {/* Public View: Status + Discord Presence Preview */}
+      {/* Public View: Liquid Glass Telemetry + Discord Presence Preview */}
       <section className="grid gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.95fr)]">
         <div className="space-y-5">
-          {/* Live Telemetry Card */}
-          <TactileCard className="p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-4">
+          {/* Live Telemetry Glass Card */}
+          <div className="mapp-v2-glass-panel p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.10] pb-4">
               <div>
                 <h2 className="text-base font-semibold text-[#EDEDEF]">
                   Trạng thái thời gian thực
                 </h2>
-                <p className="mt-0.5 text-xs text-[#8A8F98]">
+                <p className="mt-0.5 text-xs text-[#A3A8B8]">
                   Cập nhật gần nhất:{" "}
                   <span className="font-mono text-[#EDEDEF]">
                     {formatRelativeTime(status.last_heartbeat_at, tickNowMs)}
@@ -632,62 +635,46 @@ export function SiloZoneHub({
                   · Quá 45s không heartbeat tự chuyển Offline
                 </p>
               </div>
-              <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 font-mono text-[11px] text-[#8A8F98]">
+              <span className="rounded-full border border-white/[0.15] bg-white/[0.06] px-3 py-1 font-mono text-[11px] text-[#D5D8E2] backdrop-blur-md">
                 v{status.config_version}
               </span>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-lg border border-white/[0.06] bg-[#0B0D12] p-3.5">
-                <div className="flex items-center gap-1.5 text-[11px] text-[#8A8F98]">
-                  <Users size={13} strokeWidth={1.5} />
-                  <span>Người xem VC</span>
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className={`${GLASS_SUBCARD} p-4`}>
+                <div className="flex items-center gap-1.5 text-[11px] text-[#A3A8B8]">
+                  <Users size={13.5} strokeWidth={1.5} />
+                  <span>Người xem trong VC</span>
                 </div>
-                <div className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-[#EDEDEF]">
+                <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#EDEDEF]">
                   {status.viewers}
                 </div>
               </div>
 
-              <div className="rounded-lg border border-white/[0.06] bg-[#0B0D12] p-3.5">
-                <div className="flex items-center gap-1.5 text-[11px] text-[#8A8F98]">
-                  <Clock size={13} strokeWidth={1.5} />
+              <div className={`${GLASS_SUBCARD} p-4`}>
+                <div className="flex items-center gap-1.5 text-[11px] text-[#A3A8B8]">
+                  <Clock size={13.5} strokeWidth={1.5} />
                   <span>Phiên hiện tại</span>
                 </div>
-                <div className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-[#EDEDEF]">
+                <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#EDEDEF]">
                   {formatDurationHMS(displaySessionSec)}
                 </div>
               </div>
 
-              <div className="rounded-lg border border-white/[0.06] bg-[#0B0D12] p-3.5">
-                <div className="flex items-center gap-1.5 text-[11px] text-[#8A8F98]">
-                  <Video size={13} strokeWidth={1.5} />
+              <div className={`${GLASS_SUBCARD} p-4`}>
+                <div className="flex items-center gap-1.5 text-[11px] text-[#A3A8B8]">
+                  <Video size={13.5} strokeWidth={1.5} />
                   <span>Tổng giờ tích lũy</span>
                 </div>
-                <div className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-[#EDEDEF]">
+                <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#EDEDEF]">
                   {status.total_stream_hours.toFixed(2)}h
-                </div>
-              </div>
-
-              <div className="rounded-lg border border-white/[0.06] bg-[#0B0D12] p-3.5">
-                <div className="flex items-center gap-1.5 text-[11px] text-[#8A8F98]">
-                  <ShieldCheck size={13} strokeWidth={1.5} />
-                  <span>Acc phụ</span>
-                </div>
-                <div className="mt-1.5 flex items-center gap-2 text-sm font-medium text-[#EDEDEF]">
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{
-                      backgroundColor: status.alt_viewer_online ? "#23A55A" : "#80848E",
-                    }}
-                  />
-                  <span>{status.alt_viewer_online ? "Đang xem" : "Ngoại tuyến"}</span>
                 </div>
               </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#8A8F98]">
-              <span>
-                Kênh thoại:{" "}
+            <div className="mt-4 flex flex-wrap items-center gap-2.5 text-xs text-[#A3A8B8]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.05] px-3 py-1 backdrop-blur-md">
+                <span>Kênh thoại:</span>
                 <span className="font-mono text-[#EDEDEF]">
                   {status.channel_name
                     ? `#${status.channel_name}`
@@ -696,22 +683,25 @@ export function SiloZoneHub({
                       : "Chưa cấu hình"}
                 </span>
               </span>
-              <span>
-                Auto Stream:{" "}
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.05] px-3 py-1 backdrop-blur-md">
+                <span>Auto Stream:</span>
                 <span className="text-[#EDEDEF]">
-                  {status.auto_stream ? "Bật" : "Tắt"}
-                </span>
-              </span>
-              <span>
-                Alt Viewer (Op 20):{" "}
-                <span className="text-[#EDEDEF]">
-                  {status.alt_viewer_enabled ? "Bật" : "Tắt"}
+                  {status.auto_stream ? "Đang bật" : "Đang tắt"}
                 </span>
               </span>
             </div>
 
+            {/* Stream Viewer Requirement Notice */}
+            <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-white/[0.16] border-t-white/[0.26] bg-white/[0.055] px-4 py-3 text-xs text-[#D5D8E2] backdrop-blur-md">
+              <Info size={15} strokeWidth={1.5} className="mt-0.5 shrink-0 text-[#B8A9FF]" />
+              <div className="min-w-0 leading-relaxed">
+                <strong className="font-medium text-[#EDEDEF]">Lưu ý tính giờ Stream:</strong>{" "}
+                Discord chỉ tính giờ khi có ít nhất <strong>1 người xem</strong> trong phòng thoại. Hãy tự đăng nhập acc phụ bằng app Discord / trình duyệt trên thiết bị của bạn (hoặc rủ bạn bè) vào ngồi chung kênh thoại — stream một mình (0 người xem) sẽ tự tạm dừng tính giờ.
+              </div>
+            </div>
+
             {status.last_error ? (
-              <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-[#F43F5E]/25 bg-[#F43F5E]/[0.06] px-3.5 py-2.5 text-xs text-[#FDA4AF]">
+              <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-[#F43F5E]/35 bg-[#F43F5E]/[0.10] px-4 py-3 text-xs text-[#FDA4AF] backdrop-blur-md">
                 <AlertCircle size={15} strokeWidth={1.5} className="mt-0.5 shrink-0" />
                 <div className="min-w-0 break-words">
                   <strong className="font-medium text-[#FECACA]">Cảnh báo gần nhất:</strong>{" "}
@@ -719,16 +709,16 @@ export function SiloZoneHub({
                 </div>
               </div>
             ) : null}
-          </TactileCard>
+          </div>
 
-          {/* Stream Badge Tier Progress */}
-          <TactileCard className="p-5">
+          {/* Stream Badge Tier Progress Glass Card */}
+          <div className="mapp-v2-glass-panel p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold text-[#EDEDEF]">
                   Tiến độ huy hiệu Stream Discord
                 </h2>
-                <p className="mt-0.5 text-xs text-[#8A8F98]">
+                <p className="mt-0.5 text-xs text-[#A3A8B8]">
                   {tier.currentTier
                     ? `Đang ở Cấp ${tier.currentTier.tier} · ${tier.currentTier.name} (${tier.currentTier.hours.toLocaleString("vi-VN")} giờ)`
                     : "Chưa mở khóa Cấp 1 (Newcomer · 1 giờ)"}
@@ -746,21 +736,21 @@ export function SiloZoneHub({
               </div>
             </div>
 
-            <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+            <div className="mt-3.5 h-2.5 w-full overflow-hidden rounded-full border border-white/[0.12] bg-white/[0.06]">
               <div
                 className="h-full rounded-full bg-[#B8A9FF] transition-all duration-500"
                 style={{ width: `${Math.max(0, Math.min(100, tier.progressPercent))}%` }}
               />
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
               {tier.tiers.map((item) => (
                 <div
                   key={item.tier}
-                  className={`rounded-lg border px-2.5 py-2 text-xs ${
+                  className={`rounded-xl border px-3 py-2.5 text-xs backdrop-blur-md transition-colors ${
                     item.unlocked
-                      ? "border-white/[0.16] bg-white/[0.05] text-[#EDEDEF]"
-                      : "border-white/[0.06] bg-[#0B0D12] text-[#8A8F98]"
+                      ? "border-white/[0.24] border-t-white/[0.34] bg-white/[0.10] text-[#EDEDEF]"
+                      : "border-white/[0.10] bg-white/[0.03] text-[#A3A8B8]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1 font-mono text-[10.5px]">
@@ -776,16 +766,16 @@ export function SiloZoneHub({
                 </div>
               ))}
             </div>
-          </TactileCard>
+          </div>
         </div>
 
         {/* Right Column: Discord Presence Preview */}
         <aside className="space-y-3">
-          <div className="flex items-center justify-between px-0.5">
+          <div className="flex items-center justify-between px-1">
             <h2 className="text-sm font-medium text-[#EDEDEF]">
               Discord Presence Preview
             </h2>
-            <span className="font-mono text-[11px] text-[#8A8F98]">
+            <span className="rounded-full border border-white/[0.14] bg-white/[0.05] px-2.5 py-0.5 font-mono text-[10.5px] text-[#C7CAD1] backdrop-blur-md">
               {draft ? "Đồng bộ bản nháp" : "Dữ liệu thực tế"}
             </span>
           </div>
@@ -801,55 +791,56 @@ export function SiloZoneHub({
         </aside>
       </section>
 
-      {/* Admin Panel */}
+      {/* Admin Panel (Liquid Glass) */}
       <section aria-label="Bảng điều khiển quản trị Silo Zone">
         {!unlocked ? (
-          <TactileCard className="p-5 sm:p-6">
+          <div className="mapp-v2-glass-panel p-5 sm:p-6">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#EDEDEF]">
-                  <Lock size={15} strokeWidth={1.5} className="text-[#8A8F98]" />
+                  <Lock size={15} strokeWidth={1.5} className="text-[#B8A9FF]" />
                   <span>Khu vực quản trị cấu hình</span>
                 </div>
-                <p className="text-xs text-[#8A8F98]">
-                  Nhập mã PIN hoặc mật khẩu quản trị (<code>SILO_ADMIN_SECRET</code>) để chỉnh Channel ID, token mã hóa AES-256-GCM và Custom Presence.
+                <p className="text-xs text-[#A3A8B8]">
+                  Nhập mật khẩu quản trị (<code>SILO_ADMIN_SECRET</code>) để chỉnh Channel ID, token mã hóa AES-256-GCM và Custom Presence.
                 </p>
               </div>
 
-              <form onSubmit={(e) => void handleUnlock(e)} className="flex w-full max-w-md flex-col gap-2 sm:flex-row">
+              <form
+                onSubmit={(e) => void handleUnlock(e)}
+                className="flex w-full max-w-md flex-col gap-2 sm:flex-row"
+              >
                 <input
                   type="password"
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value)}
-                  placeholder="Nhập mã PIN / mật khẩu admin..."
+                  placeholder="Nhập mật khẩu quản trị..."
                   autoComplete="current-password"
-                  className={INPUT_CLASS}
+                  className={GLASS_INPUT}
                 />
-                <TactileButton
+                <button
                   type="submit"
-                  variant="primary"
-                  size="md"
                   disabled={unlocking}
-                  className="shrink-0"
+                  className={`${GLASS_BTN_PRIMARY} h-10 shrink-0 px-4 text-sm`}
                 >
                   <Unlock size={14} strokeWidth={1.5} />
                   <span>{unlocking ? "Đang mở..." : "Mở khóa"}</span>
-                </TactileButton>
+                </button>
               </form>
             </div>
             {authError ? (
               <p className="mt-3 text-xs text-[#FDA4AF]">{authError}</p>
             ) : null}
-          </TactileCard>
+          </div>
         ) : (
-          <TactileCard className="p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+          <div className="mapp-v2-glass-panel p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.10] pb-4">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2 text-base font-semibold text-[#EDEDEF]">
                   <KeyRound size={16} strokeWidth={1.5} className="text-[#B8A9FF]" />
                   <span>Bảng điều khiển Silo Zone</span>
                 </div>
-                <p className="text-xs text-[#8A8F98]">
+                <p className="text-xs text-[#A3A8B8]">
                   Phiên bản cấu hình:{" "}
                   <span className="font-mono text-[#EDEDEF]">
                     v{config?.config_version ?? status.config_version}
@@ -857,18 +848,18 @@ export function SiloZoneHub({
                   · Thay đổi tự đồng bộ sang Pterodactyl sau ~10–15 giây (không cần restart).
                 </p>
               </div>
-              <TactileButton
-                variant="secondary"
-                size="sm"
+              <button
+                type="button"
                 onClick={() => void handleLock()}
+                className={`${GLASS_BTN_SECONDARY} h-8 px-3.5 text-xs`}
               >
                 <Lock size={13.5} strokeWidth={1.5} />
                 <span>Khóa lại</span>
-              </TactileButton>
+              </button>
             </div>
 
             {loadingConfig || !draft || !config ? (
-              <div className="py-12 text-center text-sm text-[#8A8F98]">
+              <div className="py-12 text-center text-sm text-[#A3A8B8]">
                 Đang tải cấu hình từ MongoDB...
               </div>
             ) : (
@@ -876,7 +867,7 @@ export function SiloZoneHub({
                 {/* Group 1: AutoBadge & Encrypted Secrets */}
                 <div className="grid gap-6 lg:grid-cols-2">
                   <div className="space-y-4">
-                    <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#8A8F98]">
+                    <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#C7CAD1]">
                       AutoBadge Go Live
                     </h3>
 
@@ -891,25 +882,22 @@ export function SiloZoneHub({
                           setDraft({ ...draft, channel_id: e.target.value })
                         }
                         placeholder="Ví dụ: 123456789012345678"
-                        className={`${INPUT_CLASS} font-mono`}
+                        className={`${GLASS_INPUT} font-mono`}
                       />
                     </div>
 
-                    <div className="grid gap-2.5">
-                      <ToggleSwitch
-                        checked={draft.auto_stream}
-                        onChange={(next) => setDraft({ ...draft, auto_stream: next })}
-                        label="Auto Stream (Tự động Go Live)"
-                        description="Tự vào kênh thoại và phát Go Live ngay khi host khởi động."
-                      />
-                      <ToggleSwitch
-                        checked={draft.alt_viewer_enabled}
-                        onChange={(next) =>
-                          setDraft({ ...draft, alt_viewer_enabled: next })
-                        }
-                        label="Alt Viewer (Acc phụ tự xem Opcode 20)"
-                        description="Dùng token acc phụ vào chung kênh thoại để stream luôn được tính giờ."
-                      />
+                    <ToggleSwitch
+                      checked={draft.auto_stream}
+                      onChange={(next) => setDraft({ ...draft, auto_stream: next })}
+                      label="Auto Stream (Tự động Go Live)"
+                      description="Tự vào kênh thoại và phát Go Live ngay khi host khởi động."
+                    />
+
+                    <div className={`${GLASS_SUBCARD} flex items-start gap-2.5 p-3.5 text-xs text-[#D5D8E2]`}>
+                      <Info size={15} strokeWidth={1.5} className="mt-0.5 shrink-0 text-[#B8A9FF]" />
+                      <span className="leading-relaxed">
+                        Để tránh Discord khóa phiên do IP VPS, hãy tự log acc phụ bằng app Discord / trình duyệt thật và vào ngồi chung phòng thoại để hệ thống tính giờ.
+                      </span>
                     </div>
 
                     <div className="space-y-1.5">
@@ -928,13 +916,13 @@ export function SiloZoneHub({
                           })
                         }
                         placeholder={`Hiện tại: ${config.total_stream_hours.toFixed(2)} giờ (để trống = giữ nguyên)`}
-                        className={`${INPUT_CLASS} font-mono`}
+                        className={`${GLASS_INPUT} font-mono`}
                       />
                     </div>
                   </div>
 
                   <div className="space-y-4">
-                    <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#8A8F98]">
+                    <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#C7CAD1]">
                       Xác thực mã hóa AES-256-GCM
                     </h3>
 
@@ -947,7 +935,7 @@ export function SiloZoneHub({
                             className={`font-mono text-[10.5px] ${
                               config.has_token && !draft.clear_discord_token
                                 ? "text-[#A7F3D0]"
-                                : "text-[#8A8F98]"
+                                : "text-[#A3A8B8]"
                             }`}
                           >
                             {draft.clear_discord_token
@@ -986,80 +974,15 @@ export function SiloZoneHub({
                           }
                           placeholder="Để trống = giữ nguyên token cũ"
                           autoComplete="new-password"
-                          className={`${INPUT_CLASS} pr-10 font-mono`}
+                          className={`${GLASS_INPUT} pr-10 font-mono`}
                         />
                         <button
                           type="button"
                           aria-label="Hiện hoặc ẩn token chính"
                           onClick={() => setShowMainToken((v) => !v)}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8A8F98] hover:text-[#EDEDEF]"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A3A8B8] hover:text-[#EDEDEF]"
                         >
                           {showMainToken ? (
-                            <EyeOff size={15} strokeWidth={1.5} />
-                          ) : (
-                            <Eye size={15} strokeWidth={1.5} />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Alt Token */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-medium text-[#EDEDEF]">Alt Viewer Token</span>
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`font-mono text-[10.5px] ${
-                              config.has_alt_token && !draft.clear_alt_token
-                                ? "text-[#A7F3D0]"
-                                : "text-[#8A8F98]"
-                            }`}
-                          >
-                            {draft.clear_alt_token
-                              ? "Sẽ xóa khi lưu"
-                              : config.has_alt_token
-                                ? "Đã lưu mã hóa"
-                                : "Chưa cài"}
-                          </span>
-                          {config.has_alt_token ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setDraft({
-                                  ...draft,
-                                  clear_alt_token: !draft.clear_alt_token,
-                                  alt_token: "",
-                                })
-                              }
-                              className="text-[11px] text-[#FDA4AF] hover:underline"
-                            >
-                              {draft.clear_alt_token ? "Hoàn tác" : "Xóa"}
-                            </button>
-                          ) : null}
-                        </div>
-                      </div>
-                      <div className="relative">
-                        <input
-                          type={showAltToken ? "text" : "password"}
-                          value={draft.alt_token}
-                          onChange={(e) =>
-                            setDraft({
-                              ...draft,
-                              alt_token: e.target.value,
-                              clear_alt_token: false,
-                            })
-                          }
-                          placeholder="Để trống = giữ nguyên token acc phụ"
-                          autoComplete="new-password"
-                          className={`${INPUT_CLASS} pr-10 font-mono`}
-                        />
-                        <button
-                          type="button"
-                          aria-label="Hiện hoặc ẩn token acc phụ"
-                          onClick={() => setShowAltToken((v) => !v)}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8A8F98] hover:text-[#EDEDEF]"
-                        >
-                          {showAltToken ? (
                             <EyeOff size={15} strokeWidth={1.5} />
                           ) : (
                             <Eye size={15} strokeWidth={1.5} />
@@ -1079,7 +1002,7 @@ export function SiloZoneHub({
                             className={`font-mono text-[10.5px] ${
                               config.has_cookie && !draft.clear_cf_cookie
                                 ? "text-[#A7F3D0]"
-                                : "text-[#8A8F98]"
+                                : "text-[#A3A8B8]"
                             }`}
                           >
                             {draft.clear_cf_cookie
@@ -1118,13 +1041,13 @@ export function SiloZoneHub({
                           }
                           placeholder="Để trống = giữ nguyên cookie cũ"
                           autoComplete="new-password"
-                          className={`${INPUT_CLASS} pr-10 font-mono`}
+                          className={`${GLASS_INPUT} pr-10 font-mono`}
                         />
                         <button
                           type="button"
                           aria-label="Hiện hoặc ẩn cookie"
                           onClick={() => setShowCookie((v) => !v)}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8A8F98] hover:text-[#EDEDEF]"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A3A8B8] hover:text-[#EDEDEF]"
                         >
                           {showCookie ? (
                             <EyeOff size={15} strokeWidth={1.5} />
@@ -1135,41 +1058,39 @@ export function SiloZoneHub({
                       </div>
                     </div>
 
-                    <p className="text-[11.5px] text-[#8A8F98]">
-                      Mọi token/cookie được mã hóa phía máy chủ bằng <code>SILO_ENCRYPTION_KEY</code> trước khi ghi DB và không bao giờ trả ngược về trình duyệt.
+                    <p className="text-[11.5px] leading-relaxed text-[#A3A8B8]">
+                      Mọi token/cookie được mã hóa phía máy chủ bằng <code>SILO_ENCRYPTION_KEY</code> trước khi ghi MongoDB và không bao giờ trả ngược về trình duyệt.
                     </p>
                   </div>
                 </div>
 
                 {/* Group 2: Custom Presence Editor + Presets */}
-                <div className="space-y-5 border-t border-white/[0.08] pt-6">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#8A8F98]">
-                        Custom Presence Editor (Opcode 3)
-                      </h3>
-                      <p className="mt-1 text-xs text-[#8A8F98]">
-                        Áp dụng thẳng trên kết nối Gateway của streamer — đổi trạng thái ngay mà không ngắt Go Live.
-                      </p>
-                    </div>
+                <div className="space-y-5 border-t border-white/[0.10] pt-6">
+                  <div>
+                    <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#C7CAD1]">
+                      Custom Presence Editor (Opcode 3)
+                    </h3>
+                    <p className="mt-1 text-xs text-[#A3A8B8]">
+                      Áp dụng thẳng trên kết nối Gateway của streamer — đổi trạng thái &amp; ảnh/GIF ngay mà không ngắt Go Live.
+                    </p>
                   </div>
 
                   {/* Presets Bar */}
-                  <div className="space-y-2.5 rounded-lg border border-white/[0.06] bg-[#0B0D12] p-3.5">
+                  <div className={`${GLASS_SUBCARD} space-y-3 p-4`}>
                     <div className="flex items-center gap-1.5 text-xs font-medium text-[#EDEDEF]">
-                      <Bookmark size={13.5} strokeWidth={1.5} className="text-[#8A8F98]" />
+                      <Bookmark size={13.5} strokeWidth={1.5} className="text-[#B8A9FF]" />
                       <span>Presets 1-Click</span>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {draft.presets.map((preset) => (
                         <div
                           key={preset.id}
-                          className="inline-flex items-center overflow-hidden rounded-lg border border-white/[0.08] bg-[#11131A]"
+                          className="inline-flex items-center overflow-hidden rounded-xl border border-white/[0.15] border-t-white/[0.25] bg-white/[0.06] backdrop-blur-md"
                         >
                           <button
                             type="button"
                             onClick={() => applyPreset(preset)}
-                            className="px-3 py-1.5 text-xs font-medium text-[#EDEDEF] transition-colors hover:bg-white/[0.06]"
+                            className="px-3 py-1.5 text-xs font-medium text-[#EDEDEF] transition-colors hover:bg-white/[0.10]"
                           >
                             {preset.label}
                           </button>
@@ -1177,7 +1098,7 @@ export function SiloZoneHub({
                             type="button"
                             aria-label={`Xóa mẫu ${preset.label}`}
                             onClick={() => removePreset(preset.id)}
-                            className="border-l border-white/[0.06] px-2 py-1.5 text-[#8A8F98] transition-colors hover:bg-[#F43F5E]/15 hover:text-[#FDA4AF]"
+                            className="border-l border-white/[0.12] px-2 py-1.5 text-[#A3A8B8] transition-colors hover:bg-[#F43F5E]/20 hover:text-[#FDA4AF]"
                           >
                             <Trash2 size={12} strokeWidth={1.5} />
                           </button>
@@ -1190,17 +1111,16 @@ export function SiloZoneHub({
                         value={newPresetLabel}
                         onChange={(e) => setNewPresetLabel(e.target.value)}
                         placeholder="Tên mẫu mới (ví dụ: Treo Đêm)..."
-                        className="h-9 flex-1 rounded-lg border border-white/[0.08] bg-[#11131A] px-3 text-xs text-[#EDEDEF] placeholder:text-[#5E636E] outline-none focus:border-white/[0.22]"
+                        className="h-9 flex-1 rounded-xl border border-white/[0.14] bg-white/[0.05] px-3 text-xs text-[#EDEDEF] placeholder:text-[#8A8F98]/70 outline-none focus:border-white/[0.3]"
                       />
-                      <TactileButton
-                        variant="secondary"
-                        size="sm"
+                      <button
+                        type="button"
                         onClick={saveCurrentAsPreset}
-                        className="h-9 shrink-0"
+                        className={`${GLASS_BTN_SECONDARY} h-9 shrink-0 px-3.5 text-xs`}
                       >
                         <Plus size={13.5} strokeWidth={1.5} />
                         <span>Lưu thành mẫu</span>
-                      </TactileButton>
+                      </button>
                     </div>
                   </div>
 
@@ -1226,10 +1146,10 @@ export function SiloZoneHub({
                               onClick={() =>
                                 setDraft({ ...draft, presence_status: opt.value })
                               }
-                              className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
+                              className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs backdrop-blur-md transition-colors ${
                                 active
-                                  ? "border-white/[0.24] bg-white/[0.08] text-[#EDEDEF]"
-                                  : "border-white/[0.08] bg-[#0B0D12] text-[#8A8F98] hover:border-white/[0.14]"
+                                  ? "border-white/[0.30] border-t-white/[0.42] bg-white/[0.12] text-[#EDEDEF]"
+                                  : "border-white/[0.12] bg-white/[0.04] text-[#A3A8B8] hover:border-white/[0.22] hover:bg-white/[0.07]"
                               }`}
                             >
                               <span
@@ -1255,13 +1175,13 @@ export function SiloZoneHub({
                             presence_type: Number(e.target.value) as SiloPresenceType,
                           })
                         }
-                        className={INPUT_CLASS}
+                        className={GLASS_INPUT}
                       >
                         {TYPE_OPTIONS.map((opt) => (
                           <option
                             key={opt.value}
                             value={opt.value}
-                            className="bg-[#11131A] text-[#EDEDEF]"
+                            className="bg-[#160D2A] text-[#EDEDEF]"
                           >
                             {opt.label}
                           </option>
@@ -1283,7 +1203,7 @@ export function SiloZoneHub({
                           setDraft({ ...draft, presence_name: e.target.value })
                         }
                         placeholder="Moonys Hub"
-                        className={INPUT_CLASS}
+                        className={GLASS_INPUT}
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -1298,7 +1218,7 @@ export function SiloZoneHub({
                           setDraft({ ...draft, presence_details: e.target.value })
                         }
                         placeholder="Silo Zone · AutoBadge 24/7"
-                        className={INPUT_CLASS}
+                        className={GLASS_INPUT}
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -1313,7 +1233,7 @@ export function SiloZoneHub({
                           setDraft({ ...draft, presence_state: e.target.value })
                         }
                         placeholder="siloneedsleep.xyz/moonys"
-                        className={INPUT_CLASS}
+                        className={GLASS_INPUT}
                       />
                     </div>
                   </div>
@@ -1332,10 +1252,10 @@ export function SiloZoneHub({
                             setDraft({ ...draft, presence_large_image: e.target.value })
                           }
                           placeholder="https://... hoặc tải file .gif / .png"
-                          className={`${INPUT_CLASS} min-w-0 flex-1 font-mono text-xs`}
+                          className={`${GLASS_INPUT} min-w-0 flex-1 font-mono text-xs`}
                         />
                         <label
-                          className={`inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] border-t-white/[0.16] bg-[#11131A] px-3 text-xs font-medium text-[#EDEDEF] transition-colors hover:border-white/[0.16] hover:bg-[#171A24] ${
+                          className={`${GLASS_BTN_SECONDARY} h-10 shrink-0 cursor-pointer px-3.5 text-xs ${
                             uploadingSlot === "large" ? "pointer-events-none opacity-50" : ""
                           }`}
                         >
@@ -1363,10 +1283,10 @@ export function SiloZoneHub({
                             setDraft({ ...draft, presence_small_image: e.target.value })
                           }
                           placeholder="https://... hoặc tải file .gif / .png"
-                          className={`${INPUT_CLASS} min-w-0 flex-1 font-mono text-xs`}
+                          className={`${GLASS_INPUT} min-w-0 flex-1 font-mono text-xs`}
                         />
                         <label
-                          className={`inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] border-t-white/[0.16] bg-[#11131A] px-3 text-xs font-medium text-[#EDEDEF] transition-colors hover:border-white/[0.16] hover:bg-[#171A24] ${
+                          className={`${GLASS_BTN_SECONDARY} h-10 shrink-0 cursor-pointer px-3.5 text-xs ${
                             uploadingSlot === "small" ? "pointer-events-none opacity-50" : ""
                           }`}
                         >
@@ -1386,7 +1306,7 @@ export function SiloZoneHub({
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <label className="text-xs font-medium text-[#EDEDEF]">
-                        Application ID (khuyến nghị khi dùng ảnh ngoài / nút bấm)
+                        Application ID (khuyến nghị khi dùng ảnh/GIF ngoài &amp; nút bấm)
                       </label>
                       <input
                         type="text"
@@ -1399,7 +1319,7 @@ export function SiloZoneHub({
                           })
                         }
                         placeholder="Snowflake 17–20 chữ số"
-                        className={`${INPUT_CLASS} font-mono`}
+                        className={`${GLASS_INPUT} font-mono`}
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -1414,7 +1334,7 @@ export function SiloZoneHub({
                           setDraft({ ...draft, presence_stream_url: e.target.value })
                         }
                         placeholder="https://www.twitch.tv/..."
-                        className={`${INPUT_CLASS} font-mono text-xs`}
+                        className={`${GLASS_INPUT} font-mono text-xs`}
                       />
                     </div>
                   </div>
@@ -1426,18 +1346,18 @@ export function SiloZoneHub({
                         Nút bấm Discord (tối đa 2 nút)
                       </label>
                       {draft.presence_buttons.length < 2 ? (
-                        <TactileButton
-                          variant="secondary"
-                          size="sm"
+                        <button
+                          type="button"
                           onClick={addButton}
+                          className={`${GLASS_BTN_SECONDARY} h-8 px-3 text-xs`}
                         >
                           <Plus size={13} strokeWidth={1.5} />
                           <span>Thêm nút</span>
-                        </TactileButton>
+                        </button>
                       ) : null}
                     </div>
                     {draft.presence_buttons.length === 0 ? (
-                      <p className="text-xs text-[#8A8F98]">
+                      <p className="text-xs text-[#A3A8B8]">
                         Chưa có nút bấm nào. Bạn có thể thêm tối đa 2 nút liên kết.
                       </p>
                     ) : (
@@ -1455,7 +1375,7 @@ export function SiloZoneHub({
                                 updateButton(idx, { label: e.target.value })
                               }
                               placeholder={`Nhãn nút ${idx + 1}`}
-                              className={INPUT_CLASS}
+                              className={GLASS_INPUT}
                             />
                             <input
                               type="text"
@@ -1463,16 +1383,16 @@ export function SiloZoneHub({
                               value={btn.url}
                               onChange={(e) => updateButton(idx, { url: e.target.value })}
                               placeholder="https://siloneedsleep.xyz/moonys"
-                              className={`${INPUT_CLASS} font-mono text-xs`}
+                              className={`${GLASS_INPUT} font-mono text-xs`}
                             />
-                            <TactileButton
-                              variant="danger"
-                              size="md"
+                            <button
+                              type="button"
                               onClick={() => removeButton(idx)}
                               aria-label={`Xóa nút ${idx + 1}`}
+                              className={`${GLASS_BTN_DANGER} h-10 px-3.5`}
                             >
                               <Trash2 size={14} strokeWidth={1.5} />
-                            </TactileButton>
+                            </button>
                           </div>
                         ))}
                       </div>
@@ -1481,27 +1401,27 @@ export function SiloZoneHub({
                 </div>
 
                 {/* Single Primary Save CTA */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-5">
-                  <div className="text-xs text-[#8A8F98]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.10] pt-5">
+                  <div className="text-xs text-[#A3A8B8]">
                     Bấm lưu sẽ tăng <code>config_version</code> lên{" "}
                     <span className="font-mono text-[#EDEDEF]">
                       v{config.config_version + 1}
                     </span>
                     . Host tự áp dụng trong vòng ~10–15s.
                   </div>
-                  <TactileButton
-                    variant="primary"
-                    size="lg"
+                  <button
+                    type="button"
                     onClick={() => void handleSave()}
                     disabled={saving}
+                    className={`${GLASS_BTN_PRIMARY} h-11 px-5 text-sm`}
                   >
                     <Save size={15} strokeWidth={1.5} />
                     <span>{saving ? "Đang lưu & đồng bộ..." : "Lưu & Đồng bộ"}</span>
-                  </TactileButton>
+                  </button>
                 </div>
               </div>
             )}
-          </TactileCard>
+          </div>
         )}
       </section>
     </div>
