@@ -17,6 +17,19 @@ export const SILO_STREAM_TIERS = [
   { tier: 10, name: "Phenomenon", hours: 5000 },
 ] as const;
 
+export const SILO_GAME_TIERS = [
+  { tier: 1, name: "Giải Trí", hours: 1 },
+  { tier: 2, name: "Giải trí", hours: 5 },
+  { tier: 3, name: "Gắn bó", hours: 20 },
+  { tier: 4, name: "Tâm huyết", hours: 75 },
+  { tier: 5, name: "Chuyên nghiệp", hours: 150 },
+  { tier: 6, name: "Kỳ cựu", hours: 300 },
+  { tier: 7, name: "Bậc thầy", hours: 500 },
+  { tier: 8, name: "Huyền thoại", hours: 1000 },
+  { tier: 9, name: "Thần thoại", hours: 2000 },
+  { tier: 10, name: "Bất diệt", hours: 5000 },
+] as const;
+
 export type SiloStreamTierProgress = {
   totalHours: number;
   currentTier: { tier: number; name: string; hours: number } | null;
@@ -159,9 +172,12 @@ export function verifySiloAdminCookie(
   }
 }
 
-export function computeStreamTierProgress(totalHoursRaw: number): SiloStreamTierProgress {
+function computeTierProgressFromList(
+  totalHoursRaw: number,
+  tierList: ReadonlyArray<{ readonly tier: number; readonly name: string; readonly hours: number }>,
+): SiloStreamTierProgress {
   const totalHours = Number.isFinite(totalHoursRaw) && totalHoursRaw > 0 ? totalHoursRaw : 0;
-  const tiers = SILO_STREAM_TIERS.map((t) => ({
+  const tiers = tierList.map((t) => ({
     ...t,
     unlocked: totalHours >= t.hours,
   }));
@@ -169,7 +185,7 @@ export function computeStreamTierProgress(totalHoursRaw: number): SiloStreamTier
   let currentTier: { tier: number; name: string; hours: number } | null = null;
   let nextTier: { tier: number; name: string; hours: number } | null = null;
 
-  for (const t of SILO_STREAM_TIERS) {
+  for (const t of tierList) {
     if (totalHours >= t.hours) {
       currentTier = { ...t };
     } else {
@@ -202,6 +218,14 @@ export function computeStreamTierProgress(totalHoursRaw: number): SiloStreamTier
     hoursRemaining: Math.round(hoursRemaining * 100) / 100,
     tiers,
   };
+}
+
+export function computeStreamTierProgress(totalHoursRaw: number): SiloStreamTierProgress {
+  return computeTierProgressFromList(totalHoursRaw, SILO_STREAM_TIERS);
+}
+
+export function computeGameTierProgress(totalHoursRaw: number): SiloStreamTierProgress {
+  return computeTierProgressFromList(totalHoursRaw, SILO_GAME_TIERS);
 }
 
 export function extractDiscordSnowflake(raw: string): string {

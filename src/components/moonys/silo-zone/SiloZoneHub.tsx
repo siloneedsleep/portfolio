@@ -7,9 +7,11 @@ import {
   Clock,
   Eye,
   EyeOff,
+  Gamepad2,
   Info,
   KeyRound,
   Lock,
+  Play,
   Plus,
   Radio,
   RefreshCw,
@@ -42,9 +44,18 @@ type FormDraft = {
   auto_stream: boolean;
   discord_token: string;
   cf_cookie: string;
+  game_fingerprint: string;
   clear_discord_token: boolean;
   clear_cf_cookie: boolean;
+  clear_game_fingerprint: boolean;
   total_stream_hours_override: string;
+  total_game_hours_override: string;
+  game_playtime_enabled: boolean;
+  game_interval_minutes: number;
+  game_batch_count: number;
+  game_hours_per_game: number;
+  game_claim_count: number;
+  game_claim_hours: number;
   presence_enabled: boolean;
   presence_status: SiloPresenceStatus;
   presence_type: SiloPresenceType;
@@ -118,9 +129,18 @@ function configToDraft(cfg: AdminSiloZoneConfig): FormDraft {
     auto_stream: Boolean(cfg.auto_stream),
     discord_token: "",
     cf_cookie: "",
+    game_fingerprint: "",
     clear_discord_token: false,
     clear_cf_cookie: false,
+    clear_game_fingerprint: false,
     total_stream_hours_override: "",
+    total_game_hours_override: "",
+    game_playtime_enabled: Boolean(cfg.game_playtime_enabled),
+    game_interval_minutes: cfg.game_interval_minutes ?? 15,
+    game_batch_count: cfg.game_batch_count ?? 1,
+    game_hours_per_game: cfg.game_hours_per_game ?? 1,
+    game_claim_count: cfg.game_claim_count ?? 5,
+    game_claim_hours: cfg.game_claim_hours ?? 1,
     presence_enabled: Boolean(cfg.presence_enabled),
     presence_status: cfg.presence_status,
     presence_type: cfg.presence_type,
@@ -203,6 +223,8 @@ export function SiloZoneHub({
 
   const [showMainToken, setShowMainToken] = useState(false);
   const [showCookie, setShowCookie] = useState(false);
+  const [showFingerprint, setShowFingerprint] = useState(false);
+  const [triggeringGameClaim, setTriggeringGameClaim] = useState(false);
   const [newPresetLabel, setNewPresetLabel] = useState("");
   const [uploadingSlot, setUploadingSlot] = useState<"large" | "small" | null>(null);
 
@@ -313,9 +335,10 @@ export function SiloZoneHub({
     }
   }
 
-  async function handleSave() {
+  async function handleSave(triggerGameClaim = false) {
     if (!draft) return;
-    setSaving(true);
+    if (triggerGameClaim) setTriggeringGameClaim(true);
+    else setSaving(true);
     try {
       const payload: Record<string, unknown> = {
         channel_id: draft.channel_id.trim(),
@@ -324,6 +347,14 @@ export function SiloZoneHub({
         clear_alt_token: true,
         clear_discord_token: draft.clear_discord_token,
         clear_cf_cookie: draft.clear_cf_cookie,
+        clear_game_fingerprint: draft.clear_game_fingerprint,
+        game_playtime_enabled: draft.game_playtime_enabled,
+        game_interval_minutes: draft.game_interval_minutes,
+        game_batch_count: draft.game_batch_count,
+        game_hours_per_game: draft.game_hours_per_game,
+        game_claim_count: draft.game_claim_count,
+        game_claim_hours: draft.game_claim_hours,
+        trigger_game_claim: triggerGameClaim,
         presence_enabled: draft.presence_enabled,
         presence_status: draft.presence_status,
         presence_type: draft.presence_type,
@@ -341,8 +372,14 @@ export function SiloZoneHub({
       };
       if (draft.discord_token.trim()) payload.discord_token = draft.discord_token.trim();
       if (draft.cf_cookie.trim()) payload.cf_cookie = draft.cf_cookie.trim();
+      if (draft.game_fingerprint.trim()) {
+        payload.game_fingerprint = draft.game_fingerprint.trim();
+      }
       if (draft.total_stream_hours_override.trim() !== "") {
         payload.total_stream_hours_override = Number(draft.total_stream_hours_override);
+      }
+      if (draft.total_game_hours_override.trim() !== "") {
+        payload.total_game_hours_override = Number(draft.total_game_hours_override);
       }
 
       const res = await fetch("/moonys/api/silo-zone/config", {
@@ -364,14 +401,21 @@ export function SiloZoneHub({
       }
       setConfig(data);
       setDraft(configToDraft(data));
-      toast.success(
-        `Đã lưu v${data.config_version}. Host sẽ tự đồng bộ trong khoảng 10–15 giây.`,
-      );
+      if (triggerGameClaim) {
+        toast.success(
+          `Đã gửi lệnh cày ${data.game_claim_count} game × ${data.game_claim_hours}h! Host sẽ xử lý trong ~12 giây.`,
+        );
+      } else {
+        toast.success(
+          `Đã lưu v${data.config_version}. Host sẽ tự đồng bộ trong khoảng 10–15 giây.`,
+        );
+      }
       void fetchStatus(false);
     } catch {
       toast.error("Lỗi kết nối khi lưu cấu hình.");
     } finally {
       setSaving(false);
+      setTriggeringGameClaim(false);
     }
   }
 
@@ -573,6 +617,7 @@ export function SiloZoneHub({
       };
 
   const tier = status.tier_progress;
+  const gameTier = status.game_tier_progress;
 
   return (
     <div className="mx-auto w-full max-w-[1180px] space-y-6 pb-10">
@@ -745,6 +790,105 @@ export function SiloZoneHub({
 
             <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
               {tier.tiers.map((item) => (
+                <div
+                  key={item.tier}
+                  className={`rounded-xl border px-3 py-2.5 text-xs backdrop-blur-md transition-colors ${
+                    item.unlocked
+                      ? "border-white/[0.24] border-t-white/[0.34] bg-white/[0.10] text-[#EDEDEF]"
+                      : "border-white/[0.10] bg-white/[0.03] text-[#A3A8B8]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1 font-mono text-[10.5px]">
+                    <span>Cấp {item.tier}</span>
+                    {item.unlocked ? (
+                      <Check size={12} strokeWidth={1.75} className="text-[#B8A9FF]" />
+                    ) : null}
+                  </div>
+                  <div className="mt-0.5 truncate font-medium">{item.name}</div>
+                  <div className="font-mono text-[10.5px] opacity-75">
+                    {item.hours.toLocaleString("vi-VN")}h
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Game Playtime Badge Progress Glass Card */}
+          <div className="mapp-v2-glass-panel p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Gamepad2 size={16} strokeWidth={1.5} className="text-[#B8A9FF]" />
+                  <h2 className="text-base font-semibold text-[#EDEDEF]">
+                    Huy hiệu Thời gian chơi (Game Playtime)
+                  </h2>
+                </div>
+                <p className="mt-0.5 text-xs text-[#A3A8B8]">
+                  {gameTier.currentTier
+                    ? `Đang ở Cấp ${gameTier.currentTier.tier} · ${gameTier.currentTier.name} (${status.total_game_hours.toLocaleString("vi-VN")} giờ · ${status.total_games_claimed.toLocaleString("vi-VN")} game)`
+                    : `Đã tích lũy ${status.total_game_hours.toLocaleString("vi-VN")} giờ · Chưa mở khóa Cấp 1 (1 giờ)`}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] backdrop-blur-md ${
+                    status.game_active
+                      ? "border-[#23A55A]/40 bg-[#23A55A]/15 text-[#A7F3D0]"
+                      : "border-white/[0.14] bg-white/[0.05] text-[#A3A8B8]"
+                  }`}
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{
+                      backgroundColor: status.game_active ? "#23A55A" : "#80848E",
+                    }}
+                  />
+                  {status.game_active ? "Đang cày tự động" : "Tắt tự động"}
+                </span>
+                <span className="font-mono text-xs tabular-nums text-[#EDEDEF]">
+                  {gameTier.nextTier
+                    ? `Còn ${gameTier.hoursRemaining.toLocaleString("vi-VN")}h tới ${gameTier.nextTier.name}`
+                    : "Đã đạt mốc tối đa"}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-3.5 h-2.5 w-full overflow-hidden rounded-full border border-white/[0.12] bg-white/[0.06]">
+              <div
+                className="h-full rounded-full bg-[#B8A9FF] transition-all duration-500"
+                style={{
+                  width: `${Math.max(0, Math.min(100, gameTier.progressPercent))}%`,
+                }}
+              />
+            </div>
+
+            {status.last_game_name || status.last_game_sync_at ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[#A3A8B8]">
+                {status.last_game_name ? (
+                  <span className="rounded-full border border-white/[0.12] bg-white/[0.05] px-3 py-1 backdrop-blur-md">
+                    Game gần nhất:{" "}
+                    <strong className="font-medium text-[#EDEDEF]">
+                      {status.last_game_name}
+                    </strong>
+                  </span>
+                ) : null}
+                {status.last_game_sync_at ? (
+                  <span className="rounded-full border border-white/[0.12] bg-white/[0.05] px-3 py-1 font-mono text-[11px] backdrop-blur-md">
+                    {formatRelativeTime(status.last_game_sync_at, tickNowMs)}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+
+            {status.last_game_error ? (
+              <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-[#F43F5E]/35 bg-[#F43F5E]/[0.10] px-4 py-2.5 text-xs text-[#FDA4AF] backdrop-blur-md">
+                <AlertCircle size={14} strokeWidth={1.5} className="mt-0.5 shrink-0" />
+                <div className="min-w-0 break-words">{status.last_game_error}</div>
+              </div>
+            ) : null}
+
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+              {gameTier.tiers.map((item) => (
                 <div
                   key={item.tier}
                   className={`rounded-xl border px-3 py-2.5 text-xs backdrop-blur-md transition-colors ${
@@ -1061,6 +1205,223 @@ export function SiloZoneHub({
                     <p className="text-[11.5px] leading-relaxed text-[#A3A8B8]">
                       Mọi token/cookie được mã hóa phía máy chủ bằng <code>SILO_ENCRYPTION_KEY</code> trước khi ghi MongoDB và không bao giờ trả ngược về trình duyệt.
                     </p>
+                  </div>
+                </div>
+
+                {/* Group 1.5: Game Playtime Badge (/api/v9/science) */}
+                <div className="space-y-4 border-t border-white/[0.10] pt-6">
+                  <div>
+                    <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#C7CAD1]">
+                      Cày Huy Hiệu Thời Gian Chơi (Game Playtime · /api/v9/science)
+                    </h3>
+                    <p className="mt-1 text-xs text-[#A3A8B8]">
+                      Gửi telemetry giờ chơi cho danh mục game PC được Discord nhận diện — cần điền <code>Main Discord Token</code> và <code>cf_clearance Cookie</code> ở trên.
+                    </p>
+                  </div>
+
+                  <ToggleSwitch
+                    checked={draft.game_playtime_enabled}
+                    onChange={(next) =>
+                      setDraft({ ...draft, game_playtime_enabled: next })
+                    }
+                    label="Tự động cày giờ chơi 24/7"
+                    description="Host tự động luân phiên gửi phiên chơi game theo chu kỳ để tích lũy huy hiệu Thời gian chơi."
+                  />
+
+                  <div className="grid gap-4 sm:grid-cols-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-[#EDEDEF]">
+                        Chu kỳ gửi (phút)
+                      </label>
+                      <input
+                        type="number"
+                        min={5}
+                        max={120}
+                        value={draft.game_interval_minutes}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            game_interval_minutes: Math.max(5, Number(e.target.value) || 15),
+                          })
+                        }
+                        className={`${GLASS_INPUT} font-mono`}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-[#EDEDEF]">
+                        Số game / lượt
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={50}
+                        value={draft.game_batch_count}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            game_batch_count: Math.max(1, Number(e.target.value) || 1),
+                          })
+                        }
+                        className={`${GLASS_INPUT} font-mono`}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-[#EDEDEF]">
+                        Số giờ / game
+                      </label>
+                      <input
+                        type="number"
+                        step="0.25"
+                        min={0.25}
+                        max={24}
+                        value={draft.game_hours_per_game}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            game_hours_per_game: Math.max(0.25, Number(e.target.value) || 1),
+                          })
+                        }
+                        className={`${GLASS_INPUT} font-mono`}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-[#EDEDEF]">
+                        Đồng bộ mốc giờ chơi hiện có
+                      </label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min={0}
+                        value={draft.total_game_hours_override}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            total_game_hours_override: e.target.value,
+                          })
+                        }
+                        placeholder={`Hiện tại: ${config.total_game_hours.toFixed(1)}h`}
+                        className={`${GLASS_INPUT} font-mono`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Optional Executable Fingerprint + 1-Click Burst Claim */}
+                  <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-medium text-[#EDEDEF]">
+                          Executable Fingerprint (tùy chọn, mã hóa AES-256-GCM)
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`font-mono text-[10.5px] ${
+                              config.has_fingerprint && !draft.clear_game_fingerprint
+                                ? "text-[#A7F3D0]"
+                                : "text-[#A3A8B8]"
+                            }`}
+                          >
+                            {draft.clear_game_fingerprint
+                              ? "Sẽ xóa khi lưu"
+                              : config.has_fingerprint
+                                ? "Đã lưu"
+                                : "Không bắt buộc"}
+                          </span>
+                          {config.has_fingerprint ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDraft({
+                                  ...draft,
+                                  clear_game_fingerprint: !draft.clear_game_fingerprint,
+                                  game_fingerprint: "",
+                                })
+                              }
+                              className="text-[11px] text-[#FDA4AF] hover:underline"
+                            >
+                              {draft.clear_game_fingerprint ? "Hoàn tác" : "Xóa"}
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                      <div className="relative">
+                        <input
+                          type={showFingerprint ? "text" : "password"}
+                          value={draft.game_fingerprint}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              game_fingerprint: e.target.value,
+                              clear_game_fingerprint: false,
+                            })
+                          }
+                          placeholder="Để trống = giữ nguyên (không bắt buộc cho giờ chơi)"
+                          autoComplete="new-password"
+                          className={`${GLASS_INPUT} pr-10 font-mono text-xs`}
+                        />
+                        <button
+                          type="button"
+                          aria-label="Hiện hoặc ẩn fingerprint"
+                          onClick={() => setShowFingerprint((v) => !v)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A3A8B8] hover:text-[#EDEDEF]"
+                        >
+                          {showFingerprint ? (
+                            <EyeOff size={15} strokeWidth={1.5} />
+                          ) : (
+                            <Eye size={15} strokeWidth={1.5} />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className={`${GLASS_SUBCARD} flex flex-col justify-between gap-2.5 p-3.5`}>
+                      <div className="text-xs font-medium text-[#EDEDEF]">
+                        Gửi nhanh 1 lô giờ chơi ngay lập tức
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="number"
+                          min={1}
+                          max={200}
+                          value={draft.game_claim_count}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              game_claim_count: Math.max(1, Number(e.target.value) || 5),
+                            })
+                          }
+                          aria-label="Số game gửi nhanh"
+                          className="h-9 w-20 rounded-xl border border-white/[0.14] bg-white/[0.05] px-2.5 font-mono text-xs text-[#EDEDEF] outline-none"
+                        />
+                        <span className="text-xs text-[#A3A8B8]">game ×</span>
+                        <input
+                          type="number"
+                          step="0.5"
+                          min={0.25}
+                          max={24}
+                          value={draft.game_claim_hours}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              game_claim_hours: Math.max(0.25, Number(e.target.value) || 1),
+                            })
+                          }
+                          aria-label="Số giờ mỗi game"
+                          className="h-9 w-20 rounded-xl border border-white/[0.14] bg-white/[0.05] px-2.5 font-mono text-xs text-[#EDEDEF] outline-none"
+                        />
+                        <span className="text-xs text-[#A3A8B8]">giờ</span>
+                        <button
+                          type="button"
+                          onClick={() => void handleSave(true)}
+                          disabled={triggeringGameClaim || saving}
+                          className={`${GLASS_BTN_SECONDARY} ml-auto h-9 px-3.5 text-xs`}
+                        >
+                          <Play size={13} strokeWidth={1.5} />
+                          <span>
+                            {triggeringGameClaim ? "Đang gửi..." : "Gửi lô ngay"}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
 

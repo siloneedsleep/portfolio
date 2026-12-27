@@ -2,6 +2,7 @@ import type { Db } from "mongodb";
 import { moonysDb } from "../../lib/moonys/mongodb.ts";
 import {
   computeEffectiveLiveState,
+  computeGameTierProgress,
   computeStreamTierProgress,
   encryptSiloSecret,
   extractDiscordSnowflake,
@@ -48,6 +49,14 @@ export type SiloConfigDoc = SiloPresenceFields & {
   discord_token_enc: string | null;
   alt_token_enc: string | null;
   cf_cookie_enc: string | null;
+  game_playtime_enabled: boolean;
+  game_interval_minutes: number;
+  game_batch_count: number;
+  game_hours_per_game: number;
+  game_fingerprint_enc: string | null;
+  game_claim_nonce: number;
+  game_claim_count: number;
+  game_claim_hours: number;
   presets: SiloPresencePreset[];
   config_version: number;
   updated_at: Date;
@@ -72,6 +81,13 @@ export type SiloStatusDoc = {
   counted_session_seconds: number;
   total_stream_hours: number;
   alt_viewer_online: boolean;
+  game_active?: boolean;
+  total_game_hours?: number;
+  total_games_claimed?: number;
+  last_game_name?: string | null;
+  last_game_sync_at?: Date | null;
+  last_game_error?: string | null;
+  last_processed_claim_nonce?: number;
   current_presence: SiloCurrentPresenceSnapshot | null;
   last_error: string | null;
   last_heartbeat_at: Date | null;
@@ -93,6 +109,14 @@ export type PublicSiloZoneStatus = {
   config_version: number;
   auto_stream: boolean;
   alt_viewer_enabled: boolean;
+  game_playtime_enabled: boolean;
+  game_active: boolean;
+  total_game_hours: number;
+  total_games_claimed: number;
+  last_game_name: string | null;
+  last_game_sync_at: string | null;
+  last_game_error: string | null;
+  game_tier_progress: SiloStreamTierProgress;
   presence: SiloPresenceFields & {
     user_id: string | null;
     user_tag: string | null;
@@ -111,6 +135,16 @@ export type AdminSiloZoneConfig = SiloPresenceFields & {
   has_token: boolean;
   has_alt_token: boolean;
   has_cookie: boolean;
+  has_fingerprint: boolean;
+  game_playtime_enabled: boolean;
+  game_interval_minutes: number;
+  game_batch_count: number;
+  game_hours_per_game: number;
+  game_claim_nonce: number;
+  game_claim_count: number;
+  game_claim_hours: number;
+  total_game_hours: number;
+  total_games_claimed: number;
   presets: SiloPresencePreset[];
   config_version: number;
   updated_at: string;
@@ -125,6 +159,14 @@ export type HostSyncConfigPayload = SiloPresenceFields & {
   discord_token_enc: string | null;
   alt_token_enc: string | null;
   cf_cookie_enc: string | null;
+  game_playtime_enabled: boolean;
+  game_interval_minutes: number;
+  game_batch_count: number;
+  game_hours_per_game: number;
+  game_fingerprint_enc: string | null;
+  game_claim_nonce: number;
+  game_claim_count: number;
+  game_claim_hours: number;
   config_version: number;
   updated_at: string;
 };
@@ -194,6 +236,14 @@ export function buildDefaultConfigDoc(): SiloConfigDoc {
     discord_token_enc: null,
     alt_token_enc: null,
     cf_cookie_enc: null,
+    game_playtime_enabled: false,
+    game_interval_minutes: 15,
+    game_batch_count: 1,
+    game_hours_per_game: 1,
+    game_fingerprint_enc: null,
+    game_claim_nonce: 0,
+    game_claim_count: 5,
+    game_claim_hours: 1,
     presence_enabled: true,
     presence_status: "online",
     presence_type: 0,
@@ -371,6 +421,38 @@ function hydrateConfigDoc(doc: Partial<SiloConfigDoc> | null): SiloConfigDoc {
       typeof doc.alt_token_enc === "string" && doc.alt_token_enc ? doc.alt_token_enc : null,
     cf_cookie_enc:
       typeof doc.cf_cookie_enc === "string" && doc.cf_cookie_enc ? doc.cf_cookie_enc : null,
+    game_playtime_enabled:
+      typeof doc.game_playtime_enabled === "boolean"
+        ? doc.game_playtime_enabled
+        : base.game_playtime_enabled,
+    game_interval_minutes:
+      typeof doc.game_interval_minutes === "number" && Number.isFinite(doc.game_interval_minutes)
+        ? Math.max(5, Math.min(120, Math.trunc(doc.game_interval_minutes)))
+        : base.game_interval_minutes,
+    game_batch_count:
+      typeof doc.game_batch_count === "number" && Number.isFinite(doc.game_batch_count)
+        ? Math.max(1, Math.min(50, Math.trunc(doc.game_batch_count)))
+        : base.game_batch_count,
+    game_hours_per_game:
+      typeof doc.game_hours_per_game === "number" && Number.isFinite(doc.game_hours_per_game)
+        ? Math.max(0.25, Math.min(24, Number(doc.game_hours_per_game)))
+        : base.game_hours_per_game,
+    game_fingerprint_enc:
+      typeof doc.game_fingerprint_enc === "string" && doc.game_fingerprint_enc
+        ? doc.game_fingerprint_enc
+        : null,
+    game_claim_nonce:
+      typeof doc.game_claim_nonce === "number" && Number.isFinite(doc.game_claim_nonce)
+        ? Math.max(0, Math.trunc(doc.game_claim_nonce))
+        : 0,
+    game_claim_count:
+      typeof doc.game_claim_count === "number" && Number.isFinite(doc.game_claim_count)
+        ? Math.max(1, Math.min(200, Math.trunc(doc.game_claim_count)))
+        : base.game_claim_count,
+    game_claim_hours:
+      typeof doc.game_claim_hours === "number" && Number.isFinite(doc.game_claim_hours)
+        ? Math.max(0.25, Math.min(24, Number(doc.game_claim_hours)))
+        : base.game_claim_hours,
     presence_enabled:
       typeof doc.presence_enabled === "boolean" ? doc.presence_enabled : base.presence_enabled,
     presence_status: VALID_STATUSES.has(doc.presence_status as SiloPresenceStatus)
@@ -504,6 +586,24 @@ export function buildPublicStatusFromDocs(
     started_at: effective.isOnline && typeof snap?.started_at === "string" ? snap.started_at : null,
   };
 
+  const totalGameHours =
+    typeof statusDocRaw?.total_game_hours === "number" &&
+    Number.isFinite(statusDocRaw.total_game_hours)
+      ? Math.max(0, statusDocRaw.total_game_hours)
+      : 0;
+  const totalGamesClaimed = Math.max(
+    0,
+    Math.trunc(Number(statusDocRaw?.total_games_claimed ?? 0) || 0),
+  );
+  const lastGameSync =
+    statusDocRaw?.last_game_sync_at instanceof Date
+      ? statusDocRaw.last_game_sync_at
+      : statusDocRaw?.last_game_sync_at
+        ? new Date(statusDocRaw.last_game_sync_at)
+        : null;
+  const validLastGameSync =
+    lastGameSync && !Number.isNaN(lastGameSync.getTime()) ? lastGameSync : null;
+
   return {
     live_state: effective.liveState,
     is_online: effective.isOnline,
@@ -527,6 +627,20 @@ export function buildPublicStatusFromDocs(
     config_version: cfg.config_version,
     auto_stream: cfg.auto_stream,
     alt_viewer_enabled: cfg.alt_viewer_enabled,
+    game_playtime_enabled: cfg.game_playtime_enabled,
+    game_active: effective.isOnline ? Boolean(statusDocRaw?.game_active) : false,
+    total_game_hours: Math.round(totalGameHours * 100) / 100,
+    total_games_claimed: totalGamesClaimed,
+    last_game_name:
+      typeof statusDocRaw?.last_game_name === "string" && statusDocRaw.last_game_name.trim()
+        ? statusDocRaw.last_game_name.trim().slice(0, 128)
+        : null,
+    last_game_sync_at: validLastGameSync ? validLastGameSync.toISOString() : null,
+    last_game_error:
+      typeof statusDocRaw?.last_game_error === "string" && statusDocRaw.last_game_error.trim()
+        ? statusDocRaw.last_game_error.trim().slice(0, 300)
+        : null,
+    game_tier_progress: computeGameTierProgress(totalGameHours),
     presence,
     tier_progress: computeStreamTierProgress(totalHours),
     server_time: new Date(nowMs).toISOString(),
@@ -543,6 +657,7 @@ export async function getPublicSiloZoneStatus(dbArg?: Db): Promise<PublicSiloZon
           discord_token_enc: 0,
           alt_token_enc: 0,
           cf_cookie_enc: 0,
+          game_fingerprint_enc: 0,
         },
       },
     ),
@@ -563,7 +678,7 @@ export async function getAdminSiloZoneConfig(dbArg?: Db): Promise<AdminSiloZoneC
       .collection<SiloStatusDoc>(SILO_STATUS_COLLECTION)
       .findOne(
         { _id: SILO_DEFAULT_DOC_ID },
-        { projection: { total_stream_hours: 1 } },
+        { projection: { total_stream_hours: 1, total_game_hours: 1, total_games_claimed: 1 } },
       ),
   ]);
   const cfg = hydrateConfigDoc(rawCfg);
@@ -572,6 +687,15 @@ export async function getAdminSiloZoneConfig(dbArg?: Db): Promise<AdminSiloZoneC
     Number.isFinite(statusDoc.total_stream_hours)
       ? Math.max(0, statusDoc.total_stream_hours)
       : 0;
+  const totalGameHours =
+    typeof statusDoc?.total_game_hours === "number" &&
+    Number.isFinite(statusDoc.total_game_hours)
+      ? Math.max(0, statusDoc.total_game_hours)
+      : 0;
+  const totalGamesClaimed = Math.max(
+    0,
+    Math.trunc(Number(statusDoc?.total_games_claimed ?? 0) || 0),
+  );
 
   return {
     channel_id: cfg.channel_id,
@@ -580,6 +704,16 @@ export async function getAdminSiloZoneConfig(dbArg?: Db): Promise<AdminSiloZoneC
     has_token: Boolean(cfg.discord_token_enc),
     has_alt_token: Boolean(cfg.alt_token_enc),
     has_cookie: Boolean(cfg.cf_cookie_enc),
+    has_fingerprint: Boolean(cfg.game_fingerprint_enc),
+    game_playtime_enabled: cfg.game_playtime_enabled,
+    game_interval_minutes: cfg.game_interval_minutes,
+    game_batch_count: cfg.game_batch_count,
+    game_hours_per_game: cfg.game_hours_per_game,
+    game_claim_nonce: cfg.game_claim_nonce,
+    game_claim_count: cfg.game_claim_count,
+    game_claim_hours: cfg.game_claim_hours,
+    total_game_hours: Math.round(totalGameHours * 100) / 100,
+    total_games_claimed: totalGamesClaimed,
     presence_enabled: cfg.presence_enabled,
     presence_status: cfg.presence_status,
     presence_type: cfg.presence_type,
@@ -656,6 +790,53 @@ export async function updateAdminSiloZoneConfig(
     cf_cookie_enc = encryptSiloSecret(raw);
   }
 
+  let game_fingerprint_enc = existing.game_fingerprint_enc;
+  if (body.clear_game_fingerprint === true) {
+    game_fingerprint_enc = null;
+  } else if (
+    typeof body.game_fingerprint === "string" &&
+    body.game_fingerprint.trim().length > 0
+  ) {
+    const raw = body.game_fingerprint.trim();
+    if (raw.length > 1024) throw new Error("Executable Fingerprint quá dài.");
+    game_fingerprint_enc = encryptSiloSecret(raw);
+  }
+
+  const game_playtime_enabled =
+    typeof body.game_playtime_enabled === "boolean"
+      ? body.game_playtime_enabled
+      : existing.game_playtime_enabled;
+
+  const game_interval_minutes =
+    body.game_interval_minutes !== undefined
+      ? Math.max(5, Math.min(120, Math.trunc(Number(body.game_interval_minutes) || 15)))
+      : existing.game_interval_minutes;
+
+  const game_batch_count =
+    body.game_batch_count !== undefined
+      ? Math.max(1, Math.min(50, Math.trunc(Number(body.game_batch_count) || 1)))
+      : existing.game_batch_count;
+
+  const game_hours_per_game =
+    body.game_hours_per_game !== undefined
+      ? Math.max(0.25, Math.min(24, Number(body.game_hours_per_game) || 1))
+      : existing.game_hours_per_game;
+
+  const game_claim_count =
+    body.game_claim_count !== undefined
+      ? Math.max(1, Math.min(200, Math.trunc(Number(body.game_claim_count) || 5)))
+      : existing.game_claim_count;
+
+  const game_claim_hours =
+    body.game_claim_hours !== undefined
+      ? Math.max(0.25, Math.min(24, Number(body.game_claim_hours) || 1))
+      : existing.game_claim_hours;
+
+  const game_claim_nonce =
+    body.trigger_game_claim === true
+      ? existing.game_claim_nonce + 1
+      : existing.game_claim_nonce;
+
   const now = new Date();
   const nextVersion = existing.config_version + 1;
 
@@ -670,6 +851,14 @@ export async function updateAdminSiloZoneConfig(
         discord_token_enc,
         alt_token_enc,
         cf_cookie_enc,
+        game_playtime_enabled,
+        game_interval_minutes,
+        game_batch_count,
+        game_hours_per_game,
+        game_fingerprint_enc,
+        game_claim_nonce,
+        game_claim_count,
+        game_claim_hours,
         ...presence,
         presets,
         config_version: nextVersion,
@@ -679,6 +868,7 @@ export async function updateAdminSiloZoneConfig(
     { upsert: true },
   );
 
+  const statusOverrideSet: Record<string, unknown> = {};
   if (
     body.total_stream_hours_override !== undefined &&
     body.total_stream_hours_override !== null &&
@@ -686,14 +876,34 @@ export async function updateAdminSiloZoneConfig(
   ) {
     const overrideHours = Number(body.total_stream_hours_override);
     if (!Number.isFinite(overrideHours) || overrideHours < 0 || overrideHours > 100_000) {
-      throw new Error("Mốc tổng giờ phải nằm trong khoảng 0 – 100,000.");
+      throw new Error("Mốc tổng giờ stream phải nằm trong khoảng 0 – 100,000.");
     }
+    statusOverrideSet.total_stream_hours = Math.round(overrideHours * 1000) / 1000;
+  }
+
+  if (
+    body.total_game_hours_override !== undefined &&
+    body.total_game_hours_override !== null &&
+    body.total_game_hours_override !== ""
+  ) {
+    const overrideGameHours = Number(body.total_game_hours_override);
+    if (
+      !Number.isFinite(overrideGameHours) ||
+      overrideGameHours < 0 ||
+      overrideGameHours > 100_000
+    ) {
+      throw new Error("Mốc tổng giờ chơi game phải nằm trong khoảng 0 – 100,000.");
+    }
+    statusOverrideSet.total_game_hours = Math.round(overrideGameHours * 100) / 100;
+  }
+
+  if (Object.keys(statusOverrideSet).length > 0) {
     await db.collection<SiloStatusDoc>(SILO_STATUS_COLLECTION).updateOne(
       { _id: SILO_DEFAULT_DOC_ID },
       {
         $set: {
           id: SILO_DEFAULT_DOC_ID,
-          total_stream_hours: Math.round(overrideHours * 1000) / 1000,
+          ...statusOverrideSet,
         },
         $setOnInsert: {
           is_online: false,
@@ -810,6 +1020,36 @@ export async function processHostSyncHeartbeat(
       ? deltaSecondsRaw / 3600
       : 0;
 
+  const deltaGameHoursRaw = Number(body.delta_game_hours ?? 0);
+  const deltaGameHours =
+    Number.isFinite(deltaGameHoursRaw) && deltaGameHoursRaw > 0 && deltaGameHoursRaw <= 5000
+      ? deltaGameHoursRaw
+      : 0;
+
+  const deltaGamesRaw = Math.trunc(Number(body.delta_games_claimed ?? 0) || 0);
+  const deltaGames = deltaGamesRaw > 0 && deltaGamesRaw <= 500 ? deltaGamesRaw : 0;
+
+  const game_active = Boolean(body.game_active);
+  const last_game_name =
+    typeof body.last_game_name === "string" && body.last_game_name.trim()
+      ? body.last_game_name.trim().slice(0, 128)
+      : undefined;
+  const last_game_error =
+    body.last_game_error === null
+      ? null
+      : typeof body.last_game_error === "string" && body.last_game_error.trim()
+        ? body.last_game_error.trim().slice(0, 300)
+        : undefined;
+  const lastGameSyncDate =
+    typeof body.last_game_sync_at === "string" && !Number.isNaN(Date.parse(body.last_game_sync_at))
+      ? new Date(body.last_game_sync_at)
+      : undefined;
+  const lastProcessedNonce =
+    typeof body.last_processed_claim_nonce === "number" &&
+    Number.isFinite(body.last_processed_claim_nonce)
+      ? Math.max(0, Math.trunc(body.last_processed_claim_nonce))
+      : undefined;
+
   const existingStatus = await statuses.findOne({ _id: SILO_DEFAULT_DOC_ID });
   const initialTotalHoursRaw = Number(body.initial_total_stream_hours ?? 0);
   const setFields: Partial<SiloStatusDoc> = {
@@ -819,18 +1059,27 @@ export async function processHostSyncHeartbeat(
     viewers,
     counted_session_seconds,
     alt_viewer_online,
+    game_active,
     current_presence,
     last_error,
     last_heartbeat_at: now,
   };
+  if (last_game_name !== undefined) setFields.last_game_name = last_game_name;
+  if (last_game_error !== undefined) setFields.last_game_error = last_game_error;
+  if (lastGameSyncDate !== undefined) setFields.last_game_sync_at = lastGameSyncDate;
+  if (lastProcessedNonce !== undefined) setFields.last_processed_claim_nonce = lastProcessedNonce;
 
   if (existingStatus) {
+    const incFields: Record<string, number> = {};
+    if (deltaHours > 0) incFields.total_stream_hours = deltaHours;
+    if (deltaGameHours > 0) incFields.total_game_hours = deltaGameHours;
+    if (deltaGames > 0) incFields.total_games_claimed = deltaGames;
     const updateOp: {
       $set: Partial<SiloStatusDoc>;
-      $inc?: { total_stream_hours: number };
+      $inc?: Record<string, number>;
     } = { $set: setFields };
-    if (deltaHours > 0) {
-      updateOp.$inc = { total_stream_hours: deltaHours };
+    if (Object.keys(incFields).length > 0) {
+      updateOp.$inc = incFields;
     }
     await statuses.updateOne({ _id: SILO_DEFAULT_DOC_ID }, updateOp);
   } else {
@@ -844,6 +1093,8 @@ export async function processHostSyncHeartbeat(
         $set: {
           ...setFields,
           total_stream_hours: seedHours + deltaHours,
+          total_game_hours: deltaGameHours,
+          total_games_claimed: deltaGames,
         },
       },
       { upsert: true },
@@ -856,7 +1107,7 @@ export async function processHostSyncHeartbeat(
       .findOne({ _id: SILO_DEFAULT_DOC_ID }),
     statuses.findOne(
       { _id: SILO_DEFAULT_DOC_ID },
-      { projection: { total_stream_hours: 1 } },
+      { projection: { total_stream_hours: 1, total_game_hours: 1 } },
     ),
   ]);
   const cfg = hydrateConfigDoc(rawCfg);
@@ -871,6 +1122,14 @@ export async function processHostSyncHeartbeat(
       discord_token_enc: cfg.discord_token_enc,
       alt_token_enc: cfg.alt_token_enc,
       cf_cookie_enc: cfg.cf_cookie_enc,
+      game_playtime_enabled: cfg.game_playtime_enabled,
+      game_interval_minutes: cfg.game_interval_minutes,
+      game_batch_count: cfg.game_batch_count,
+      game_hours_per_game: cfg.game_hours_per_game,
+      game_fingerprint_enc: cfg.game_fingerprint_enc,
+      game_claim_nonce: cfg.game_claim_nonce,
+      game_claim_count: cfg.game_claim_count,
+      game_claim_hours: cfg.game_claim_hours,
       presence_enabled: cfg.presence_enabled,
       presence_status: cfg.presence_status,
       presence_type: cfg.presence_type,
