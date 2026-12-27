@@ -4,6 +4,7 @@ import {
   computeEffectiveLiveState,
   computeGameTierProgress,
   computeStreamTierProgress,
+  decryptSiloSecret,
   encryptSiloSecret,
   extractDiscordSnowflake,
   type SiloStreamTierProgress,
@@ -294,6 +295,67 @@ function sanitizePresenceImage(raw: unknown): string {
   if (/^https?:\/\//i.test(val)) return sanitizeHttpUrl(val, 512);
   if (/^[a-zA-Z0-9_-]{1,128}$/.test(val)) return val;
   throw new Error("Ảnh Presence phải là URL https://, mã mp:... hoặc asset key hợp lệ.");
+}
+
+async function resolvePresenceImageToDiscordMp(
+  rawUrl: string,
+  appId: string,
+  discordTokenEnc: string | null,
+): Promise<string> {
+  const val = (rawUrl || "").trim();
+  if (!val || val.startsWith("mp:") || !/^https?:\/\//i.test(val)) return val;
+
+  // Discord CDN attachment links can be converted directly without any API call
+  try {
+    const parsed = new URL(val);
+    const host = parsed.hostname.toLowerCase();
+    if (
+      (host === "cdn.discordapp.com" || host === "media.discordapp.net") &&
+      parsed.pathname.startsWith("/attachments/")
+    ) {
+      return `mp:${parsed.pathname.replace(/^\/+/, "")}`;
+    }
+  } catch {
+    return val;
+  }
+
+  if (!appId || !/^\d{17,20}$/.test(appId) || !discordTokenEnc) {
+    return val;
+  }
+
+  let token = "";
+  try {
+    token = decryptSiloSecret(discordTokenEnc);
+  } catch {
+    return val;
+  }
+  if (!token) return val;
+
+  try {
+    const res = await fetch(
+      `https://discord.com/api/v9/applications/${appId}/external-assets`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: token,
+          "Content-Type": "application/json",
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) discord/1.0.9253 Chrome/148.0.7778.280 Electron/42.7.1 Safari/537.36",
+        },
+        body: JSON.stringify({ urls: [val] }),
+        signal: AbortSignal.timeout(8000),
+      },
+    );
+    if (!res.ok) return val;
+    const items = (await res.json()) as Array<{ external_asset_path?: string }>;
+    const extPath = Array.isArray(items) ? items[0]?.external_asset_path : undefined;
+    if (typeof extPath === "string" && extPath.trim()) {
+      return `mp:${extPath.trim()}`;
+    }
+  } catch {
+    // Fallback cleanly to original URL if Discord proxy times out
+  }
+  return val;
 }
 
 function sanitizeButtons(raw: unknown): SiloPresenceButton[] {
@@ -869,6 +931,24 @@ export async function updateAdminSiloZoneConfig(
       ? existing.game_claim_nonce + 1
       : existing.game_claim_nonce;
 
+  const [resolvedLargeImage, resolvedSmallImage] = await Promise.all([
+    resolvePresenceImageToDiscordMp(
+      presence.presence_large_image,
+      presence.presence_application_id,
+      discord_token_enc,
+    ),
+    resolvePresenceImageToDiscordMp(
+      presence.presence_small_image,
+      presence.presence_application_id,
+      discord_token_enc,
+    ),
+  ]);
+  const resolvedPresence: SiloPresenceFields = {
+    ...presence,
+    presence_large_image: resolvedLargeImage,
+    presence_small_image: resolvedSmallImage,
+  };
+
   const now = new Date();
   const nextVersion = existing.config_version + 1;
 
@@ -892,7 +972,7 @@ export async function updateAdminSiloZoneConfig(
         game_claim_nonce,
         game_claim_count,
         game_claim_hours,
-        ...presence,
+        ...resolvedPresence,
         presets,
         config_version: nextVersion,
         updated_at: now,
