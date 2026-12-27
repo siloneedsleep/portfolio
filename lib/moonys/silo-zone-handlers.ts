@@ -94,7 +94,14 @@ async function checkSiloAdminAuth(request: NextRequest): Promise<{
   return { authorized: false, actor: "", viaCookie: false };
 }
 
-export async function handleGetSiloStatus(): Promise<NextResponse> {
+export async function handleGetSiloStatus(request: NextRequest): Promise<NextResponse> {
+  const auth = await checkSiloAdminAuth(request);
+  if (!auth.authorized) {
+    return NextResponse.json(
+      { error: "Không tìm thấy tài nguyên." },
+      { status: 404, headers: NO_STORE_HEADERS },
+    );
+  }
   try {
     const data = await getPublicSiloZoneStatus();
     return NextResponse.json(data, { status: 200, headers: NO_STORE_HEADERS });

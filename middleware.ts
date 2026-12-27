@@ -136,7 +136,6 @@ function buildCsp(
 
 function isPublicMoonysSubpath(subPath: string): boolean {
   if (MOONYS_PUBLIC_PATHS.has(subPath)) return true;
-  if (subPath === "/silo-zone" || subPath.startsWith("/silo-zone/")) return true;
   if (subPath.startsWith("/api/silo-zone/")) return true;
   if (subPath === "/u" || subPath.startsWith("/u/")) return true;
   if (subPath.startsWith("/api/u/")) return true;

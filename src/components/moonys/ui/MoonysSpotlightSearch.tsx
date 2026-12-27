@@ -135,7 +135,9 @@ export function MoonysSpotlightSearch({
       { id: "jukebox", group: "pages", label: "Đĩa Than", sub: "Nhạc Lo-Fi, Loa Toàn Web & Pháo Hoa server", href: "/moonys/jukebox", icon: Disc3 },
       { id: "monument", group: "pages", label: "Tường Danh Vọng", sub: "100 ô pha lê vĩnh cửu & chiếm lĩnh 1.5×", href: "/moonys/monument", icon: Gem },
       { id: "lb", group: "pages", label: "Bảng Xếp Hạng", sub: "Bục Top 3 & bảng điểm toàn server", href: "/moonys/leaderboard", icon: Trophy },
-      { id: "silo-zone", group: "pages", label: "Silo Zone", sub: "Trạng thái Go Live 24/7 & Custom Presence", href: "/moonys/silo-zone", icon: Radio },
+      ...(userId === "914831312295165982"
+        ? [{ id: "silo-zone", group: "pages" as const, label: "Silo Zone", sub: "Trạng thái Go Live 24/7 & Custom Presence", href: "/moonys/silo-zone", icon: Radio }]
+        : []),
       { id: "me", group: "pages", label: "Hồ Sơ Của Tôi", sub: `Xem thẻ công khai ID ${userId}`, href: `/moonys/u/${userId}`, icon: UserRound },
       ...(isAdmin
         ? [{ id: "admin", group: "pages" as const, label: "Quản Trị", sub: "Bảng điều khiển BQT Moonys", href: "/moonys/admin", icon: Shield }]

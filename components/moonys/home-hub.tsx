@@ -1783,62 +1783,64 @@ export function HomeHub({
                 </div>
               </motion.section>
 
-              <motion.section
-                variants={prefersReduced ? undefined : DASHBOARD_CARD_DEBLUR_VARIANTS}
-                className="mapp-v2-glass-panel"
-                style={{ padding: "16px 20px" }}
-              >
-                <Link
-                  href="/moonys/silo-zone"
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 12,
-                  }}
+              {profile.userId === "914831312295165982" ? (
+                <motion.section
+                  variants={prefersReduced ? undefined : DASHBOARD_CARD_DEBLUR_VARIANTS}
+                  className="mapp-v2-glass-panel"
+                  style={{ padding: "16px 20px" }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-                    <span
-                      style={{
-                        width: 38,
-                        height: 38,
-                        borderRadius: 10,
-                        display: "grid",
-                        placeItems: "center",
-                        border: "1px solid rgba(255,255,255,0.12)",
-                        background: "rgba(184,169,255,0.10)",
-                        color: "#B8A9FF",
-                        flexShrink: 0,
-                      }}
-                    >
-                      <Radio size={17} strokeWidth={1.5} aria-hidden="true" />
-                    </span>
-                    <div style={{ minWidth: 0 }}>
-                      <strong style={{ display: "block", fontSize: 14, color: "#EDEDEF" }}>
-                        Silo Zone · AutoBadge &amp; Custom Presence
-                      </strong>
-                      <span style={{ fontSize: 12, color: "#8A8F98" }}>
-                        Theo dõi trạng thái Go Live 24/7, tiến độ huy hiệu Stream và đồng bộ Presence trực tiếp với Pterodactyl.
-                      </span>
-                    </div>
-                  </div>
-                  <span
-                    className="mapp-mono"
+                  <Link
+                    href="/moonys/silo-zone"
                     style={{
-                      display: "inline-flex",
+                      display: "flex",
+                      flexWrap: "wrap",
                       alignItems: "center",
-                      gap: 6,
-                      fontSize: 11.5,
-                      color: "#B8A9FF",
-                      whiteSpace: "nowrap",
+                      justifyContent: "space-between",
+                      gap: 12,
                     }}
                   >
-                    <span>Mở Silo Zone</span>
-                    <ExternalLink size={13} strokeWidth={1.5} aria-hidden="true" />
-                  </span>
-                </Link>
-              </motion.section>
+                    <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+                      <span
+                        style={{
+                          width: 38,
+                          height: 38,
+                          borderRadius: 10,
+                          display: "grid",
+                          placeItems: "center",
+                          border: "1px solid rgba(255,255,255,0.12)",
+                          background: "rgba(184,169,255,0.10)",
+                          color: "#B8A9FF",
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Radio size={17} strokeWidth={1.5} aria-hidden="true" />
+                      </span>
+                      <div style={{ minWidth: 0 }}>
+                        <strong style={{ display: "block", fontSize: 14, color: "#EDEDEF" }}>
+                          Silo Zone · AutoBadge &amp; Custom Presence
+                        </strong>
+                        <span style={{ fontSize: 12, color: "#8A8F98" }}>
+                          Theo dõi trạng thái Go Live 24/7, tiến độ huy hiệu Stream và đồng bộ Presence trực tiếp với Pterodactyl.
+                        </span>
+                      </div>
+                    </div>
+                    <span
+                      className="mapp-mono"
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        fontSize: 11.5,
+                        color: "#B8A9FF",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      <span>Mở Silo Zone</span>
+                      <ExternalLink size={13} strokeWidth={1.5} aria-hidden="true" />
+                    </span>
+                  </Link>
+                </motion.section>
+              ) : null}
               </>
             ) : null}
 
