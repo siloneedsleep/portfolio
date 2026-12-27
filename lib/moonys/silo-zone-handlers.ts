@@ -611,6 +611,102 @@ export async function handlePostSiloScience(request: NextRequest): Promise<NextR
       );
     }
 
+    if (action === "profile_badges") {
+      const targetDiscordUserId =
+        typeof body.target_discord_user_id === "string" &&
+        /^\d{17,20}$/.test(body.target_discord_user_id.trim())
+          ? body.target_discord_user_id.trim()
+          : targetUserId;
+
+      const headers: Record<string, string> = {
+        authorization: token,
+        "user-agent": userAgent,
+      };
+      if (superProps) headers["x-super-properties"] = superProps;
+      if (cookie) headers.cookie = cookie;
+
+      const res = await fetch(
+        `https://discord.com/api/v9/users/${targetDiscordUserId}/profile?with_mutual_guilds=false&with_mutual_friends_count=false`,
+        {
+          method: "GET",
+          headers,
+          cache: "no-store",
+          signal: AbortSignal.timeout(12_000),
+        },
+      );
+      const retryAfter = res.headers.get("retry-after") || undefined;
+      if (!res.ok) {
+        return NextResponse.json(
+          { status: res.status, badges: [], retry_after: retryAfter },
+          { status: 200, headers: NO_STORE_HEADERS },
+        );
+      }
+      const data = (await res.json().catch(() => ({}))) as { badges?: unknown };
+      const rawBadges = Array.isArray(data.badges) ? data.badges : [];
+      const badges = rawBadges
+        .filter((b): b is Record<string, unknown> => Boolean(b && typeof b === "object"))
+        .map((b) => ({
+          id: typeof b.id === "string" ? b.id.slice(0, 64) : "",
+          description: typeof b.description === "string" ? b.description.slice(0, 120) : "",
+          icon: typeof b.icon === "string" ? b.icon.slice(0, 64) : "",
+        }))
+        .filter((b) => Boolean(b.id))
+        .slice(0, 30);
+
+      return NextResponse.json(
+        { status: res.status, badges },
+        { status: 200, headers: NO_STORE_HEADERS },
+      );
+    }
+
+    if (action === "external_assets") {
+      const appId =
+        typeof body.application_id === "string" && /^\d{17,20}$/.test(body.application_id.trim())
+          ? body.application_id.trim()
+          : "";
+      const imageUrl =
+        typeof body.image_url === "string" ? body.image_url.trim().slice(0, 1024) : "";
+      if (!appId || !/^https?:\/\//i.test(imageUrl)) {
+        return NextResponse.json(
+          { status: 400, external_asset_path: "", error: "Thiếu application_id hoặc image_url hợp lệ." },
+          { status: 200, headers: NO_STORE_HEADERS },
+        );
+      }
+
+      const headers: Record<string, string> = {
+        authorization: token,
+        "content-type": "application/json",
+        "user-agent": userAgent,
+      };
+      if (superProps) headers["x-super-properties"] = superProps;
+      if (cookie) headers.cookie = cookie;
+
+      const res = await fetch(`https://discord.com/api/v9/applications/${appId}/external-assets`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ urls: [imageUrl] }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(12_000),
+      });
+      const retryAfter = res.headers.get("retry-after") || undefined;
+      if (!res.ok) {
+        return NextResponse.json(
+          { status: res.status, external_asset_path: "", retry_after: retryAfter },
+          { status: 200, headers: NO_STORE_HEADERS },
+        );
+      }
+      const items = (await res.json().catch(() => [])) as unknown;
+      const first = Array.isArray(items) && items.length > 0 && items[0] && typeof items[0] === "object"
+        ? (items[0] as Record<string, unknown>)
+        : null;
+      const pathVal =
+        first && typeof first.external_asset_path === "string" ? first.external_asset_path : "";
+      return NextResponse.json(
+        { status: res.status, external_asset_path: pathVal },
+        { status: 200, headers: NO_STORE_HEADERS },
+      );
+    }
+
     const analyticsToken = typeof body.analytics_token === "string" ? body.analytics_token.trim() : "";
     const events = Array.isArray(body.events) ? body.events : [];
     if (!analyticsToken || events.length === 0) {
