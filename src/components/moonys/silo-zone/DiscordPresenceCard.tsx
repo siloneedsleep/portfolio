@@ -46,6 +46,7 @@ export type DiscordPresenceCardProps = {
   isLivePreview?: boolean;
   isHostOnline?: boolean;
   isStreamActive?: boolean;
+  brandName?: string;
 };
 
 const ACTIVITY_TYPE_LABELS: Record<SiloPresenceType, string> = {
@@ -95,6 +96,7 @@ export function DiscordPresenceCard({
   isLivePreview = false,
   isHostOnline = false,
   isStreamActive = false,
+  brandName = "Playground",
 }: DiscordPresenceCardProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [largeErr, setLargeErr] = useState(false);
@@ -225,7 +227,7 @@ export function DiscordPresenceCard({
               {ACTIVITY_TYPE_LABELS[4]}
             </div>
             <div className="mt-1 text-sm text-[#EDEDEF]">
-              {state.trim() || name.trim() || "Đang hoạt động tại Silo Zone"}
+              {state.trim() || name.trim() || `Đang hoạt động tại ${brandName}`}
             </div>
           </div>
         ) : null}

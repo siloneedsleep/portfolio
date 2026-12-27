@@ -161,7 +161,7 @@ export async function handleGetSiloSubscription(): Promise<NextResponse> {
   const user = await currentUser();
   if (!user) {
     return NextResponse.json(
-      { error: "Vui lòng đăng nhập Moonys để xem gói Silo Zone." },
+      { error: "Vui lòng đăng nhập Moonys để xem gói Playground." },
       { status: 401, headers: NO_STORE_HEADERS },
     );
   }
@@ -200,7 +200,7 @@ export async function handlePostSiloSubscription(request: NextRequest): Promise<
   const user = await currentUser();
   if (!user) {
     return NextResponse.json(
-      { error: "Vui lòng đăng nhập Moonys để mua gói Silo Zone." },
+      { error: "Vui lòng đăng nhập Moonys để mua gói Playground." },
       { status: 401, headers: NO_STORE_HEADERS },
     );
   }
@@ -272,7 +272,7 @@ export async function handleGetSiloStatus(request: NextRequest): Promise<NextRes
   if (!auth.authorized) {
     return NextResponse.json(
       {
-        error: "Bạn cần kích hoạt gói Silo Zone Pass (20.000.000 MoonCoin / 30 ngày) để sử dụng.",
+        error: "Bạn cần kích hoạt gói Playground Pass (20.000.000 MoonCoin / 30 ngày) để sử dụng.",
         code: "SUBSCRIPTION_REQUIRED",
         subscription: auth.subscription,
       },
@@ -385,7 +385,7 @@ export async function handleGetSiloConfig(request: NextRequest): Promise<NextRes
   if (!auth.authorized) {
     return NextResponse.json(
       {
-        error: "Bạn cần kích hoạt gói Silo Zone Pass (20.000.000 MoonCoin / 30 ngày) để sử dụng.",
+        error: "Bạn cần kích hoạt gói Playground Pass (20.000.000 MoonCoin / 30 ngày) để sử dụng.",
         code: "SUBSCRIPTION_REQUIRED",
       },
       { status: 402, headers: NO_STORE_HEADERS },
@@ -410,7 +410,7 @@ export async function handlePutSiloConfig(request: NextRequest): Promise<NextRes
   if (!auth.authorized) {
     return NextResponse.json(
       {
-        error: "Bạn cần kích hoạt gói Silo Zone Pass (20.000.000 MoonCoin / 30 ngày) để lưu cấu hình.",
+        error: "Bạn cần kích hoạt gói Playground Pass (20.000.000 MoonCoin / 30 ngày) để lưu cấu hình.",
         code: "SUBSCRIPTION_REQUIRED",
       },
       { status: 402, headers: NO_STORE_HEADERS },
@@ -552,7 +552,7 @@ export async function handlePostSiloScience(request: NextRequest): Promise<NextR
     const sub = await getSiloSubscriptionStatus(targetUserId, db);
     if (!sub.has_access) {
       return NextResponse.json(
-        { status: 403, error: "Gói Silo Zone của tài khoản này đã hết hạn." },
+        { status: 403, error: "Gói Playground của tài khoản này đã hết hạn." },
         { status: 200, headers: NO_STORE_HEADERS },
       );
     }
@@ -860,7 +860,7 @@ export async function handlePostSiloUpload(request: NextRequest): Promise<NextRe
   if (!auth.authorized) {
     return NextResponse.json(
       {
-        error: "Bạn cần kích hoạt gói Silo Zone Pass (20.000.000 MoonCoin / 30 ngày) để tải ảnh lên.",
+        error: "Bạn cần kích hoạt gói Playground Pass (20.000.000 MoonCoin / 30 ngày) để tải ảnh lên.",
         code: "SUBSCRIPTION_REQUIRED",
       },
       { status: 402, headers: NO_STORE_HEADERS },

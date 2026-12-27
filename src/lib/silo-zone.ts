@@ -188,53 +188,61 @@ export type HostSyncConfigPayload = SiloPresenceFields & {
   updated_at: string;
 };
 
-export const DEFAULT_PRESETS: SiloPresencePreset[] = [
-  {
-    id: "moonys-nocturne",
-    label: "Moonys Nocturne",
-    presence_enabled: true,
-    presence_status: "online",
-    presence_type: 0,
-    presence_name: "Moonys Hub",
-    presence_details: "Silo Zone · AutoBadge 24/7",
-    presence_state: "siloneedsleep.xyz/moonys",
-    presence_large_image: "",
-    presence_small_image: "",
-    presence_application_id: "",
-    presence_stream_url: "",
-    presence_buttons: [{ label: "Mở Moonys Hub", url: "https://siloneedsleep.xyz/moonys" }],
-  },
-  {
-    id: "live-stream",
-    label: "Đang Phát Sóng",
-    presence_enabled: true,
-    presence_status: "dnd",
-    presence_type: 1,
-    presence_name: "Silo Zone Live",
-    presence_details: "Đang treo Go Live trong VC",
-    presence_state: "Cày huy hiệu Stream tự động",
-    presence_large_image: "",
-    presence_small_image: "",
-    presence_application_id: "",
-    presence_stream_url: "https://www.twitch.tv/siloneedsleep",
-    presence_buttons: [{ label: "Xem Trạng Thái", url: "https://siloneedsleep.xyz/moonys/silo-zone" }],
-  },
-  {
-    id: "focus-coding",
-    label: "Tập Trung Code",
-    presence_enabled: true,
-    presence_status: "idle",
-    presence_type: 3,
-    presence_name: "Nocturne Workspace",
-    presence_details: "Đang phát triển Moonys",
-    presence_state: "Chế độ yên lặng",
-    presence_large_image: "",
-    presence_small_image: "",
-    presence_application_id: "",
-    presence_stream_url: "",
-    presence_buttons: [],
-  },
-];
+export function buildDefaultPresets(isOwner = false): SiloPresencePreset[] {
+  const brand = isOwner ? "Silo Zone" : "Playground";
+  const zoneUrl = isOwner
+    ? "https://www.siloneedsleep.xyz/moonys/silo-zone"
+    : "https://www.siloneedsleep.xyz/moonys/playground";
+  return [
+    {
+      id: "moonys-nocturne",
+      label: "Moonys Nocturne",
+      presence_enabled: true,
+      presence_status: "online",
+      presence_type: 0,
+      presence_name: "Moonys Hub",
+      presence_details: `${brand} · AutoBadge 24/7`,
+      presence_state: "siloneedsleep.xyz/moonys",
+      presence_large_image: "",
+      presence_small_image: "",
+      presence_application_id: "",
+      presence_stream_url: "",
+      presence_buttons: [{ label: "Mở Moonys Hub", url: "https://www.siloneedsleep.xyz/moonys" }],
+    },
+    {
+      id: "live-stream",
+      label: "Đang Phát Sóng",
+      presence_enabled: true,
+      presence_status: "dnd",
+      presence_type: 1,
+      presence_name: `${brand} Live`,
+      presence_details: "Đang treo Go Live trong VC",
+      presence_state: "Cày huy hiệu Stream tự động",
+      presence_large_image: "",
+      presence_small_image: "",
+      presence_application_id: "",
+      presence_stream_url: "https://www.twitch.tv/siloneedsleep",
+      presence_buttons: [{ label: "Xem Trạng Thái", url: zoneUrl }],
+    },
+    {
+      id: "focus-coding",
+      label: "Tập Trung Code",
+      presence_enabled: true,
+      presence_status: "idle",
+      presence_type: 3,
+      presence_name: "Nocturne Workspace",
+      presence_details: "Đang phát triển Moonys",
+      presence_state: "Chế độ yên lặng",
+      presence_large_image: "",
+      presence_small_image: "",
+      presence_application_id: "",
+      presence_stream_url: "",
+      presence_buttons: [],
+    },
+  ];
+}
+
+export const DEFAULT_PRESETS: SiloPresencePreset[] = buildDefaultPresets(false);
 
 const VALID_STATUSES = new Set<SiloPresenceStatus>(["online", "idle", "dnd", "invisible"]);
 const VALID_TYPES = new Set<number>([0, 1, 2, 3, 4, 5]);
@@ -243,10 +251,13 @@ function defaultAppId(): string {
   return (process.env.NEXT_PUBLIC_DISCORD_CLIENT_ID || process.env.DISCORD_CLIENT_ID || "").trim();
 }
 
-export function buildDefaultConfigDoc(): SiloConfigDoc {
+export function buildDefaultConfigDoc(docId: string = SILO_DEFAULT_DOC_ID): SiloConfigDoc {
+  const isOwner = docId === SILO_DEFAULT_DOC_ID || isSiloOwnerId(docId);
+  const brand = isOwner ? "Silo Zone" : "Playground";
+  const presets = buildDefaultPresets(isOwner);
   return {
-    _id: SILO_DEFAULT_DOC_ID,
-    id: SILO_DEFAULT_DOC_ID,
+    _id: docId,
+    id: docId,
     channel_id: "",
     auto_stream: true,
     alt_viewer_enabled: false,
@@ -266,14 +277,14 @@ export function buildDefaultConfigDoc(): SiloConfigDoc {
     presence_status: "online",
     presence_type: 0,
     presence_name: "Moonys Hub",
-    presence_details: "Silo Zone · AutoBadge 24/7",
+    presence_details: `${brand} · AutoBadge 24/7`,
     presence_state: "siloneedsleep.xyz/moonys",
     presence_large_image: "",
     presence_small_image: "",
     presence_application_id: defaultAppId(),
     presence_stream_url: "",
-    presence_buttons: [{ label: "Mở Moonys Hub", url: "https://siloneedsleep.xyz/moonys" }],
-    presets: DEFAULT_PRESETS.map((p) => ({
+    presence_buttons: [{ label: "Mở Moonys Hub", url: "https://www.siloneedsleep.xyz/moonys" }],
+    presets: presets.map((p) => ({
       ...p,
       presence_buttons: p.presence_buttons.map((b) => ({ ...b })),
     })),
@@ -482,7 +493,7 @@ function hydrateConfigDoc(
   doc: Partial<SiloConfigDoc> | null,
   docId: string = SILO_DEFAULT_DOC_ID,
 ): SiloConfigDoc {
-  const base = buildDefaultConfigDoc();
+  const base = buildDefaultConfigDoc(docId);
   if (!doc) {
     return { ...base, _id: docId, id: docId };
   }

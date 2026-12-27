@@ -217,6 +217,7 @@ export function SiloZoneHub({
   initialInfiniteBalance = false,
 }: SiloZoneHubProps) {
   const [subscription, setSubscription] = useState<SiloSubscriptionStatus>(initialSubscription);
+  const brandName = subscription.is_owner ? "Silo Zone" : "Playground";
   const [wallet, setWallet] = useState<number>(initialWallet);
   const [infiniteBalance, setInfiniteBalance] = useState<boolean>(initialInfiniteBalance);
   const [selectedMonths, setSelectedMonths] = useState<number>(1);
@@ -282,7 +283,7 @@ export function SiloZoneHub({
       }
       if (!res.ok) {
         const err = (await res.json().catch(() => ({}))) as { error?: string };
-        toast.error(err.error || "Không thể tải cấu hình Silo Zone.");
+        toast.error(err.error || `Không thể tải cấu hình ${brandName}.`);
         return;
       }
       const data = (await res.json()) as AdminSiloZoneConfig;
@@ -322,7 +323,7 @@ export function SiloZoneHub({
         subscription?: SiloSubscriptionStatus;
       };
       if (!res.ok || !data.ok || !data.subscription) {
-        toast.error(data.error || "Không thể thanh toán gói Silo Zone.");
+        toast.error(data.error || `Không thể thanh toán gói ${brandName}.`);
         return;
       }
       setSubscription(data.subscription);
@@ -330,13 +331,13 @@ export function SiloZoneHub({
       if (typeof data.infinite_balance === "boolean") setInfiniteBalance(data.infinite_balance);
       setUnlocked(true);
       toast.success(
-        `Đã kích hoạt thành công +${data.months ?? monthsToBuy} tháng Silo Zone Pass (cộng dồn tới ${data.subscription.expires_at ? new Date(data.subscription.expires_at).toLocaleDateString("vi-VN") : "vĩnh viễn"}).`,
+        `Đã kích hoạt thành công +${data.months ?? monthsToBuy} tháng ${brandName} Pass (cộng dồn tới ${data.subscription.expires_at ? new Date(data.subscription.expires_at).toLocaleDateString("vi-VN") : "vĩnh viễn"}).`,
       );
       window.setTimeout(() => {
         void fetchStatus(false);
       }, 0);
     } catch {
-      toast.error("Lỗi kết nối khi thanh toán gói Silo Zone.");
+      toast.error(`Lỗi kết nối khi thanh toán gói ${brandName}.`);
     } finally {
       setPurchasing(false);
     }
@@ -388,7 +389,7 @@ export function SiloZoneHub({
       }
       setPinInput("");
       setUnlocked(true);
-      toast.success("Đã mở khóa bảng điều khiển Silo Zone.");
+      toast.success(`Đã mở khóa bảng điều khiển ${brandName}.`);
       await loadConfig();
     } catch {
       setAuthError("Lỗi kết nối khi xác thực.");
@@ -404,7 +405,7 @@ export function SiloZoneHub({
       setUnlocked(false);
       setConfig(null);
       setDraft(null);
-      toast.success("Đã khóa bảng điều khiển Silo Zone.");
+      toast.success(`Đã khóa bảng điều khiển ${brandName}.`);
     }
   }
 
@@ -719,10 +720,10 @@ export function SiloZoneHub({
         <header className="mapp-v2-glass-panel p-6 sm:p-8">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#B8A9FF]/30 bg-[#B8A9FF]/[0.12] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-[#D8CFFF]">
             <Crown size={13} strokeWidth={1.5} />
-            <span>Silo Zone Pass · 20.000.000 MoonCoin / 30 ngày</span>
+            <span>{brandName} Pass · 20.000.000 MoonCoin / 30 ngày</span>
           </div>
           <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#EDEDEF] sm:text-3xl">
-            Mở khóa toàn bộ công cụ Silo Zone 24/7
+            Mở khóa toàn bộ công cụ {brandName} 24/7
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#A3A8B8]">
             Sở hữu không gian riêng để chạy AutoBadge Go Live Stream, cày Huy hiệu Thời gian chơi Game và tùy chỉnh Discord Custom Presence (hỗ trợ ảnh GIF) 24/7 trên máy chủ đám mây. Thời hạn có thể cộng dồn nhiều tháng.
@@ -836,9 +837,9 @@ export function SiloZoneHub({
 
             <p className="mt-3 text-[11px] text-[#8A8F98]">
               Mẹo: Bạn cũng có thể mua hoặc gia hạn trực tiếp trên Discord Bot bằng lệnh{" "}
-              <code className="rounded bg-white/[0.08] px-1.5 py-0.5 text-[#D8CFFF]">/silozone</code>{" "}
+              <code className="rounded bg-white/[0.08] px-1.5 py-0.5 text-[#D8CFFF]">/playground</code>{" "}
               hoặc{" "}
-              <code className="rounded bg-white/[0.08] px-1.5 py-0.5 text-[#D8CFFF]">/buy silozone</code>.
+              <code className="rounded bg-white/[0.08] px-1.5 py-0.5 text-[#D8CFFF]">/buy playground</code>.
             </p>
           </div>
         </header>
@@ -859,7 +860,7 @@ export function SiloZoneHub({
             <Crown size={13} strokeWidth={1.5} />
             {subscription.is_owner
               ? "Owner · Miễn phí vĩnh viễn"
-              : `Silo Zone Pass · Còn ${subscription.remaining_days} ngày`}
+              : `${brandName} Pass · Còn ${subscription.remaining_days} ngày`}
           </span>
           {!subscription.is_owner && expiryText && (
             <span className="inline-flex items-center gap-1.5 text-[#C7CAD1]">
@@ -914,10 +915,10 @@ export function SiloZoneHub({
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.16] bg-white/[0.06] px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#D8D0F5] backdrop-blur-md">
             <Radio size={12.5} strokeWidth={1.5} className="text-[#B8A9FF]" />
-            <span>Silo Zone · AutoBadge &amp; Presence</span>
+            <span>{brandName} · AutoBadge &amp; Presence</span>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-[#EDEDEF] sm:text-[28px]">
-            Trung tâm điều phối Silo Zone
+            Trung tâm điều phối {brandName}
           </h1>
           <p className="max-w-2xl text-sm text-[#A3A8B8]">
             Theo dõi phiên Go Live, tiến độ huy hiệu Stream và đồng bộ Custom Presence trực tiếp với host Pterodactyl 24/7.
@@ -1267,12 +1268,13 @@ export function SiloZoneHub({
             startedAt={status.presence.started_at}
             isHostOnline={status.is_online}
             isStreamActive={status.live_state === "live"}
+            brandName={brandName}
           />
         </aside>
       </section>
 
       {/* Admin Panel (Liquid Glass) */}
-      <section aria-label="Bảng điều khiển quản trị Silo Zone">
+      <section aria-label={`Bảng điều khiển quản trị ${brandName}`}>
         {!unlocked ? (
           <div className="mapp-v2-glass-panel p-5 sm:p-6">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -1318,7 +1320,7 @@ export function SiloZoneHub({
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2 text-base font-semibold text-[#EDEDEF]">
                   <KeyRound size={16} strokeWidth={1.5} className="text-[#B8A9FF]" />
-                  <span>Bảng điều khiển Silo Zone</span>
+                  <span>Bảng điều khiển {brandName}</span>
                 </div>
                 <p className="text-xs text-[#A3A8B8]">
                   Phiên bản cấu hình:{" "}
@@ -1899,7 +1901,7 @@ export function SiloZoneHub({
                         onChange={(e) =>
                           setDraft({ ...draft, presence_details: e.target.value })
                         }
-                        placeholder="Silo Zone · AutoBadge 24/7"
+                        placeholder={`${brandName} · AutoBadge 24/7`}
                         className={GLASS_INPUT}
                       />
                     </div>

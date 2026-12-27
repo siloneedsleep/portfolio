@@ -266,8 +266,8 @@ export function MoonysAppShell({
     },
     {
       key: "silo-zone",
-      label: "Silo Zone",
-      href: "/moonys/silo-zone",
+      label: userId === "914831312295165982" ? "Silo Zone" : "Playground",
+      href: userId === "914831312295165982" ? "/moonys/silo-zone" : "/moonys/playground",
       icon: Radio,
     },
     {

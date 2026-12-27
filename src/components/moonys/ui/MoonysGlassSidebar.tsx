@@ -230,8 +230,8 @@ export function MoonysGlassSidebar({
     },
     {
       key: "space-silo-zone",
-      label: "Silo Zone",
-      href: "/moonys/silo-zone",
+      label: user.userId === "914831312295165982" ? "Silo Zone" : "Playground",
+      href: user.userId === "914831312295165982" ? "/moonys/silo-zone" : "/moonys/playground",
       color: "#b8a9ff",
     },
     {
@@ -793,7 +793,11 @@ export function MoonysGlassSidebar({
               }}
             >
               {quickSpaces.map((space) => {
-                const isActiveSpace = Boolean(pathname?.startsWith(space.href));
+                const isActiveSpace =
+                  Boolean(pathname?.startsWith(space.href)) ||
+                  (space.key === "space-silo-zone" &&
+                    (Boolean(pathname?.startsWith("/moonys/playground")) ||
+                      Boolean(pathname?.startsWith("/moonys/silo-zone"))));
                 return (
                   <li
                     key={space.key}
