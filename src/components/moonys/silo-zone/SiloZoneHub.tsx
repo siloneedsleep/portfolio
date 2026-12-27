@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Trash2,
   Unlock,
+  Upload,
   Users,
   Video,
 } from "lucide-react";
@@ -199,6 +200,7 @@ export function SiloZoneHub({
   const [showAltToken, setShowAltToken] = useState(false);
   const [showCookie, setShowCookie] = useState(false);
   const [newPresetLabel, setNewPresetLabel] = useState("");
+  const [uploadingSlot, setUploadingSlot] = useState<"large" | "small" | null>(null);
 
   const fetchStatus = useCallback(async (manual = false) => {
     if (manual) setRefreshing(true);
@@ -460,6 +462,52 @@ export function SiloZoneHub({
         presence_buttons: prev.presence_buttons.filter((_, i) => i !== index),
       };
     });
+  }
+
+  async function handleUploadImage(
+    slot: "large" | "small",
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 3.5 * 1024 * 1024) {
+      toast.error("Ảnh / GIF tối đa 3.5 MB.");
+      return;
+    }
+    setUploadingSlot(slot);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/moonys/api/silo-zone/upload", {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        url?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.url) {
+        toast.error(data.error || "Tải ảnh/GIF thất bại.");
+        return;
+      }
+      setDraft((prev) =>
+        prev
+          ? {
+              ...prev,
+              ...(slot === "large"
+                ? { presence_large_image: data.url! }
+                : { presence_small_image: data.url! }),
+            }
+          : prev,
+      );
+      toast.success("Đã tải ảnh/GIF lên thành công. Bấm Lưu & Đồng bộ để áp dụng.");
+    } catch {
+      toast.error("Lỗi kết nối khi tải ảnh/GIF.");
+    } finally {
+      setUploadingSlot(null);
+    }
   }
 
   const liveBadge = (() => {
@@ -1273,33 +1321,65 @@ export function SiloZoneHub({
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <label className="text-xs font-medium text-[#EDEDEF]">
-                        Ảnh lớn (URL https:// hoặc mã mp:...)
+                        Ảnh lớn (URL https://, mã mp:... hoặc tải ảnh/GIF)
                       </label>
-                      <input
-                        type="text"
-                        maxLength={512}
-                        value={draft.presence_large_image}
-                        onChange={(e) =>
-                          setDraft({ ...draft, presence_large_image: e.target.value })
-                        }
-                        placeholder="https://... hoặc mp:external/..."
-                        className={`${INPUT_CLASS} font-mono text-xs`}
-                      />
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          maxLength={512}
+                          value={draft.presence_large_image}
+                          onChange={(e) =>
+                            setDraft({ ...draft, presence_large_image: e.target.value })
+                          }
+                          placeholder="https://... hoặc tải file .gif / .png"
+                          className={`${INPUT_CLASS} min-w-0 flex-1 font-mono text-xs`}
+                        />
+                        <label
+                          className={`inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] border-t-white/[0.16] bg-[#11131A] px-3 text-xs font-medium text-[#EDEDEF] transition-colors hover:border-white/[0.16] hover:bg-[#171A24] ${
+                            uploadingSlot === "large" ? "pointer-events-none opacity-50" : ""
+                          }`}
+                        >
+                          <Upload size={13.5} strokeWidth={1.5} />
+                          <span>{uploadingSlot === "large" ? "Đang tải..." : "Up GIF"}</span>
+                          <input
+                            type="file"
+                            accept="image/gif,image/png,image/jpeg,image/webp"
+                            onChange={(e) => void handleUploadImage("large", e)}
+                            className="sr-only"
+                          />
+                        </label>
+                      </div>
                     </div>
                     <div className="space-y-1.5">
                       <label className="text-xs font-medium text-[#EDEDEF]">
-                        Ảnh nhỏ (góc dưới phải)
+                        Ảnh nhỏ (góc dưới phải · hỗ trợ GIF)
                       </label>
-                      <input
-                        type="text"
-                        maxLength={512}
-                        value={draft.presence_small_image}
-                        onChange={(e) =>
-                          setDraft({ ...draft, presence_small_image: e.target.value })
-                        }
-                        placeholder="https://... hoặc mp:external/..."
-                        className={`${INPUT_CLASS} font-mono text-xs`}
-                      />
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          maxLength={512}
+                          value={draft.presence_small_image}
+                          onChange={(e) =>
+                            setDraft({ ...draft, presence_small_image: e.target.value })
+                          }
+                          placeholder="https://... hoặc tải file .gif / .png"
+                          className={`${INPUT_CLASS} min-w-0 flex-1 font-mono text-xs`}
+                        />
+                        <label
+                          className={`inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] border-t-white/[0.16] bg-[#11131A] px-3 text-xs font-medium text-[#EDEDEF] transition-colors hover:border-white/[0.16] hover:bg-[#171A24] ${
+                            uploadingSlot === "small" ? "pointer-events-none opacity-50" : ""
+                          }`}
+                        >
+                          <Upload size={13.5} strokeWidth={1.5} />
+                          <span>{uploadingSlot === "small" ? "Đang tải..." : "Up GIF"}</span>
+                          <input
+                            type="file"
+                            accept="image/gif,image/png,image/jpeg,image/webp"
+                            onChange={(e) => void handleUploadImage("small", e)}
+                            className="sr-only"
+                          />
+                        </label>
+                      </div>
                     </div>
                   </div>
 

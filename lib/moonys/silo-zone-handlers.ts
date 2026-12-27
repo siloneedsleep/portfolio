@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { Binary } from "mongodb";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { InMemoryRateLimiter } from "../rate-limit";
@@ -286,6 +288,169 @@ export async function handlePostSiloSync(request: NextRequest): Promise<NextResp
   try {
     const result = await processHostSyncHeartbeat(body);
     return NextResponse.json(result, { status: 200, headers: NO_STORE_HEADERS });
+  } catch (err) {
+    return failure(err, 500);
+  }
+}
+
+const SILO_MEDIA_COLLECTION = "silo_zone_media";
+const MAX_SILO_MEDIA_BYTES = Math.floor(3.5 * 1024 * 1024);
+
+type SiloMediaDoc = {
+  _id: string;
+  ext: string;
+  content_type: string;
+  data: Binary;
+  size: number;
+  created_at: Date;
+};
+
+function detectImageFormat(buf: Buffer): { ext: string; contentType: string } | null {
+  if (buf.length < 12) return null;
+  // GIF87a or GIF89a
+  if (
+    buf[0] === 0x47 &&
+    buf[1] === 0x49 &&
+    buf[2] === 0x46 &&
+    buf[3] === 0x38 &&
+    (buf[4] === 0x37 || buf[4] === 0x39) &&
+    buf[5] === 0x61
+  ) {
+    return { ext: "gif", contentType: "image/gif" };
+  }
+  // PNG
+  if (
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return { ext: "png", contentType: "image/png" };
+  }
+  // JPEG
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return { ext: "jpg", contentType: "image/jpeg" };
+  }
+  // WebP (RIFF....WEBP)
+  if (
+    buf.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buf.subarray(8, 12).toString("ascii") === "WEBP"
+  ) {
+    return { ext: "webp", contentType: "image/webp" };
+  }
+  return null;
+}
+
+export async function handlePostSiloUpload(request: NextRequest): Promise<NextResponse> {
+  const auth = await checkSiloAdminAuth(request);
+  if (!auth.authorized) {
+    return NextResponse.json(
+      { error: "Vui lòng mở khóa khu vực quản trị Silo Zone." },
+      { status: 401, headers: NO_STORE_HEADERS },
+    );
+  }
+  if (auth.viaCookie && !checkOrigin(request)) {
+    return NextResponse.json(
+      { error: "Nguồn yêu cầu không hợp lệ." },
+      { status: 403, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return NextResponse.json(
+      { error: "Dữ liệu tải lên không hợp lệ." },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const file = form.get("file");
+  if (!(file instanceof File)) {
+    return NextResponse.json(
+      { error: "Vui lòng chọn tệp ảnh hoặc GIF để tải lên." },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  if (file.size <= 0 || file.size > MAX_SILO_MEDIA_BYTES) {
+    return NextResponse.json(
+      { error: "Kích thước tệp ảnh/GIF tối đa 3.5 MB." },
+      { status: 413, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const buf = Buffer.from(await file.arrayBuffer());
+  const detected = detectImageFormat(buf);
+  if (!detected) {
+    return NextResponse.json(
+      { error: "Chỉ hỗ trợ định dạng GIF, PNG, JPG hoặc WebP." },
+      { status: 415, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  try {
+    const id = randomBytes(10).toString("hex");
+    const db = await moonysDb();
+    await db.collection<SiloMediaDoc>(SILO_MEDIA_COLLECTION).insertOne({
+      _id: id,
+      ext: detected.ext,
+      content_type: detected.contentType,
+      data: new Binary(buf),
+      size: buf.length,
+      created_at: new Date(),
+    });
+
+    const rawOrigin = (
+      process.env.DASHBOARD_PUBLIC_ORIGIN?.trim() || request.nextUrl.origin
+    ).replace(/\/+$/, "");
+    const publicUrl = `${rawOrigin}/api/silo-zone/media/${id}.${detected.ext}`;
+
+    return NextResponse.json(
+      {
+        ok: true,
+        url: publicUrl,
+        content_type: detected.contentType,
+        size: buf.length,
+      },
+      { status: 200, headers: NO_STORE_HEADERS },
+    );
+  } catch (err) {
+    return failure(err, 500);
+  }
+}
+
+export async function handleGetSiloMedia(fileParam: string): Promise<NextResponse> {
+  const match = /^([0-9a-f]{16,32})\.(gif|png|jpg|webp)$/i.exec((fileParam || "").trim());
+  if (!match) {
+    return NextResponse.json({ error: "Không tìm thấy tệp." }, { status: 404 });
+  }
+  const id = match[1].toLowerCase();
+  try {
+    const db = await moonysDb();
+    const doc = await db
+      .collection<SiloMediaDoc>(SILO_MEDIA_COLLECTION)
+      .findOne({ _id: id });
+    if (!doc || !doc.data) {
+      return NextResponse.json({ error: "Không tìm thấy tệp." }, { status: 404 });
+    }
+    const bytes =
+      doc.data instanceof Binary
+        ? doc.data.buffer
+        : Buffer.from(doc.data as unknown as Uint8Array);
+    return new NextResponse(new Uint8Array(bytes), {
+      status: 200,
+      headers: {
+        "Content-Type": doc.content_type || "application/octet-stream",
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
   } catch (err) {
     return failure(err, 500);
   }
