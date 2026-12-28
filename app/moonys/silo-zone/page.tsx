@@ -52,7 +52,6 @@ export default async function SiloZonePage({
     >
       <SiloZoneHub
         initialStatus={initialStatus}
-        initialUnlocked={subscription.has_access}
         initialSubscription={subscription}
         initialWallet={walletSnap.wallet}
         initialInfiniteBalance={walletSnap.infinite_balance}

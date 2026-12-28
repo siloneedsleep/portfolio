@@ -13,7 +13,6 @@ import {
   Gamepad2,
   Info,
   KeyRound,
-  Lock,
   Play,
   Plus,
   Radio,
@@ -22,7 +21,6 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
-  Unlock,
   Upload,
   Users,
   Video,
@@ -42,7 +40,6 @@ import { DiscordPresenceCard } from "./DiscordPresenceCard";
 
 type SiloZoneHubProps = {
   initialStatus: PublicSiloZoneStatus;
-  initialUnlocked?: boolean;
   initialSubscription: SiloSubscriptionStatus;
   initialWallet: number;
   initialInfiniteBalance?: boolean;
@@ -217,7 +214,6 @@ function ToggleSwitch({
 
 export function SiloZoneHub({
   initialStatus,
-  initialUnlocked = false,
   initialSubscription,
   initialWallet,
   initialInfiniteBalance = false,
@@ -237,14 +233,10 @@ export function SiloZoneHub({
   );
   const [refreshing, setRefreshing] = useState(false);
 
-  const [unlocked, setUnlocked] = useState(initialUnlocked || initialSubscription.has_access);
-  const [pinInput, setPinInput] = useState("");
-  const [unlocking, setUnlocking] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
-
   const [config, setConfig] = useState<AdminSiloZoneConfig | null>(null);
   const [draft, setDraft] = useState<FormDraft | null>(null);
   const [loadingConfig, setLoadingConfig] = useState(false);
+  const [configError, setConfigError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [showMainToken, setShowMainToken] = useState(false);
@@ -280,29 +272,39 @@ export function SiloZoneHub({
   const loadConfig = useCallback(async () => {
     if (!subscription.has_access) return;
     setLoadingConfig(true);
+    setConfigError(null);
     try {
       const res = await fetch("/moonys/api/silo-zone/config", { cache: "no-store" });
-      if (res.status === 401 || res.status === 402) {
-        setUnlocked(false);
+      if (res.status === 402) {
         setConfig(null);
         setDraft(null);
+        setSubscription((prev) => ({
+          ...prev,
+          has_access: false,
+          is_active: false,
+          remaining_seconds: 0,
+          remaining_days: 0,
+        }));
         return;
       }
       if (!res.ok) {
         const err = (await res.json().catch(() => ({}))) as { error?: string };
-        toast.error(err.error || `Không thể tải cấu hình ${brandName}.`);
+        const msg = err.error || `Không thể tải cấu hình ${brandName}.`;
+        setConfigError(msg);
+        toast.error(msg);
         return;
       }
       const data = (await res.json()) as AdminSiloZoneConfig;
-      setUnlocked(true);
       setConfig(data);
       setDraft(configToDraft(data));
     } catch {
-      toast.error("Lỗi mạng khi tải cấu hình.");
+      const msg = "Lỗi mạng khi tải cấu hình.";
+      setConfigError(msg);
+      toast.error(msg);
     } finally {
       setLoadingConfig(false);
     }
-  }, [subscription.has_access]);
+  }, [brandName, subscription.has_access]);
 
   async function handlePurchase(monthsToBuy: number) {
     if (purchasing) return;
@@ -336,7 +338,6 @@ export function SiloZoneHub({
       setSubscription(data.subscription);
       if (typeof data.wallet_after === "number") setWallet(data.wallet_after);
       if (typeof data.infinite_balance === "boolean") setInfiniteBalance(data.infinite_balance);
-      setUnlocked(true);
       toast.success(
         `Đã kích hoạt thành công +${data.months ?? monthsToBuy} tháng ${brandName} Pass (cộng dồn tới ${data.subscription.expires_at ? new Date(data.subscription.expires_at).toLocaleDateString("vi-VN") : "vĩnh viễn"}).`,
       );
@@ -369,52 +370,10 @@ export function SiloZoneHub({
   }, [status.live_state, status.counted_session_seconds]);
 
   useEffect(() => {
-    if (subscription.has_access && unlocked && !config) {
+    if (subscription.has_access && !config && !loadingConfig && !configError) {
       void loadConfig();
     }
-  }, [subscription.has_access, unlocked, config, loadConfig]);
-
-  async function handleUnlock(e: React.FormEvent) {
-    e.preventDefault();
-    const secret = pinInput.trim();
-    if (!secret) {
-      setAuthError("Vui lòng nhập mã PIN hoặc mật khẩu quản trị.");
-      return;
-    }
-    setUnlocking(true);
-    setAuthError(null);
-    try {
-      const res = await fetch("/moonys/api/silo-zone/auth", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ secret }),
-      });
-      const payload = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        setAuthError(payload.error || "Không thể mở khóa quản trị.");
-        return;
-      }
-      setPinInput("");
-      setUnlocked(true);
-      toast.success(`Đã mở khóa bảng điều khiển ${brandName}.`);
-      await loadConfig();
-    } catch {
-      setAuthError("Lỗi kết nối khi xác thực.");
-    } finally {
-      setUnlocking(false);
-    }
-  }
-
-  async function handleLock() {
-    try {
-      await fetch("/moonys/api/silo-zone/auth", { method: "DELETE" });
-    } finally {
-      setUnlocked(false);
-      setConfig(null);
-      setDraft(null);
-      toast.success(`Đã khóa bảng điều khiển ${brandName}.`);
-    }
-  }
+  }, [subscription.has_access, config, loadingConfig, configError, loadConfig]);
 
   async function handleSave(triggerGameClaim = false) {
     if (!draft) return;
@@ -473,19 +432,16 @@ export function SiloZoneHub({
         error?: string;
       };
       if (!res.ok) {
-        if (res.status === 401 || res.status === 402) {
-          setUnlocked(false);
+        if (res.status === 402) {
           setConfig(null);
           setDraft(null);
-          if (res.status === 402) {
-            setSubscription((prev) => ({
-              ...prev,
-              has_access: false,
-              is_active: false,
-              remaining_seconds: 0,
-              remaining_days: 0,
-            }));
-          }
+          setSubscription((prev) => ({
+            ...prev,
+            has_access: false,
+            is_active: false,
+            remaining_seconds: 0,
+            remaining_days: 0,
+          }));
         }
         toast.error(data.error || "Lưu cấu hình thất bại.");
         return;
@@ -1313,78 +1269,55 @@ export function SiloZoneHub({
         </aside>
       </section>
 
-      {/* Admin Panel (Liquid Glass) */}
-      <section aria-label={`Bảng điều khiển quản trị ${brandName}`}>
-        {!unlocked ? (
-          <div className="mapp-v2-glass-panel p-5 sm:p-6">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#EDEDEF]">
-                  <Lock size={15} strokeWidth={1.5} className="text-[#B8A9FF]" />
-                  <span>Khu vực quản trị cấu hình</span>
-                </div>
-                <p className="text-xs text-[#A3A8B8]">
-                  Nhập mật khẩu quản trị (<code>SILO_ADMIN_SECRET</code>) để chỉnh Channel ID, token mã hóa AES-256-GCM và Custom Presence.
-                </p>
+      {/* Configuration Panel (Liquid Glass) */}
+      <section aria-label={`Bảng điều khiển ${brandName}`}>
+        <div className="mapp-v2-glass-panel p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.10] pb-4">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2 text-base font-semibold text-[#EDEDEF]">
+                <KeyRound size={16} strokeWidth={1.5} className="text-[#B8A9FF]" />
+                <span>Bảng điều khiển {brandName}</span>
               </div>
-
-              <form
-                onSubmit={(e) => void handleUnlock(e)}
-                className="flex w-full max-w-md flex-col gap-2 sm:flex-row"
-              >
-                <input
-                  type="password"
-                  value={pinInput}
-                  onChange={(e) => setPinInput(e.target.value)}
-                  placeholder="Nhập mật khẩu quản trị..."
-                  autoComplete="current-password"
-                  className={GLASS_INPUT}
-                />
-                <button
-                  type="submit"
-                  disabled={unlocking}
-                  className={`${GLASS_BTN_PRIMARY} h-10 shrink-0 px-4 text-sm`}
-                >
-                  <Unlock size={14} strokeWidth={1.5} />
-                  <span>{unlocking ? "Đang mở..." : "Mở khóa"}</span>
-                </button>
-              </form>
+              <p className="text-xs text-[#A3A8B8]">
+                Phiên bản cấu hình:{" "}
+                <span className="font-mono text-[#EDEDEF]">
+                  v{config?.config_version ?? status.config_version}
+                </span>{" "}
+                · Thay đổi tự đồng bộ sang Pterodactyl sau ~10–15 giây (không cần restart).
+              </p>
             </div>
-            {authError ? (
-              <p className="mt-3 text-xs text-[#FDA4AF]">{authError}</p>
-            ) : null}
+            <button
+              type="button"
+              onClick={() => void loadConfig()}
+              disabled={loadingConfig}
+              className={`${GLASS_BTN_SECONDARY} h-8 px-3.5 text-xs`}
+            >
+              <RefreshCw
+                size={13.5}
+                strokeWidth={1.5}
+                className={loadingConfig ? "animate-spin" : undefined}
+              />
+              <span>Tải lại cấu hình</span>
+            </button>
           </div>
-        ) : (
-          <div className="mapp-v2-glass-panel p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.10] pb-4">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2 text-base font-semibold text-[#EDEDEF]">
-                  <KeyRound size={16} strokeWidth={1.5} className="text-[#B8A9FF]" />
-                  <span>Bảng điều khiển {brandName}</span>
-                </div>
-                <p className="text-xs text-[#A3A8B8]">
-                  Phiên bản cấu hình:{" "}
-                  <span className="font-mono text-[#EDEDEF]">
-                    v{config?.config_version ?? status.config_version}
-                  </span>{" "}
-                  · Thay đổi tự đồng bộ sang Pterodactyl sau ~10–15 giây (không cần restart).
-                </p>
-              </div>
+
+          {configError ? (
+            <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
+              <p className="text-sm text-[#FDA4AF]">{configError}</p>
               <button
                 type="button"
-                onClick={() => void handleLock()}
-                className={`${GLASS_BTN_SECONDARY} h-8 px-3.5 text-xs`}
+                onClick={() => void loadConfig()}
+                className={`${GLASS_BTN_SECONDARY} h-9 px-4 text-xs`}
               >
-                <Lock size={13.5} strokeWidth={1.5} />
-                <span>Khóa lại</span>
+                <RefreshCw size={13.5} strokeWidth={1.5} />
+                <span>Thử tải lại</span>
               </button>
             </div>
-
-            {loadingConfig || !draft || !config ? (
-              <div className="py-12 text-center text-sm text-[#A3A8B8]">
-                Đang tải cấu hình từ MongoDB...
-              </div>
-            ) : (
+          ) : loadingConfig || !draft || !config ? (
+            <div className="py-12 text-center text-sm text-[#A3A8B8]">
+              Đang tải cấu hình từ MongoDB...
+            </div>
+          ) : (
               <div className="mt-6 space-y-8">
                 {/* Group 1: AutoBadge & Encrypted Secrets */}
                 <div className="grid gap-6 lg:grid-cols-2">
@@ -2247,7 +2180,6 @@ export function SiloZoneHub({
               </div>
             )}
           </div>
-        )}
       </section>
     </div>
   );
