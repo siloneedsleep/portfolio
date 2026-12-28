@@ -5,6 +5,7 @@ import {
   computeGameTierProgress,
   computeStreamTierProgress,
   decryptSiloSecret,
+  detectMaxBadgeCompletion,
   encryptSiloSecret,
   extractDiscordSnowflake,
   type SiloStreamTierProgress,
@@ -52,6 +53,7 @@ export type SiloConfigDoc = SiloPresenceFields & {
   id: string;
   channel_id: string;
   auto_stream: boolean;
+  auto_stop_on_max_badge: boolean;
   alt_viewer_enabled: boolean;
   discord_token_enc: string | null;
   alt_token_enc: string | null;
@@ -123,6 +125,7 @@ export type PublicSiloZoneStatus = {
   heartbeat_age_seconds: number | null;
   config_version: number;
   auto_stream: boolean;
+  auto_stop_on_max_badge: boolean;
   alt_viewer_enabled: boolean;
   game_playtime_enabled: boolean;
   game_active: boolean;
@@ -147,6 +150,7 @@ export type PublicSiloZoneStatus = {
 export type AdminSiloZoneConfig = SiloPresenceFields & {
   channel_id: string;
   auto_stream: boolean;
+  auto_stop_on_max_badge: boolean;
   alt_viewer_enabled: boolean;
   has_token: boolean;
   has_alt_token: boolean;
@@ -172,6 +176,7 @@ export type HostSyncConfigPayload = SiloPresenceFields & {
   id: string;
   channel_id: string;
   auto_stream: boolean;
+  auto_stop_on_max_badge: boolean;
   alt_viewer_enabled: boolean;
   discord_token_enc: string | null;
   alt_token_enc: string | null;
@@ -264,6 +269,7 @@ export function buildDefaultConfigDoc(docId: string = SILO_DEFAULT_DOC_ID): Silo
     id: docId,
     channel_id: "",
     auto_stream: true,
+    auto_stop_on_max_badge: true,
     alt_viewer_enabled: false,
     discord_token_enc: null,
     alt_token_enc: null,
@@ -519,6 +525,10 @@ function hydrateConfigDoc(
     id: resolvedId,
     channel_id: typeof doc.channel_id === "string" ? doc.channel_id : base.channel_id,
     auto_stream: typeof doc.auto_stream === "boolean" ? doc.auto_stream : base.auto_stream,
+    auto_stop_on_max_badge:
+      typeof doc.auto_stop_on_max_badge === "boolean"
+        ? doc.auto_stop_on_max_badge
+        : base.auto_stop_on_max_badge,
     alt_viewer_enabled:
       typeof doc.alt_viewer_enabled === "boolean"
         ? doc.alt_viewer_enabled
@@ -753,6 +763,7 @@ export function buildPublicStatusFromDocs(
     heartbeat_age_seconds: effective.heartbeatAgeSeconds,
     config_version: cfg.config_version,
     auto_stream: cfg.auto_stream,
+    auto_stop_on_max_badge: cfg.auto_stop_on_max_badge,
     alt_viewer_enabled: cfg.alt_viewer_enabled,
     game_playtime_enabled: cfg.game_playtime_enabled,
     game_active: effective.isOnline ? Boolean(statusDocRaw?.game_active) : false,
@@ -881,6 +892,7 @@ export async function getAdminSiloZoneConfig(
   return {
     channel_id: cfg.channel_id,
     auto_stream: cfg.auto_stream,
+    auto_stop_on_max_badge: cfg.auto_stop_on_max_badge,
     alt_viewer_enabled: cfg.alt_viewer_enabled,
     has_token: Boolean(cfg.discord_token_enc),
     has_alt_token: Boolean(cfg.alt_token_enc),
@@ -941,6 +953,10 @@ export async function updateAdminSiloZoneConfig(
 
   const auto_stream =
     typeof body.auto_stream === "boolean" ? body.auto_stream : existing.auto_stream;
+  const auto_stop_on_max_badge =
+    typeof body.auto_stop_on_max_badge === "boolean"
+      ? body.auto_stop_on_max_badge
+      : existing.auto_stop_on_max_badge;
   const alt_viewer_enabled =
     typeof body.alt_viewer_enabled === "boolean"
       ? body.alt_viewer_enabled
@@ -1072,6 +1088,7 @@ export async function updateAdminSiloZoneConfig(
         id: docId,
         channel_id,
         auto_stream,
+        auto_stop_on_max_badge,
         alt_viewer_enabled,
         discord_token_enc,
         alt_token_enc,
@@ -1154,6 +1171,7 @@ function serializeHostConfig(cfg: SiloConfigDoc): HostSyncConfigPayload {
     id: cfg.id,
     channel_id: cfg.channel_id,
     auto_stream: cfg.auto_stream,
+    auto_stop_on_max_badge: cfg.auto_stop_on_max_badge,
     alt_viewer_enabled: cfg.alt_viewer_enabled,
     discord_token_enc: cfg.discord_token_enc,
     alt_token_enc: cfg.alt_token_enc,
@@ -1425,7 +1443,14 @@ export async function processHostSyncHeartbeat(
       .collection<SiloStatusDoc>(SILO_STATUS_COLLECTION)
       .find(
         { _id: { $in: activeUserIds } },
-        { projection: { _id: 1, total_stream_hours: 1 } },
+        {
+          projection: {
+            _id: 1,
+            total_stream_hours: 1,
+            total_game_hours: 1,
+            profile_badges: 1,
+          },
+        },
       )
       .toArray(),
   ]);
@@ -1434,8 +1459,10 @@ export async function processHostSyncHeartbeat(
   for (const doc of rawCfgDocs) {
     cfgById.set(doc._id, doc);
   }
+  const statusById = new Map<string, Partial<SiloStatusDoc>>();
   const hoursById = new Map<string, number>();
   for (const doc of statusDocs) {
+    statusById.set(doc._id, doc);
     hoursById.set(
       doc._id,
       Math.round(Math.max(0, Number(doc.total_stream_hours ?? 0)) * 1000) / 1000,
@@ -1444,10 +1471,54 @@ export async function processHostSyncHeartbeat(
 
   const configs: Record<string, HostSyncConfigPayload> = {};
   const total_stream_hours_map: Record<string, number> = {};
+  const configsCol = db.collection<SiloConfigDoc>(SILO_CONFIG_COLLECTION);
+  const statusesCol = db.collection<SiloStatusDoc>(SILO_STATUS_COLLECTION);
+
   for (const uid of activeUserIds) {
-    const hydrated = hydrateConfigDoc(cfgById.get(uid) ?? null, uid);
+    let hydrated = hydrateConfigDoc(cfgById.get(uid) ?? null, uid);
+    const stDoc = statusById.get(uid);
+    const streamH = hoursById.get(uid) ?? 0;
+    const gameH = Math.max(0, Number(stDoc?.total_game_hours ?? 0) || 0);
+
+    if (hydrated.auto_stop_on_max_badge && (hydrated.auto_stream || hydrated.game_playtime_enabled)) {
+      const { streamMaxed, gameMaxed } = detectMaxBadgeCompletion({
+        totalStreamHours: streamH,
+        totalGameHours: gameH,
+        profileBadges: stDoc?.profile_badges,
+      });
+      const cfgPatch: Partial<SiloConfigDoc> = {};
+      const statusNoticePatch: Partial<SiloStatusDoc> = {};
+      if (streamMaxed && hydrated.auto_stream) {
+        cfgPatch.auto_stream = false;
+        statusNoticePatch.last_error =
+          "Đã đạt Full Huy hiệu Stream (Cấp 10 · 5.000h) — tự động tắt Auto Stream để bảo vệ tài khoản.";
+      }
+      if (gameMaxed && hydrated.game_playtime_enabled) {
+        cfgPatch.game_playtime_enabled = false;
+        statusNoticePatch.last_game_error =
+          "Đã đạt Full Huy hiệu Thời gian chơi (Cấp 10 · 5.000h) — tự động tắt cày game để bảo vệ tài khoản.";
+      }
+      if (Object.keys(cfgPatch).length > 0) {
+        const nextVer = hydrated.config_version + 1;
+        hydrated = {
+          ...hydrated,
+          ...cfgPatch,
+          config_version: nextVer,
+          updated_at: now,
+        };
+        await Promise.all([
+          configsCol.updateOne(
+            { _id: uid },
+            { $set: { ...cfgPatch, config_version: nextVer, updated_at: now } },
+            { upsert: true },
+          ),
+          statusesCol.updateOne({ _id: uid }, { $set: statusNoticePatch }),
+        ]);
+      }
+    }
+
     configs[uid] = serializeHostConfig(hydrated);
-    total_stream_hours_map[uid] = hoursById.get(uid) ?? 0;
+    total_stream_hours_map[uid] = streamH;
   }
 
   const ownerCfg = configs[ownerId] ?? serializeHostConfig(hydrateConfigDoc(null));

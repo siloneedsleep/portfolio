@@ -13,6 +13,7 @@ import {
   constantTimeMatch,
   decryptSiloSecret,
   deriveSiloAesKey,
+  detectMaxBadgeCompletion,
   encryptSiloSecret,
   extractDiscordSnowflake,
   resolvePresenceImagePreviewUrl,
@@ -167,5 +168,31 @@ test("silo zone subscription stacking, owner bypass, and 3-day reminder logic", 
   assert.equal(
     shouldSendExpiryReminder({ expires_at: expIn5Days, reminded_for_expires_at: null }, nowMs),
     false,
+  );
+});
+
+test("detectMaxBadgeCompletion triggers on 5000h or Tier 10 profile badge", () => {
+  assert.deepEqual(
+    detectMaxBadgeCompletion({ totalStreamHours: 4999.9, totalGameHours: 100 }),
+    { streamMaxed: false, gameMaxed: false },
+  );
+  assert.deepEqual(
+    detectMaxBadgeCompletion({ totalStreamHours: 5000, totalGameHours: 0 }),
+    { streamMaxed: true, gameMaxed: false },
+  );
+  assert.deepEqual(
+    detectMaxBadgeCompletion({ totalStreamHours: 0, totalGameHours: 5000 }),
+    { streamMaxed: false, gameMaxed: true },
+  );
+  assert.deepEqual(
+    detectMaxBadgeCompletion({
+      totalStreamHours: 10,
+      totalGameHours: 10,
+      profileBadges: [
+        { id: "stream_badge_10", description: "Phenomenon" },
+        { id: "game_playtime_10", description: "Bất diệt" },
+      ],
+    }),
+    { streamMaxed: true, gameMaxed: true },
   );
 });

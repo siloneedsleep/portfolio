@@ -48,6 +48,7 @@ type SiloZoneHubProps = {
 type FormDraft = {
   channel_id: string;
   auto_stream: boolean;
+  auto_stop_on_max_badge: boolean;
   discord_token: string;
   cf_cookie: string;
   game_fingerprint: string;
@@ -134,6 +135,7 @@ function configToDraft(cfg: AdminSiloZoneConfig): FormDraft {
   return {
     channel_id: cfg.channel_id || "",
     auto_stream: Boolean(cfg.auto_stream),
+    auto_stop_on_max_badge: cfg.auto_stop_on_max_badge !== false,
     discord_token: "",
     cf_cookie: "",
     game_fingerprint: "",
@@ -383,6 +385,7 @@ export function SiloZoneHub({
       const payload: Record<string, unknown> = {
         channel_id: draft.channel_id.trim(),
         auto_stream: draft.auto_stream,
+        auto_stop_on_max_badge: draft.auto_stop_on_max_badge,
         alt_viewer_enabled: false,
         clear_alt_token: true,
         clear_discord_token: draft.clear_discord_token,
@@ -1019,6 +1022,12 @@ export function SiloZoneHub({
                   {status.auto_stream ? "Đang bật" : "Đang tắt"}
                 </span>
               </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.05] px-3 py-1 backdrop-blur-md">
+                <span>Tự tắt khi Full Badge:</span>
+                <span className={status.auto_stop_on_max_badge ? "text-[#A7F3D0]" : "text-[#A3A8B8]"}>
+                  {status.auto_stop_on_max_badge ? "Đang bật" : "Đang tắt"}
+                </span>
+              </span>
             </div>
 
             {/* Stream Viewer Requirement Notice */}
@@ -1346,6 +1355,15 @@ export function SiloZoneHub({
                       onChange={(next) => setDraft({ ...draft, auto_stream: next })}
                       label="Auto Stream (Tự động Go Live)"
                       description="Tự vào kênh thoại và phát Go Live ngay khi host khởi động."
+                    />
+
+                    <ToggleSwitch
+                      checked={draft.auto_stop_on_max_badge}
+                      onChange={(next) =>
+                        setDraft({ ...draft, auto_stop_on_max_badge: next })
+                      }
+                      label="Tự tắt khi đạt Full Huy hiệu (Chống ăn gậy)"
+                      description="Tự nhận diện khi huy hiệu Stream hoặc Game Playtime đạt Cấp 10 (5.000 giờ) và lập tức tắt tool tương ứng để bảo vệ tài khoản."
                     />
 
                     <div className={`${GLASS_SUBCARD} flex items-start gap-2.5 p-3.5 text-xs text-[#D5D8E2]`}>

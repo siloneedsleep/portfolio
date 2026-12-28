@@ -311,3 +311,48 @@ export function computeEffectiveLiveState(params: {
     liveState: "standby",
   };
 }
+
+export const SILO_MAX_STREAM_HOURS = SILO_STREAM_TIERS[SILO_STREAM_TIERS.length - 1].hours;
+export const SILO_MAX_GAME_HOURS = SILO_GAME_TIERS[SILO_GAME_TIERS.length - 1].hours;
+
+export function detectMaxBadgeCompletion(params: {
+  totalStreamHours: number;
+  totalGameHours: number;
+  profileBadges?: Array<{ id?: string; description?: string }> | null;
+}): { streamMaxed: boolean; gameMaxed: boolean } {
+  let streamMaxed =
+    Number.isFinite(params.totalStreamHours) && params.totalStreamHours >= SILO_MAX_STREAM_HOURS;
+  let gameMaxed =
+    Number.isFinite(params.totalGameHours) && params.totalGameHours >= SILO_MAX_GAME_HOURS;
+
+  const badges = Array.isArray(params.profileBadges) ? params.profileBadges : [];
+  for (const badge of badges) {
+    const id = String(badge?.id ?? "").toLowerCase();
+    const desc = String(badge?.description ?? "").toLowerCase();
+    const combined = `${id} ${desc}`;
+
+    if (
+      !streamMaxed &&
+      (combined.includes("phenomenon") ||
+        /\b(stream|go_live|golive)[_-]?badge[_-]?10\b/.test(id) ||
+        (/\b(stream|go live|phát trực tiếp)\b/.test(combined) &&
+          /(5[.,]?000|tier\s*10|cấp\s*10)/.test(combined)))
+    ) {
+      streamMaxed = true;
+    }
+
+    if (
+      !gameMaxed &&
+      (combined.includes("bất diệt") ||
+        combined.includes("bat diet") ||
+        combined.includes("immortal") ||
+        /\b(game[_-]?playtime|playtime)[_-]?(badge[_-]?)?10\b/.test(id) ||
+        (/(playtime|thời gian chơi|game)/.test(combined) &&
+          /(5[.,]?000|tier\s*10|cấp\s*10)/.test(combined)))
+    ) {
+      gameMaxed = true;
+    }
+  }
+
+  return { streamMaxed, gameMaxed };
+}
