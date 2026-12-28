@@ -38,6 +38,7 @@ export type SiloPresenceFields = {
   presence_small_image: string;
   presence_application_id: string;
   presence_stream_url: string;
+  presence_start_offset_seconds: number;
   presence_buttons: SiloPresenceButton[];
 };
 
@@ -207,6 +208,7 @@ export function buildDefaultPresets(isOwner = false): SiloPresencePreset[] {
       presence_small_image: "",
       presence_application_id: "",
       presence_stream_url: "",
+      presence_start_offset_seconds: 0,
       presence_buttons: [{ label: "Mở Moonys Hub", url: "https://www.siloneedsleep.xyz/moonys" }],
     },
     {
@@ -222,6 +224,7 @@ export function buildDefaultPresets(isOwner = false): SiloPresencePreset[] {
       presence_small_image: "",
       presence_application_id: "",
       presence_stream_url: "https://www.twitch.tv/siloneedsleep",
+      presence_start_offset_seconds: 0,
       presence_buttons: [{ label: "Xem Trạng Thái", url: zoneUrl }],
     },
     {
@@ -237,6 +240,7 @@ export function buildDefaultPresets(isOwner = false): SiloPresencePreset[] {
       presence_small_image: "",
       presence_application_id: "",
       presence_stream_url: "",
+      presence_start_offset_seconds: 0,
       presence_buttons: [],
     },
   ];
@@ -283,6 +287,7 @@ export function buildDefaultConfigDoc(docId: string = SILO_DEFAULT_DOC_ID): Silo
     presence_small_image: "",
     presence_application_id: defaultAppId(),
     presence_stream_url: "",
+    presence_start_offset_seconds: 0,
     presence_buttons: [{ label: "Mở Moonys Hub", url: "https://www.siloneedsleep.xyz/moonys" }],
     presets: presets.map((p) => ({
       ...p,
@@ -438,6 +443,14 @@ function normalizePresenceFields(
     presence_stream_url = validStreamUrl;
   }
 
+  const rawOffset =
+    raw.presence_start_offset_seconds !== undefined
+      ? Math.trunc(Number(raw.presence_start_offset_seconds))
+      : fallback.presence_start_offset_seconds;
+  const presence_start_offset_seconds = Number.isFinite(rawOffset)
+    ? Math.max(-1, Math.min(315_360_000, rawOffset))
+    : 0;
+
   return {
     presence_enabled:
       typeof raw.presence_enabled === "boolean"
@@ -465,6 +478,7 @@ function normalizePresenceFields(
         : fallback.presence_small_image,
     presence_application_id: appIdRaw,
     presence_stream_url,
+    presence_start_offset_seconds,
     presence_buttons:
       raw.presence_buttons !== undefined
         ? sanitizeButtons(raw.presence_buttons)
@@ -585,6 +599,11 @@ function hydrateConfigDoc(
       typeof doc.presence_stream_url === "string"
         ? doc.presence_stream_url
         : base.presence_stream_url,
+    presence_start_offset_seconds:
+      typeof doc.presence_start_offset_seconds === "number" &&
+      Number.isFinite(doc.presence_start_offset_seconds)
+        ? Math.max(-1, Math.min(315_360_000, Math.trunc(doc.presence_start_offset_seconds)))
+        : base.presence_start_offset_seconds,
     presence_buttons: Array.isArray(doc.presence_buttons)
       ? doc.presence_buttons.slice(0, 2).map((b) => ({
           label: typeof b?.label === "string" ? b.label : "",
@@ -677,6 +696,12 @@ export function buildPublicStatusFromDocs(
       useSnap && typeof snap?.presence_stream_url === "string"
         ? snap.presence_stream_url
         : cfg.presence_stream_url,
+    presence_start_offset_seconds:
+      useSnap &&
+      typeof snap?.presence_start_offset_seconds === "number" &&
+      Number.isFinite(snap.presence_start_offset_seconds)
+        ? Math.max(-1, Math.min(315_360_000, Math.trunc(snap.presence_start_offset_seconds)))
+        : cfg.presence_start_offset_seconds,
     presence_buttons:
       useSnap && Array.isArray(snap?.presence_buttons)
         ? snap.presence_buttons.slice(0, 2)
@@ -881,6 +906,7 @@ export async function getAdminSiloZoneConfig(
     presence_small_image: cfg.presence_small_image,
     presence_application_id: cfg.presence_application_id,
     presence_stream_url: cfg.presence_stream_url,
+    presence_start_offset_seconds: cfg.presence_start_offset_seconds,
     presence_buttons: cfg.presence_buttons,
     presets: cfg.presets,
     config_version: cfg.config_version,
@@ -1150,6 +1176,7 @@ function serializeHostConfig(cfg: SiloConfigDoc): HostSyncConfigPayload {
     presence_small_image: cfg.presence_small_image,
     presence_application_id: cfg.presence_application_id,
     presence_stream_url: cfg.presence_stream_url,
+    presence_start_offset_seconds: cfg.presence_start_offset_seconds,
     presence_buttons: cfg.presence_buttons,
     config_version: cfg.config_version,
     updated_at: cfg.updated_at.toISOString(),
@@ -1215,6 +1242,11 @@ async function upsertSingleWorkerStatus(
       presence_stream_url:
         typeof rawSnap.presence_stream_url === "string"
           ? rawSnap.presence_stream_url.slice(0, 256)
+          : undefined,
+      presence_start_offset_seconds:
+        typeof rawSnap.presence_start_offset_seconds === "number" &&
+        Number.isFinite(rawSnap.presence_start_offset_seconds)
+          ? Math.max(-1, Math.min(315_360_000, Math.trunc(rawSnap.presence_start_offset_seconds)))
           : undefined,
       presence_buttons: Array.isArray(rawSnap.presence_buttons)
         ? rawSnap.presence_buttons

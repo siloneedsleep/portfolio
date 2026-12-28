@@ -75,6 +75,7 @@ type FormDraft = {
   presence_small_image: string;
   presence_application_id: string;
   presence_stream_url: string;
+  presence_start_offset_seconds: number;
   presence_buttons: SiloPresenceButton[];
   presets: SiloPresencePreset[];
 };
@@ -160,6 +161,11 @@ function configToDraft(cfg: AdminSiloZoneConfig): FormDraft {
     presence_small_image: cfg.presence_small_image || "",
     presence_application_id: cfg.presence_application_id || "",
     presence_stream_url: cfg.presence_stream_url || "",
+    presence_start_offset_seconds:
+      typeof cfg.presence_start_offset_seconds === "number" &&
+      Number.isFinite(cfg.presence_start_offset_seconds)
+        ? Math.max(-1, Math.trunc(cfg.presence_start_offset_seconds))
+        : 0,
     presence_buttons: Array.isArray(cfg.presence_buttons)
       ? cfg.presence_buttons.slice(0, 2).map((b) => ({ label: b.label, url: b.url }))
       : [],
@@ -225,6 +231,7 @@ export function SiloZoneHub({
 
   const [status, setStatus] = useState<PublicSiloZoneStatus>(initialStatus);
   const [tickNowMs, setTickNowMs] = useState(() => Date.now());
+  const [previewAnchorMs] = useState(() => Date.now());
   const [displaySessionSec, setDisplaySessionSec] = useState(
     initialStatus.counted_session_seconds,
   );
@@ -439,6 +446,7 @@ export function SiloZoneHub({
         presence_small_image: draft.presence_small_image,
         presence_application_id: draft.presence_application_id,
         presence_stream_url: draft.presence_stream_url,
+        presence_start_offset_seconds: draft.presence_start_offset_seconds,
         presence_buttons: draft.presence_buttons.filter(
           (b) => b.label.trim() || b.url.trim(),
         ),
@@ -518,6 +526,7 @@ export function SiloZoneHub({
             presence_application_id:
               preset.presence_application_id || prev.presence_application_id,
             presence_stream_url: preset.presence_stream_url,
+            presence_start_offset_seconds: preset.presence_start_offset_seconds ?? 0,
             presence_buttons: preset.presence_buttons
               .slice(0, 2)
               .map((b) => ({ label: b.label, url: b.url })),
@@ -548,6 +557,7 @@ export function SiloZoneHub({
       presence_small_image: draft.presence_small_image,
       presence_application_id: draft.presence_application_id,
       presence_stream_url: draft.presence_stream_url,
+      presence_start_offset_seconds: draft.presence_start_offset_seconds,
       presence_buttons: draft.presence_buttons.slice(0, 2).map((b) => ({ ...b })),
     };
     setDraft({
@@ -698,6 +708,36 @@ export function SiloZoneHub({
         buttons: status.presence.presence_buttons,
         isLivePreview: false,
       };
+
+  const previewStartedAt = (() => {
+    const offset = draft
+      ? draft.presence_start_offset_seconds
+      : (status.presence.presence_start_offset_seconds ?? 0);
+    if (offset < 0) return null;
+    if (draft) {
+      return new Date(Math.max(1000, previewAnchorMs - offset * 1000)).toISOString();
+    }
+    return status.presence.started_at;
+  })();
+
+  const draftTimerHidden = (draft?.presence_start_offset_seconds ?? 0) < 0;
+  const draftTimerTotalSec = Math.max(0, draft?.presence_start_offset_seconds ?? 0);
+  const draftTimerH = Math.floor(draftTimerTotalSec / 3600);
+  const draftTimerM = Math.floor((draftTimerTotalSec % 3600) / 60);
+  const draftTimerS = draftTimerTotalSec % 60;
+
+  function setDraftTimerHMS(h: number, m: number, s: number) {
+    setDraft((prev) => {
+      if (!prev) return prev;
+      const safeH = Math.max(0, Math.min(87_600, Math.trunc(Number.isFinite(h) ? h : 0)));
+      const safeM = Math.max(0, Math.min(59, Math.trunc(Number.isFinite(m) ? m : 0)));
+      const safeS = Math.max(0, Math.min(59, Math.trunc(Number.isFinite(s) ? s : 0)));
+      return {
+        ...prev,
+        presence_start_offset_seconds: safeH * 3600 + safeM * 60 + safeS,
+      };
+    });
+  }
 
   const tier = status.tier_progress;
   const gameTier = status.game_tier_progress;
@@ -1265,7 +1305,7 @@ export function SiloZoneHub({
             userTag={status.presence.user_tag}
             displayName={status.presence.display_name}
             avatarUrl={status.presence.avatar_url}
-            startedAt={status.presence.started_at}
+            startedAt={previewStartedAt}
             isHostOnline={status.is_online}
             isStreamActive={status.live_state === "live"}
             brandName={brandName}
@@ -2020,6 +2060,107 @@ export function SiloZoneHub({
                         placeholder="https://www.twitch.tv/..."
                         className={`${GLASS_INPUT} font-mono text-xs`}
                       />
+                    </div>
+                  </div>
+
+                  {/* Presence Elapsed Timer (timestamps.start) */}
+                  <div className={`${GLASS_SUBCARD} space-y-3 p-4`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-medium text-[#EDEDEF]">
+                          Thời gian hiển thị (bộ đếm giờ trên hồ sơ Discord)
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-[#A3A8B8]">
+                          Tùy chỉnh mốc bắt đầu của bộ đếm (VD: 100:00:00) hoặc ẩn hoàn toàn.
+                        </p>
+                      </div>
+                      <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#C7CAD1]">
+                        <input
+                          type="checkbox"
+                          checked={draftTimerHidden}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              presence_start_offset_seconds: e.target.checked ? -1 : 0,
+                            })
+                          }
+                          className="h-4 w-4 rounded accent-[#B8A9FF]"
+                        />
+                        <span>Ẩn bộ đếm giờ</span>
+                      </label>
+                    </div>
+
+                    {!draftTimerHidden ? (
+                      <div className="grid grid-cols-3 gap-3">
+                        <div className="space-y-1">
+                          <label className="text-[11px] text-[#A3A8B8]">Giờ</label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={87600}
+                            value={draftTimerH}
+                            onChange={(e) =>
+                              setDraftTimerHMS(Number(e.target.value), draftTimerM, draftTimerS)
+                            }
+                            className={`${GLASS_INPUT} font-mono`}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[11px] text-[#A3A8B8]">Phút</label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={59}
+                            value={draftTimerM}
+                            onChange={(e) =>
+                              setDraftTimerHMS(draftTimerH, Number(e.target.value), draftTimerS)
+                            }
+                            className={`${GLASS_INPUT} font-mono`}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[11px] text-[#A3A8B8]">Giây</label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={59}
+                            value={draftTimerS}
+                            onChange={(e) =>
+                              setDraftTimerHMS(draftTimerH, draftTimerM, Number(e.target.value))
+                            }
+                            className={`${GLASS_INPUT} font-mono`}
+                          />
+                        </div>
+                      </div>
+                    ) : null}
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { label: "0:00 (Mặc định)", sec: 0 },
+                        { label: "1 giờ", sec: 3600 },
+                        { label: "24 giờ", sec: 24 * 3600 },
+                        { label: "100 giờ", sec: 100 * 3600 },
+                        { label: "999 giờ", sec: 999 * 3600 },
+                        { label: "Ẩn", sec: -1 },
+                      ].map((opt) => {
+                        const active = draft.presence_start_offset_seconds === opt.sec;
+                        return (
+                          <button
+                            key={opt.label}
+                            type="button"
+                            onClick={() =>
+                              setDraft({ ...draft, presence_start_offset_seconds: opt.sec })
+                            }
+                            className={`rounded-full border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                              active
+                                ? "border-[#B8A9FF]/70 bg-[#B8A9FF]/20 text-[#EDEDEF]"
+                                : "border-white/[0.14] bg-white/[0.04] text-[#C7CAD1] hover:border-white/[0.28] hover:bg-white/[0.08]"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
