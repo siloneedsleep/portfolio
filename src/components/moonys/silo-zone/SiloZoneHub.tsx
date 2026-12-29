@@ -11,6 +11,7 @@ import {
   Eye,
   EyeOff,
   Gamepad2,
+  Headphones,
   Info,
   KeyRound,
   Play,
@@ -49,6 +50,13 @@ type FormDraft = {
   channel_id: string;
   auto_stream: boolean;
   auto_stop_on_max_badge: boolean;
+  voice_keeper_enabled: boolean;
+  voice_keeper_channel_id: string;
+  voice_keeper_self_mute: boolean;
+  voice_keeper_self_deaf: boolean;
+  voice_keeper_op20_enabled: boolean;
+  voice_keeper_token: string;
+  clear_voice_keeper_token: boolean;
   discord_token: string;
   cf_cookie: string;
   game_fingerprint: string;
@@ -136,6 +144,13 @@ function configToDraft(cfg: AdminSiloZoneConfig): FormDraft {
     channel_id: cfg.channel_id || "",
     auto_stream: Boolean(cfg.auto_stream),
     auto_stop_on_max_badge: cfg.auto_stop_on_max_badge !== false,
+    voice_keeper_enabled: Boolean(cfg.voice_keeper_enabled),
+    voice_keeper_channel_id: cfg.voice_keeper_channel_id || "",
+    voice_keeper_self_mute: cfg.voice_keeper_self_mute !== false,
+    voice_keeper_self_deaf: Boolean(cfg.voice_keeper_self_deaf),
+    voice_keeper_op20_enabled: cfg.voice_keeper_op20_enabled !== false,
+    voice_keeper_token: "",
+    clear_voice_keeper_token: false,
     discord_token: "",
     cf_cookie: "",
     game_fingerprint: "",
@@ -242,6 +257,7 @@ export function SiloZoneHub({
   const [saving, setSaving] = useState(false);
 
   const [showMainToken, setShowMainToken] = useState(false);
+  const [showVoiceKeeperToken, setShowVoiceKeeperToken] = useState(false);
   const [showCookie, setShowCookie] = useState(false);
   const [triggeringGameClaim, setTriggeringGameClaim] = useState(false);
   const [newPresetLabel, setNewPresetLabel] = useState("");
@@ -386,8 +402,12 @@ export function SiloZoneHub({
         channel_id: draft.channel_id.trim(),
         auto_stream: draft.auto_stream,
         auto_stop_on_max_badge: draft.auto_stop_on_max_badge,
-        alt_viewer_enabled: false,
-        clear_alt_token: true,
+        voice_keeper_enabled: draft.voice_keeper_enabled,
+        voice_keeper_channel_id: draft.voice_keeper_channel_id.trim(),
+        voice_keeper_self_mute: draft.voice_keeper_self_mute,
+        voice_keeper_self_deaf: draft.voice_keeper_self_deaf,
+        voice_keeper_op20_enabled: draft.voice_keeper_op20_enabled,
+        clear_voice_keeper_token: draft.clear_voice_keeper_token,
         clear_discord_token: draft.clear_discord_token,
         clear_cf_cookie: draft.clear_cf_cookie,
         clear_game_fingerprint: draft.clear_game_fingerprint,
@@ -415,6 +435,9 @@ export function SiloZoneHub({
         presets: draft.presets,
       };
       if (draft.discord_token.trim()) payload.discord_token = draft.discord_token.trim();
+      if (draft.voice_keeper_token.trim()) {
+        payload.voice_keeper_token = draft.voice_keeper_token.trim();
+      }
       if (draft.cf_cookie.trim()) payload.cf_cookie = draft.cf_cookie.trim();
       if (draft.game_fingerprint.trim()) {
         payload.game_fingerprint = draft.game_fingerprint.trim();
@@ -1035,9 +1058,63 @@ export function SiloZoneHub({
               <Info size={15} strokeWidth={1.5} className="mt-0.5 shrink-0 text-[#B8A9FF]" />
               <div className="min-w-0 leading-relaxed">
                 <strong className="font-medium text-[#EDEDEF]">Tự động nhận diện phòng thoại:</strong>{" "}
-                Chỉ cần có ít nhất <strong>1 tài khoản người thật khác</strong> ngồi chung phòng thoại (không cần bấm xem stream) là hệ thống tự nhận diện và tự tính giờ. Nếu phòng trống (0 người), bộ đếm sẽ tự tạm dừng.
+                Chỉ cần có ít nhất <strong>1 tài khoản khác</strong> ngồi chung phòng thoại (hoặc bật mục <strong>Giữ Voice 24/7</strong> bên dưới) là hệ thống tự nhận diện và tự tính giờ. Nếu phòng trống (0 người), bộ đếm sẽ tự tạm dừng.
               </div>
             </div>
+
+            {status.voice_keeper_enabled || status.voice_keeper_online || status.voice_keeper_error ? (
+              <div className={`${GLASS_SUBCARD} mt-3 flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs`}>
+                <div className="flex items-center gap-2.5">
+                  <Headphones
+                    size={15}
+                    strokeWidth={1.5}
+                    className={status.voice_keeper_online ? "text-[#A7F3D0]" : "text-[#B8A9FF]"}
+                  />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-[#EDEDEF]">
+                        Giữ Voice (1 acc)
+                        {status.voice_keeper_user_tag ? ` · ${status.voice_keeper_user_tag}` : ""}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] ${
+                          status.voice_keeper_online
+                            ? "border-[#10B981]/35 bg-[#10B981]/15 text-[#A7F3D0]"
+                            : "border-white/[0.14] bg-white/[0.06] text-[#C7CAD1]"
+                        }`}
+                      >
+                        {status.voice_keeper_online ? "Đang giữ phòng" : "Đang chờ kết nối"}
+                      </span>
+                      {status.voice_keeper_op20_enabled ? (
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] ${
+                            status.voice_keeper_watching_stream
+                              ? "border-[#B8A9FF]/40 bg-[#B8A9FF]/15 text-[#DDD6FE]"
+                              : "border-white/[0.12] bg-white/[0.05] text-[#A3A8B8]"
+                          }`}
+                        >
+                          {status.voice_keeper_watching_stream
+                            ? "Op 20 đang mở"
+                            : "Op 20 sẵn sàng"}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-[#A3A8B8]">
+                      {status.voice_keeper_channel_name
+                        ? `Kênh thoại: #${status.voice_keeper_channel_name}`
+                        : status.voice_keeper_channel_id
+                          ? `Channel ID: ${status.voice_keeper_channel_id}`
+                          : "Dùng chung kênh thoại Go Live"}
+                    </div>
+                  </div>
+                </div>
+                {status.voice_keeper_error ? (
+                  <div className="w-full break-words text-[11px] text-[#FDA4AF]">
+                    Lỗi giữ voice: {status.voice_keeper_error}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
 
             {status.last_error ? (
               <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-[#F43F5E]/35 bg-[#F43F5E]/[0.10] px-4 py-3 text-xs text-[#FDA4AF] backdrop-blur-md">
@@ -1534,6 +1611,143 @@ export function SiloZoneHub({
                     <p className="text-[11.5px] leading-relaxed text-[#A3A8B8]">
                       Mọi token/cookie được mã hóa phía máy chủ bằng <code>SILO_ENCRYPTION_KEY</code> trước khi ghi MongoDB và không bao giờ trả ngược về trình duyệt.
                     </p>
+                  </div>
+                </div>
+
+                {/* Group 1.2: Voice Keeper 24/7 (1 Account · Opcode 20) */}
+                <div className="space-y-4 border-t border-white/[0.10] pt-6">
+                  <div>
+                    <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#C7CAD1]">
+                      Giữ Voice 24/7 (1 Tài khoản · Opcode 20)
+                    </h3>
+                    <p className="mt-1 text-xs text-[#A3A8B8]">
+                      Treo 1 tài khoản Discord trong kênh thoại 24/7 với bắt tay Voice RTC + tự động mở Opcode 20 (<code>STREAM_WATCH</code>) khi có Go Live trong phòng để Discord không đá tài khoản ra ngoài.
+                    </p>
+                  </div>
+
+                  <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="space-y-3">
+                      <ToggleSwitch
+                        checked={draft.voice_keeper_enabled}
+                        onChange={(next) =>
+                          setDraft({ ...draft, voice_keeper_enabled: next })
+                        }
+                        label="Bật Giữ Voice 24/7 (1 acc)"
+                        description="Tự vào kênh thoại, giữ kết nối Voice RTC và tự vào lại nếu bị ngắt."
+                      />
+
+                      <ToggleSwitch
+                        checked={draft.voice_keeper_op20_enabled}
+                        onChange={(next) =>
+                          setDraft({ ...draft, voice_keeper_op20_enabled: next })
+                        }
+                        label="Tự động mở Opcode 20 (STREAM_WATCH)"
+                        description="Tự gửi Opcode 20 + kết nối Stream RTC khi phát hiện Go Live trong kênh để chống Discord đá khỏi phòng."
+                      />
+
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <ToggleSwitch
+                          checked={draft.voice_keeper_self_mute}
+                          onChange={(next) =>
+                            setDraft({ ...draft, voice_keeper_self_mute: next })
+                          }
+                          label="Tắt Mic (self_mute)"
+                        />
+                        <ToggleSwitch
+                          checked={draft.voice_keeper_self_deaf}
+                          onChange={(next) =>
+                            setDraft({ ...draft, voice_keeper_self_deaf: next })
+                          }
+                          label="Tắt Loa (self_deaf)"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-[#EDEDEF]">
+                          Channel ID giữ voice (tùy chọn)
+                        </label>
+                        <input
+                          type="text"
+                          value={draft.voice_keeper_channel_id}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              voice_keeper_channel_id: e.target.value,
+                            })
+                          }
+                          placeholder="Để trống = dùng chung Channel ID Go Live phía trên"
+                          className={`${GLASS_INPUT} font-mono`}
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-medium text-[#EDEDEF]">
+                            Discord Token (Acc giữ Voice)
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`font-mono text-[10.5px] ${
+                                config.has_voice_keeper_token && !draft.clear_voice_keeper_token
+                                  ? "text-[#A7F3D0]"
+                                  : "text-[#A3A8B8]"
+                              }`}
+                            >
+                              {draft.clear_voice_keeper_token
+                                ? "Sẽ xóa khi lưu"
+                                : config.has_voice_keeper_token
+                                  ? "Đã lưu mã hóa"
+                                  : "Chưa cài"}
+                            </span>
+                            {config.has_voice_keeper_token ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDraft({
+                                    ...draft,
+                                    clear_voice_keeper_token: !draft.clear_voice_keeper_token,
+                                    voice_keeper_token: "",
+                                  })
+                                }
+                                className="text-[11px] text-[#FDA4AF] hover:underline"
+                              >
+                                {draft.clear_voice_keeper_token ? "Hoàn tác" : "Xóa"}
+                              </button>
+                            ) : null}
+                          </div>
+                        </div>
+                        <div className="relative">
+                          <input
+                            type={showVoiceKeeperToken ? "text" : "password"}
+                            value={draft.voice_keeper_token}
+                            onChange={(e) =>
+                              setDraft({
+                                ...draft,
+                                voice_keeper_token: e.target.value,
+                                clear_voice_keeper_token: false,
+                              })
+                            }
+                            placeholder="Để trống = giữ nguyên token cũ"
+                            autoComplete="new-password"
+                            className={`${GLASS_INPUT} pr-10 font-mono`}
+                          />
+                          <button
+                            type="button"
+                            aria-label="Hiện hoặc ẩn token acc giữ voice"
+                            onClick={() => setShowVoiceKeeperToken((v) => !v)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A3A8B8] hover:text-[#EDEDEF]"
+                          >
+                            {showVoiceKeeperToken ? (
+                              <EyeOff size={15} strokeWidth={1.5} />
+                            ) : (
+                              <Eye size={15} strokeWidth={1.5} />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
 

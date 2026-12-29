@@ -58,6 +58,12 @@ export type SiloConfigDoc = SiloPresenceFields & {
   discord_token_enc: string | null;
   alt_token_enc: string | null;
   cf_cookie_enc: string | null;
+  voice_keeper_enabled: boolean;
+  voice_keeper_channel_id: string;
+  voice_keeper_self_mute: boolean;
+  voice_keeper_self_deaf: boolean;
+  voice_keeper_op20_enabled: boolean;
+  voice_keeper_token_enc: string | null;
   game_playtime_enabled: boolean;
   game_interval_minutes: number;
   game_batch_count: number;
@@ -98,6 +104,11 @@ export type SiloStatusDoc = {
   counted_session_seconds: number;
   total_stream_hours: number;
   alt_viewer_online: boolean;
+  voice_keeper_online?: boolean;
+  voice_keeper_watching_stream?: boolean;
+  voice_keeper_user_tag?: string | null;
+  voice_keeper_channel_name?: string | null;
+  voice_keeper_error?: string | null;
   game_active?: boolean;
   total_game_hours?: number;
   total_games_claimed?: number;
@@ -118,6 +129,14 @@ export type PublicSiloZoneStatus = {
   counted_session_seconds: number;
   total_stream_hours: number;
   alt_viewer_online: boolean;
+  voice_keeper_enabled: boolean;
+  voice_keeper_op20_enabled: boolean;
+  voice_keeper_online: boolean;
+  voice_keeper_watching_stream: boolean;
+  voice_keeper_user_tag: string | null;
+  voice_keeper_channel_id: string;
+  voice_keeper_channel_name: string | null;
+  voice_keeper_error: string | null;
   channel_id: string;
   channel_name: string | null;
   last_error: string | null;
@@ -152,8 +171,14 @@ export type AdminSiloZoneConfig = SiloPresenceFields & {
   auto_stream: boolean;
   auto_stop_on_max_badge: boolean;
   alt_viewer_enabled: boolean;
+  voice_keeper_enabled: boolean;
+  voice_keeper_channel_id: string;
+  voice_keeper_self_mute: boolean;
+  voice_keeper_self_deaf: boolean;
+  voice_keeper_op20_enabled: boolean;
   has_token: boolean;
   has_alt_token: boolean;
+  has_voice_keeper_token: boolean;
   has_cookie: boolean;
   has_fingerprint: boolean;
   fingerprint_count: number;
@@ -181,6 +206,12 @@ export type HostSyncConfigPayload = SiloPresenceFields & {
   discord_token_enc: string | null;
   alt_token_enc: string | null;
   cf_cookie_enc: string | null;
+  voice_keeper_enabled: boolean;
+  voice_keeper_channel_id: string;
+  voice_keeper_self_mute: boolean;
+  voice_keeper_self_deaf: boolean;
+  voice_keeper_op20_enabled: boolean;
+  voice_keeper_token_enc: string | null;
   game_playtime_enabled: boolean;
   game_interval_minutes: number;
   game_batch_count: number;
@@ -274,6 +305,12 @@ export function buildDefaultConfigDoc(docId: string = SILO_DEFAULT_DOC_ID): Silo
     discord_token_enc: null,
     alt_token_enc: null,
     cf_cookie_enc: null,
+    voice_keeper_enabled: false,
+    voice_keeper_channel_id: "",
+    voice_keeper_self_mute: true,
+    voice_keeper_self_deaf: false,
+    voice_keeper_op20_enabled: true,
+    voice_keeper_token_enc: null,
     game_playtime_enabled: false,
     game_interval_minutes: 15,
     game_batch_count: 1,
@@ -541,6 +578,30 @@ function hydrateConfigDoc(
       typeof doc.alt_token_enc === "string" && doc.alt_token_enc ? doc.alt_token_enc : null,
     cf_cookie_enc:
       typeof doc.cf_cookie_enc === "string" && doc.cf_cookie_enc ? doc.cf_cookie_enc : null,
+    voice_keeper_enabled:
+      typeof doc.voice_keeper_enabled === "boolean"
+        ? doc.voice_keeper_enabled
+        : base.voice_keeper_enabled,
+    voice_keeper_channel_id:
+      typeof doc.voice_keeper_channel_id === "string"
+        ? doc.voice_keeper_channel_id
+        : base.voice_keeper_channel_id,
+    voice_keeper_self_mute:
+      typeof doc.voice_keeper_self_mute === "boolean"
+        ? doc.voice_keeper_self_mute
+        : base.voice_keeper_self_mute,
+    voice_keeper_self_deaf:
+      typeof doc.voice_keeper_self_deaf === "boolean"
+        ? doc.voice_keeper_self_deaf
+        : base.voice_keeper_self_deaf,
+    voice_keeper_op20_enabled:
+      typeof doc.voice_keeper_op20_enabled === "boolean"
+        ? doc.voice_keeper_op20_enabled
+        : base.voice_keeper_op20_enabled,
+    voice_keeper_token_enc:
+      typeof doc.voice_keeper_token_enc === "string" && doc.voice_keeper_token_enc
+        ? doc.voice_keeper_token_enc
+        : null,
     game_playtime_enabled:
       typeof doc.game_playtime_enabled === "boolean"
         ? doc.game_playtime_enabled
@@ -748,7 +809,31 @@ export function buildPublicStatusFromDocs(
     viewers: effective.viewers,
     counted_session_seconds: countedSessionSeconds,
     total_stream_hours: Math.round(totalHours * 1000) / 1000,
-    alt_viewer_online: effective.isOnline ? Boolean(statusDocRaw?.alt_viewer_online) : false,
+    alt_viewer_online: effective.isOnline
+      ? Boolean(statusDocRaw?.voice_keeper_online ?? statusDocRaw?.alt_viewer_online)
+      : false,
+    voice_keeper_enabled: cfg.voice_keeper_enabled,
+    voice_keeper_op20_enabled: cfg.voice_keeper_op20_enabled,
+    voice_keeper_online: effective.isOnline ? Boolean(statusDocRaw?.voice_keeper_online) : false,
+    voice_keeper_watching_stream: effective.isOnline
+      ? Boolean(statusDocRaw?.voice_keeper_watching_stream)
+      : false,
+    voice_keeper_user_tag:
+      typeof statusDocRaw?.voice_keeper_user_tag === "string" &&
+      statusDocRaw.voice_keeper_user_tag.trim()
+        ? statusDocRaw.voice_keeper_user_tag.trim().slice(0, 64)
+        : null,
+    voice_keeper_channel_id: cfg.voice_keeper_channel_id || cfg.channel_id,
+    voice_keeper_channel_name:
+      typeof statusDocRaw?.voice_keeper_channel_name === "string" &&
+      statusDocRaw.voice_keeper_channel_name.trim()
+        ? statusDocRaw.voice_keeper_channel_name.trim().slice(0, 100)
+        : null,
+    voice_keeper_error:
+      typeof statusDocRaw?.voice_keeper_error === "string" &&
+      statusDocRaw.voice_keeper_error.trim()
+        ? statusDocRaw.voice_keeper_error.trim().slice(0, 300)
+        : null,
     channel_id:
       effective.isOnline && typeof snap?.channel_id === "string" && snap.channel_id
         ? snap.channel_id
@@ -843,6 +928,7 @@ export async function getPublicSiloZoneStatus(
         projection: {
           discord_token_enc: 0,
           alt_token_enc: 0,
+          voice_keeper_token_enc: 0,
           cf_cookie_enc: 0,
           game_fingerprint_enc: 0,
         },
@@ -894,8 +980,14 @@ export async function getAdminSiloZoneConfig(
     auto_stream: cfg.auto_stream,
     auto_stop_on_max_badge: cfg.auto_stop_on_max_badge,
     alt_viewer_enabled: cfg.alt_viewer_enabled,
+    voice_keeper_enabled: cfg.voice_keeper_enabled,
+    voice_keeper_channel_id: cfg.voice_keeper_channel_id,
+    voice_keeper_self_mute: cfg.voice_keeper_self_mute,
+    voice_keeper_self_deaf: cfg.voice_keeper_self_deaf,
+    voice_keeper_op20_enabled: cfg.voice_keeper_op20_enabled,
     has_token: Boolean(cfg.discord_token_enc),
     has_alt_token: Boolean(cfg.alt_token_enc),
+    has_voice_keeper_token: Boolean(cfg.voice_keeper_token_enc),
     has_cookie: Boolean(cfg.cf_cookie_enc),
     has_fingerprint: Boolean(cfg.game_fingerprint_enc),
     fingerprint_count: cfg.game_fingerprint_enc ? Math.max(1, cfg.game_fingerprint_count ?? 1) : 0,
@@ -962,6 +1054,34 @@ export async function updateAdminSiloZoneConfig(
       ? body.alt_viewer_enabled
       : existing.alt_viewer_enabled;
 
+  let voice_keeper_channel_id = existing.voice_keeper_channel_id;
+  if (body.voice_keeper_channel_id !== undefined) {
+    const extracted = extractDiscordSnowflake(clampString(body.voice_keeper_channel_id, 200));
+    if (extracted && !/^\d{17,20}$/.test(extracted)) {
+      throw new Error(
+        "Voice Keeper Channel ID phải là Discord Snowflake 17–20 chữ số hoặc link kênh thoại.",
+      );
+    }
+    voice_keeper_channel_id = extracted;
+  }
+
+  const voice_keeper_enabled =
+    typeof body.voice_keeper_enabled === "boolean"
+      ? body.voice_keeper_enabled
+      : existing.voice_keeper_enabled;
+  const voice_keeper_self_mute =
+    typeof body.voice_keeper_self_mute === "boolean"
+      ? body.voice_keeper_self_mute
+      : existing.voice_keeper_self_mute;
+  const voice_keeper_self_deaf =
+    typeof body.voice_keeper_self_deaf === "boolean"
+      ? body.voice_keeper_self_deaf
+      : existing.voice_keeper_self_deaf;
+  const voice_keeper_op20_enabled =
+    typeof body.voice_keeper_op20_enabled === "boolean"
+      ? body.voice_keeper_op20_enabled
+      : existing.voice_keeper_op20_enabled;
+
   const presence = normalizePresenceFields(body, existing);
   const presets = sanitizePresets(body.presets, existing.presets);
 
@@ -981,6 +1101,18 @@ export async function updateAdminSiloZoneConfig(
     const raw = body.alt_token.trim();
     if (raw.length > 512) throw new Error("Alt Viewer Token quá dài.");
     alt_token_enc = encryptSiloSecret(raw);
+  }
+
+  let voice_keeper_token_enc = existing.voice_keeper_token_enc;
+  if (body.clear_voice_keeper_token === true) {
+    voice_keeper_token_enc = null;
+  } else if (
+    typeof body.voice_keeper_token === "string" &&
+    body.voice_keeper_token.trim().length > 0
+  ) {
+    const raw = body.voice_keeper_token.trim();
+    if (raw.length > 512) throw new Error("Voice Keeper Discord Token quá dài.");
+    voice_keeper_token_enc = encryptSiloSecret(raw);
   }
 
   let cf_cookie_enc = existing.cf_cookie_enc;
@@ -1093,6 +1225,12 @@ export async function updateAdminSiloZoneConfig(
         discord_token_enc,
         alt_token_enc,
         cf_cookie_enc,
+        voice_keeper_enabled,
+        voice_keeper_channel_id,
+        voice_keeper_self_mute,
+        voice_keeper_self_deaf,
+        voice_keeper_op20_enabled,
+        voice_keeper_token_enc,
         game_playtime_enabled,
         game_interval_minutes,
         game_batch_count,
@@ -1176,6 +1314,12 @@ function serializeHostConfig(cfg: SiloConfigDoc): HostSyncConfigPayload {
     discord_token_enc: cfg.discord_token_enc,
     alt_token_enc: cfg.alt_token_enc,
     cf_cookie_enc: cfg.cf_cookie_enc,
+    voice_keeper_enabled: cfg.voice_keeper_enabled,
+    voice_keeper_channel_id: cfg.voice_keeper_channel_id,
+    voice_keeper_self_mute: cfg.voice_keeper_self_mute,
+    voice_keeper_self_deaf: cfg.voice_keeper_self_deaf,
+    voice_keeper_op20_enabled: cfg.voice_keeper_op20_enabled,
+    voice_keeper_token_enc: cfg.voice_keeper_token_enc,
     game_playtime_enabled: cfg.game_playtime_enabled,
     game_interval_minutes: cfg.game_interval_minutes,
     game_batch_count: cfg.game_batch_count,
@@ -1327,6 +1471,27 @@ async function upsertSingleWorkerStatus(
       ? Math.max(0, Math.trunc(body.last_processed_claim_nonce))
       : undefined;
 
+  const voice_keeper_online = Boolean(body.voice_keeper_online);
+  const voice_keeper_watching_stream = Boolean(body.voice_keeper_watching_stream);
+  const voice_keeper_user_tag =
+    body.voice_keeper_user_tag === null
+      ? null
+      : typeof body.voice_keeper_user_tag === "string" && body.voice_keeper_user_tag.trim()
+        ? body.voice_keeper_user_tag.trim().slice(0, 64)
+        : undefined;
+  const voice_keeper_channel_name =
+    body.voice_keeper_channel_name === null
+      ? null
+      : typeof body.voice_keeper_channel_name === "string" && body.voice_keeper_channel_name.trim()
+        ? body.voice_keeper_channel_name.trim().slice(0, 100)
+        : undefined;
+  const voice_keeper_error =
+    body.voice_keeper_error === null
+      ? null
+      : typeof body.voice_keeper_error === "string" && body.voice_keeper_error.trim()
+        ? body.voice_keeper_error.trim().slice(0, 300)
+        : undefined;
+
   const existingStatus = await statuses.findOne({ _id: docId });
   const initialTotalHoursRaw = Number(body.initial_total_stream_hours ?? 0);
   const setFields: Partial<SiloStatusDoc> = {
@@ -1335,12 +1500,23 @@ async function upsertSingleWorkerStatus(
     stream_active,
     viewers,
     counted_session_seconds,
-    alt_viewer_online,
+    alt_viewer_online: voice_keeper_online || alt_viewer_online,
+    voice_keeper_online,
+    voice_keeper_watching_stream,
     game_active,
     current_presence,
     last_error,
     last_heartbeat_at: now,
   };
+  if (voice_keeper_user_tag !== undefined) {
+    setFields.voice_keeper_user_tag = voice_keeper_user_tag;
+  }
+  if (voice_keeper_channel_name !== undefined) {
+    setFields.voice_keeper_channel_name = voice_keeper_channel_name;
+  }
+  if (voice_keeper_error !== undefined) {
+    setFields.voice_keeper_error = voice_keeper_error;
+  }
   if (last_game_name !== undefined) setFields.last_game_name = last_game_name;
   if (Array.isArray(body.profile_badges) && body.profile_badges.length > 0) {
     setFields.profile_badges = body.profile_badges
