@@ -3,7 +3,6 @@ import { Copy, Heart } from "lucide-react";
 import { siDiscord } from "simple-icons";
 import { profileConfig } from "../config/profile";
 import { useLanyard, type DiscordStatus } from "../hooks/useLanyard";
-import { AudioPlayerBar } from "./AudioPlayerBar";
 import { DiscordPresenceWidget } from "./DiscordPresenceWidget";
 import { SimpleIcon } from "./SimpleIcon";
 
@@ -170,11 +169,11 @@ export function ProfileCard({ entered, onCopyHandle }: ProfileCardProps) {
         />
       </div>
 
-      {/* Instrument Serif Italic Display Name */}
+      {/* Valky Display Name */}
       <h1
         aria-label={profileConfig.displayName}
         onPointerEnter={() => entered && nameScramble.run(profileConfig.displayName, 75)}
-        className={`mt-5 cursor-default select-none text-[54px] italic leading-[0.92] tracking-[-0.01em] text-[#f5e6e6] ${
+        className={`mt-5 cursor-default select-none text-[56px] font-normal leading-[0.95] tracking-[0.02em] text-[#f5e6e6] ${
           entered ? "reveal-step" : ""
         }`}
         style={{ fontFamily: "var(--font-serif)", animationDelay: "240ms" }}
@@ -191,13 +190,13 @@ export function ProfileCard({ entered, onCopyHandle }: ProfileCardProps) {
 
       {/* Location + Clock + Cycling Scramble Status */}
       <p
-        className={`m-0 flex flex-wrap items-baseline justify-center gap-1.5 font-mono text-[13px] text-[#f3e3e3] ${
+        className={`m-0 flex flex-wrap items-baseline justify-center gap-1.5 text-[15px] tracking-[0.02em] text-[#f3e3e3] ${
           entered ? "reveal-step" : ""
         }`}
-        style={{ animationDelay: "360ms" }}
+        style={{ fontFamily: "var(--font-serif)", animationDelay: "360ms" }}
       >
         <span className="text-[#b89b9b]">
-          {profileConfig.location} <time className="tabular-nums">{clock || "--:--"}</time>
+          {profileConfig.location} <time className="font-mono text-[12.5px] tabular-nums">{clock || "--:--"}</time>
         </span>
         <span className="text-[#9F7374]/70" aria-hidden="true">
           ·
@@ -278,14 +277,6 @@ export function ProfileCard({ entered, onCopyHandle }: ProfileCardProps) {
           <span>{coupleScramble.display}</span>
         </a>
       </nav>
-
-      {/* Borderless Minimal Audio Player */}
-      <div
-        className={`mt-4 flex w-full justify-center ${entered ? "reveal-step" : ""}`}
-        style={{ animationDelay: "550ms" }}
-      >
-        <AudioPlayerBar entered={entered} />
-      </div>
     </article>
   );
 }

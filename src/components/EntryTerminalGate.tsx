@@ -30,7 +30,7 @@ function renderLine(line: BootLine) {
     case "welcome":
       return (
         <span
-          className="block pt-1 text-[26px] italic leading-[1.25] tracking-[-0.01em] text-[#f5e6e6]"
+          className="block pt-1 text-[28px] font-normal leading-[1.25] tracking-[0.02em] text-[#f5e6e6]"
           style={{ fontFamily: "var(--font-serif)" }}
         >
           {line.text}
