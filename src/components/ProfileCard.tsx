@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Copy, Heart } from "lucide-react";
-import { siDiscord } from "simple-icons";
+import { siDiscord, siFacebook, siInstagram, siTiktok } from "simple-icons";
 import { profileConfig } from "../config/profile";
 import { useLanyard, type DiscordStatus } from "../hooks/useLanyard";
 import { DiscordPresenceWidget } from "./DiscordPresenceWidget";
@@ -18,12 +18,7 @@ const STATUS_RING: Record<DiscordStatus, string> = {
   offline: "ring-[#9F7374]/45",
 };
 
-const STATUS_PHRASES = [
-  "softly dreaming",
-  "late night music",
-  "quiet little corner",
-  "with silo",
-];
+const STATUS_PHRASES = profileConfig.statusPhrases;
 
 const GLYPHS = "_/\\{}[]<>01X+*#%";
 
@@ -261,6 +256,60 @@ export function ProfileCard({ entered, onCopyHandle }: ProfileCardProps) {
               Copy Discord
             </span>
           </button>
+
+          {profileConfig.socials.instagram ? (
+            <a
+              href={profileConfig.socials.instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram"
+              className="group relative inline-flex h-10 w-10 cursor-pointer items-center justify-center text-[#b89b9b] transition-all duration-150 hover:-translate-y-0.5 hover:text-[#f5e6e6] active:scale-95"
+            >
+              <SimpleIcon icon={siInstagram} className="h-[18px] w-[18px]" />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-[#21120F] px-2 py-0.5 font-mono text-[9.5px] text-[#f3e3e3] opacity-0 shadow-md transition-all duration-150 group-hover:-top-7 group-hover:opacity-100"
+              >
+                Instagram
+              </span>
+            </a>
+          ) : null}
+
+          {profileConfig.socials.facebook ? (
+            <a
+              href={profileConfig.socials.facebook}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Facebook"
+              className="group relative inline-flex h-10 w-10 cursor-pointer items-center justify-center text-[#b89b9b] transition-all duration-150 hover:-translate-y-0.5 hover:text-[#f5e6e6] active:scale-95"
+            >
+              <SimpleIcon icon={siFacebook} className="h-[18px] w-[18px]" />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-[#21120F] px-2 py-0.5 font-mono text-[9.5px] text-[#f3e3e3] opacity-0 shadow-md transition-all duration-150 group-hover:-top-7 group-hover:opacity-100"
+              >
+                Facebook
+              </span>
+            </a>
+          ) : null}
+
+          {profileConfig.socials.tiktok ? (
+            <a
+              href={profileConfig.socials.tiktok}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="TikTok"
+              className="group relative inline-flex h-10 w-10 cursor-pointer items-center justify-center text-[#b89b9b] transition-all duration-150 hover:-translate-y-0.5 hover:text-[#f5e6e6] active:scale-95"
+            >
+              <SimpleIcon icon={siTiktok} className="h-[18px] w-[18px]" />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-[#21120F] px-2 py-0.5 font-mono text-[9.5px] text-[#f3e3e3] opacity-0 shadow-md transition-all duration-150 group-hover:-top-7 group-hover:opacity-100"
+              >
+                TikTok
+              </span>
+            </a>
+          ) : null}
         </div>
 
         <span className="h-3 w-[1px] bg-[#9F7374]/30" aria-hidden="true" />

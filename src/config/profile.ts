@@ -1,3 +1,5 @@
+import bio from "./bio.json";
+
 export type BootLine =
   | { type: "cmd"; text: string }
   | { type: "muted"; text: string }
@@ -5,7 +7,7 @@ export type BootLine =
   | { type: "welcome"; text: string };
 
 export const profileConfig = {
-  terminalTitle: "yui — ~/yui.siloneedsleep.xyz",
+  terminalTitle: bio.terminalTitle,
   bootLines: [
     { type: "cmd", text: "connecting..." },
     { type: "muted", text: "resolving yui.siloneedsleep.xyz ..." },
@@ -13,20 +15,16 @@ export const profileConfig = {
     { type: "ok", text: "profile found" },
     { type: "ok", text: "assets loaded" },
     { type: "cmd", text: "cat welcome.txt" },
-    { type: "welcome", text: "hi, i'm yui." },
+    { type: "welcome", text: bio.welcomeText },
   ] satisfies BootLine[],
-  displayName: "yui",
-  handle: "@tea_keai_dw.lilwie",
-  location: "vietnam",
-  timezone: "Asia/Ho_Chi_Minh",
-  discordUserId: "1300024791075393596",
-  avatarUrl: "/avatar.png",
-  backgroundMediaUrl: "",
-  coupleLink: {
-    label: "silo.name.vn ↗",
-    href: "https://www.silo.name.vn/",
-  },
-  socials: {
-    discord: "https://discord.com/users/1300024791075393596",
-  },
+  displayName: bio.displayName,
+  handle: bio.handle,
+  location: bio.location,
+  timezone: bio.timezone,
+  discordUserId: bio.discordUserId,
+  avatarUrl: bio.avatarUrl,
+  backgroundMediaUrl: bio.backgroundMediaUrl,
+  statusPhrases: bio.statusPhrases.length > 0 ? bio.statusPhrases : ["softly dreaming"],
+  coupleLink: bio.coupleLink,
+  socials: bio.socials,
 } as const;

@@ -1,0 +1,27 @@
+{
+  "terminalTitle": "yui — ~/yui.siloneedsleep.xyz",
+  "welcomeText": "hi, i'm yui.",
+  "displayName": "yui",
+  "handle": "@tea_keai_dw.lilwie",
+  "location": "vietnam",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "discordUserId": "1300024791075393596",
+  "avatarUrl": "/avatar.png",
+  "backgroundMediaUrl": "",
+  "statusPhrases": [
+    "softly dreaming",
+    "late night music",
+    "quiet little corner",
+    "with silo"
+  ],
+  "coupleLink": {
+    "label": "silo.name.vn ↗",
+    "href": "https://www.silo.name.vn/"
+  },
+  "socials": {
+    "discord": "https://discord.com/users/1300024791075393596",
+    "instagram": "",
+    "facebook": "",
+    "tiktok": ""
+  }
+}
