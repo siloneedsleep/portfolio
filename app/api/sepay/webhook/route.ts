@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     const result = await processSepayWebhook(payload);
     return NextResponse.json(
       {
-        success: result.ok,
+        success: result.matched,
         matched: result.matched,
         duplicate: Boolean(result.duplicate),
         ignored: Boolean(result.ignored),
