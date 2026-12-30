@@ -139,14 +139,24 @@ export function SubAccountsSection({
     setQrModal(null);
   }
 
+  const activeQrSessionId = qrModal?.sessionId ?? null;
+  const activeQrStatus = qrModal?.status ?? null;
+  const activeQrSlot = qrModal?.slot ?? 0;
+
   // Poll QR session status every 1.5s while modal is open
   useEffect(() => {
-    if (!qrModal || !["pending", "ready", "scanned"].includes(qrModal.status)) return;
+    if (
+      !activeQrSessionId ||
+      !activeQrStatus ||
+      !["pending", "ready", "scanned"].includes(activeQrStatus)
+    ) {
+      return;
+    }
     let alive = true;
     const poll = async () => {
       try {
         const res = await fetch(
-          `/moonys/api/silo-zone/qr?session_id=${encodeURIComponent(qrModal.sessionId)}`,
+          `/moonys/api/silo-zone/qr?session_id=${encodeURIComponent(activeQrSessionId)}`,
           { cache: "no-store" },
         );
         if (!res.ok || !alive) return;
@@ -159,7 +169,7 @@ export function SubAccountsSection({
         };
         if (!alive) return;
         setQrModal((prev) =>
-          prev
+          prev && prev.sessionId === activeQrSessionId
             ? {
                 ...prev,
                 status: data.status || prev.status,
@@ -168,11 +178,11 @@ export function SubAccountsSection({
                 error: data.error ?? prev.error,
                 expiresAt: data.expires_at ?? prev.expiresAt,
               }
-            : null,
+            : prev,
         );
         if (data.status === "completed") {
-          toast.success(`Đã đăng nhập Acc phụ #${qrModal.slot + 1} bằng mã QR thành công!`);
-          setExpandedSlots((prev) => ({ ...prev, [qrModal.slot]: true }));
+          toast.success(`Đã đăng nhập Acc phụ #${activeQrSlot + 1} bằng mã QR thành công!`);
+          setExpandedSlots((prev) => ({ ...prev, [activeQrSlot]: true }));
           await onQrCompleted();
           window.setTimeout(() => {
             if (alive) setQrModal(null);
@@ -191,7 +201,7 @@ export function SubAccountsSection({
       window.clearInterval(pollId);
       window.clearInterval(tickId);
     };
-  }, [qrModal, onQrCompleted]);
+  }, [activeQrSessionId, activeQrStatus, activeQrSlot, onQrCompleted]);
 
   const qrRemainSec =
     qrModal?.expiresAt && !Number.isNaN(Date.parse(qrModal.expiresAt))
