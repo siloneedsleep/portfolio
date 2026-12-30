@@ -780,13 +780,24 @@ export async function handlePostSiloScience(request: NextRequest): Promise<NextR
     if (superProps) headers["x-super-properties"] = superProps;
     if (cookie) headers.cookie = cookie;
 
-    const res = await fetch("https://discord.com/api/v9/science", {
+    let res = await fetch("https://discord.com/api/v9/science", {
       method: "POST",
       headers,
       body: JSON.stringify({ token: analyticsToken, events }),
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
     });
+    if (res.status === 403 && headers.cookie) {
+      const retryHeaders = { ...headers };
+      delete retryHeaders.cookie;
+      res = await fetch("https://discord.com/api/v9/science", {
+        method: "POST",
+        headers: retryHeaders,
+        body: JSON.stringify({ token: analyticsToken, events }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
+      });
+    }
     const retryAfter = res.headers.get("retry-after") || undefined;
     return NextResponse.json(
       { status: res.status, retry_after: retryAfter },
