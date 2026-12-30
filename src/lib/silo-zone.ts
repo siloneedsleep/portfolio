@@ -63,11 +63,23 @@ export type SiloPresencePreset = SiloPresenceFields & {
   label: string;
 };
 
+export type SiloVoiceChannelOption = {
+  guild_id: string;
+  guild_name: string;
+  channel_id: string;
+  channel_name: string;
+};
+
 export type SiloConfigDoc = SiloPresenceFields & {
   _id: string;
   id: string;
   channel_id: string;
   auto_stream: boolean;
+  voice_camping_enabled: boolean;
+  voice_self_mute: boolean;
+  voice_self_deaf: boolean;
+  voice_self_video: boolean;
+  auto_watch_stream: boolean;
   auto_stop_on_max_badge: boolean;
   alt_viewer_enabled: boolean;
   discord_token_enc: string | null;
@@ -125,6 +137,12 @@ export type SiloStatusDoc = {
   id: string;
   profile_badges?: SiloProfileBadge[];
   is_online: boolean;
+  voice_connected?: boolean;
+  voice_joined_at?: Date | null;
+  voice_guild_name?: string | null;
+  watching_stream?: boolean;
+  watching_stream_key?: string | null;
+  available_voice_channels?: SiloVoiceChannelOption[];
   stream_active: boolean;
   viewers: number;
   counted_session_seconds: number;
@@ -165,6 +183,17 @@ export type PublicSiloZoneStatus = {
   voice_keeper_error: string | null;
   channel_id: string;
   channel_name: string | null;
+  voice_connected: boolean;
+  voice_joined_at: string | null;
+  voice_guild_name: string | null;
+  voice_camping_enabled: boolean;
+  voice_self_mute: boolean;
+  voice_self_deaf: boolean;
+  voice_self_video: boolean;
+  auto_watch_stream: boolean;
+  watching_stream: boolean;
+  watching_stream_key: string | null;
+  available_voice_channels: SiloVoiceChannelOption[];
   last_error: string | null;
   last_heartbeat_at: string | null;
   heartbeat_age_seconds: number | null;
@@ -206,6 +235,11 @@ export type PublicSiloZoneStatus = {
 export type AdminSiloZoneConfig = SiloPresenceFields & {
   channel_id: string;
   auto_stream: boolean;
+  voice_camping_enabled: boolean;
+  voice_self_mute: boolean;
+  voice_self_deaf: boolean;
+  voice_self_video: boolean;
+  auto_watch_stream: boolean;
   auto_stop_on_max_badge: boolean;
   alt_viewer_enabled: boolean;
   voice_keeper_enabled: boolean;
@@ -239,6 +273,11 @@ export type HostSyncConfigPayload = SiloPresenceFields & {
   id: string;
   channel_id: string;
   auto_stream: boolean;
+  voice_camping_enabled: boolean;
+  voice_self_mute: boolean;
+  voice_self_deaf: boolean;
+  voice_self_video: boolean;
+  auto_watch_stream: boolean;
   auto_stop_on_max_badge: boolean;
   alt_viewer_enabled: boolean;
   discord_token_enc: string | null;
@@ -339,6 +378,11 @@ export function buildDefaultConfigDoc(docId: string = SILO_DEFAULT_DOC_ID): Silo
     id: docId,
     channel_id: "",
     auto_stream: true,
+    voice_camping_enabled: true,
+    voice_self_mute: false,
+    voice_self_deaf: false,
+    voice_self_video: false,
+    auto_watch_stream: true,
     auto_stop_on_max_badge: true,
     alt_viewer_enabled: false,
     discord_token_enc: null,
@@ -601,6 +645,22 @@ function hydrateConfigDoc(
     id: resolvedId,
     channel_id: typeof doc.channel_id === "string" ? doc.channel_id : base.channel_id,
     auto_stream: typeof doc.auto_stream === "boolean" ? doc.auto_stream : base.auto_stream,
+    voice_camping_enabled:
+      typeof doc.voice_camping_enabled === "boolean"
+        ? doc.voice_camping_enabled
+        : typeof doc.auto_stream === "boolean"
+          ? doc.auto_stream
+          : base.voice_camping_enabled,
+    voice_self_mute:
+      typeof doc.voice_self_mute === "boolean" ? doc.voice_self_mute : base.voice_self_mute,
+    voice_self_deaf:
+      typeof doc.voice_self_deaf === "boolean" ? doc.voice_self_deaf : base.voice_self_deaf,
+    voice_self_video:
+      typeof doc.voice_self_video === "boolean" ? doc.voice_self_video : base.voice_self_video,
+    auto_watch_stream:
+      typeof doc.auto_watch_stream === "boolean"
+        ? doc.auto_watch_stream
+        : base.auto_watch_stream,
     auto_stop_on_max_badge:
       typeof doc.auto_stop_on_max_badge === "boolean"
         ? doc.auto_stop_on_max_badge
@@ -912,6 +972,34 @@ export function buildPublicStatusFromDocs(
         : cfg.channel_id,
     channel_name:
       typeof snap?.channel_name === "string" && snap.channel_name ? snap.channel_name : null,
+    voice_connected: effective.isOnline
+      ? Boolean(statusDocRaw?.voice_connected ?? effective.streamActive)
+      : false,
+    voice_joined_at:
+      effective.isOnline && statusDocRaw?.voice_joined_at
+        ? (statusDocRaw.voice_joined_at instanceof Date
+            ? statusDocRaw.voice_joined_at.toISOString()
+            : typeof statusDocRaw.voice_joined_at === "string"
+              ? statusDocRaw.voice_joined_at
+              : null)
+        : null,
+    voice_guild_name:
+      typeof statusDocRaw?.voice_guild_name === "string" && statusDocRaw.voice_guild_name.trim()
+        ? statusDocRaw.voice_guild_name.trim().slice(0, 100)
+        : null,
+    voice_camping_enabled: cfg.voice_camping_enabled,
+    voice_self_mute: cfg.voice_self_mute,
+    voice_self_deaf: cfg.voice_self_deaf,
+    voice_self_video: cfg.voice_self_video,
+    auto_watch_stream: cfg.auto_watch_stream,
+    watching_stream: effective.isOnline ? Boolean(statusDocRaw?.watching_stream) : false,
+    watching_stream_key:
+      effective.isOnline && typeof statusDocRaw?.watching_stream_key === "string"
+        ? statusDocRaw.watching_stream_key.slice(0, 128)
+        : null,
+    available_voice_channels: Array.isArray(statusDocRaw?.available_voice_channels)
+      ? statusDocRaw.available_voice_channels.slice(0, 200)
+      : [],
     last_error:
       typeof statusDocRaw?.last_error === "string" && statusDocRaw.last_error.trim()
         ? statusDocRaw.last_error.trim().slice(0, 300)
@@ -1051,6 +1139,11 @@ export async function getAdminSiloZoneConfig(
   return {
     channel_id: cfg.channel_id,
     auto_stream: cfg.auto_stream,
+    voice_camping_enabled: cfg.voice_camping_enabled,
+    voice_self_mute: cfg.voice_self_mute,
+    voice_self_deaf: cfg.voice_self_deaf,
+    voice_self_video: cfg.voice_self_video,
+    auto_watch_stream: cfg.auto_watch_stream,
     auto_stop_on_max_badge: cfg.auto_stop_on_max_badge,
     alt_viewer_enabled: cfg.alt_viewer_enabled,
     voice_keeper_enabled: cfg.voice_keeper_enabled,
@@ -1155,6 +1248,27 @@ export async function updateAdminSiloZoneConfig(
     typeof body.voice_keeper_op20_enabled === "boolean"
       ? body.voice_keeper_op20_enabled
       : existing.voice_keeper_op20_enabled;
+
+  const voice_camping_enabled =
+    typeof body.voice_camping_enabled === "boolean"
+      ? body.voice_camping_enabled
+      : existing.voice_camping_enabled;
+  const voice_self_mute =
+    typeof body.voice_self_mute === "boolean"
+      ? body.voice_self_mute
+      : existing.voice_self_mute;
+  const voice_self_deaf =
+    typeof body.voice_self_deaf === "boolean"
+      ? body.voice_self_deaf
+      : existing.voice_self_deaf;
+  const voice_self_video =
+    typeof body.voice_self_video === "boolean"
+      ? body.voice_self_video
+      : existing.voice_self_video;
+  const auto_watch_stream =
+    typeof body.auto_watch_stream === "boolean"
+      ? body.auto_watch_stream
+      : existing.auto_watch_stream;
 
   const baseEngine =
     existing.presence_engine ??
@@ -1328,6 +1442,11 @@ export async function updateAdminSiloZoneConfig(
         id: docId,
         channel_id,
         auto_stream,
+        voice_camping_enabled,
+        voice_self_mute,
+        voice_self_deaf,
+        voice_self_video,
+        auto_watch_stream,
         auto_stop_on_max_badge,
         alt_viewer_enabled,
         discord_token_enc,
@@ -1418,6 +1537,11 @@ function serializeHostConfig(cfg: SiloConfigDoc): HostSyncConfigPayload {
     id: cfg.id,
     channel_id: cfg.channel_id,
     auto_stream: cfg.auto_stream,
+    voice_camping_enabled: cfg.voice_camping_enabled,
+    voice_self_mute: cfg.voice_self_mute,
+    voice_self_deaf: cfg.voice_self_deaf,
+    voice_self_video: cfg.voice_self_video,
+    auto_watch_stream: cfg.auto_watch_stream,
     auto_stop_on_max_badge: cfg.auto_stop_on_max_badge,
     alt_viewer_enabled: cfg.alt_viewer_enabled,
     discord_token_enc: cfg.discord_token_enc,
@@ -1632,11 +1756,49 @@ async function upsertSingleWorkerStatus(
         ? body.voice_keeper_error.trim().slice(0, 300)
         : undefined;
 
+  const voice_connected = Boolean(body.voice_connected ?? stream_active);
+  const voice_joined_at =
+    body.voice_joined_at === null
+      ? null
+      : typeof body.voice_joined_at === "string" && !Number.isNaN(Date.parse(body.voice_joined_at))
+        ? new Date(body.voice_joined_at)
+        : undefined;
+  const voice_guild_name =
+    body.voice_guild_name === null
+      ? null
+      : typeof body.voice_guild_name === "string" && body.voice_guild_name.trim()
+        ? body.voice_guild_name.trim().slice(0, 100)
+        : undefined;
+  const watching_stream = Boolean(body.watching_stream);
+  const watching_stream_key =
+    body.watching_stream_key === null
+      ? null
+      : typeof body.watching_stream_key === "string" && body.watching_stream_key.trim()
+        ? body.watching_stream_key.trim().slice(0, 128)
+        : undefined;
+  const available_voice_channels: SiloVoiceChannelOption[] | undefined = Array.isArray(
+    body.available_voice_channels,
+  )
+    ? body.available_voice_channels
+        .slice(0, 200)
+        .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+        .map((item) => ({
+          guild_id: typeof item.guild_id === "string" ? item.guild_id.slice(0, 32) : "",
+          guild_name: typeof item.guild_name === "string" ? item.guild_name.slice(0, 100) : "Server",
+          channel_id: typeof item.channel_id === "string" ? item.channel_id.slice(0, 32) : "",
+          channel_name:
+            typeof item.channel_name === "string" ? item.channel_name.slice(0, 100) : "voice",
+        }))
+        .filter((item) => Boolean(item.channel_id))
+    : undefined;
+
   const existingStatus = await statuses.findOne({ _id: docId });
   const initialTotalHoursRaw = Number(body.initial_total_stream_hours ?? 0);
   const setFields: Partial<SiloStatusDoc> = {
     id: docId,
     is_online,
+    voice_connected,
+    watching_stream,
     stream_active,
     viewers,
     counted_session_seconds,
@@ -1648,6 +1810,12 @@ async function upsertSingleWorkerStatus(
     last_error,
     last_heartbeat_at: now,
   };
+  if (voice_joined_at !== undefined) setFields.voice_joined_at = voice_joined_at;
+  if (voice_guild_name !== undefined) setFields.voice_guild_name = voice_guild_name;
+  if (watching_stream_key !== undefined) setFields.watching_stream_key = watching_stream_key;
+  if (available_voice_channels !== undefined) {
+    setFields.available_voice_channels = available_voice_channels;
+  }
   if (voice_keeper_user_tag !== undefined) {
     setFields.voice_keeper_user_tag = voice_keeper_user_tag;
   }

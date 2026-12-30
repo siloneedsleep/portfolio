@@ -32,6 +32,7 @@ import type {
 import type { SiloSubscriptionStatus } from "@/src/lib/silo-zone-subscription";
 import { AutoPresenceStudio } from "./AutoPresenceStudio";
 import { DiscordPresenceCard } from "./DiscordPresenceCard";
+import { VoiceCampingPanel, type VoiceCampingPatch } from "./VoiceCampingPanel";
 
 type SiloZoneHubProps = {
   initialStatus: PublicSiloZoneStatus;
@@ -43,6 +44,11 @@ type SiloZoneHubProps = {
 type FormDraft = {
   channel_id: string;
   auto_stream: boolean;
+  voice_camping_enabled: boolean;
+  voice_self_mute: boolean;
+  voice_self_deaf: boolean;
+  voice_self_video: boolean;
+  auto_watch_stream: boolean;
   auto_stop_on_max_badge: boolean;
   discord_token: string;
   cf_cookie: string;
@@ -99,6 +105,11 @@ function configToDraft(cfg: AdminSiloZoneConfig): FormDraft {
   return {
     channel_id: cfg.channel_id || "",
     auto_stream: Boolean(cfg.auto_stream),
+    voice_camping_enabled: Boolean(cfg.voice_camping_enabled),
+    voice_self_mute: Boolean(cfg.voice_self_mute),
+    voice_self_deaf: Boolean(cfg.voice_self_deaf),
+    voice_self_video: Boolean(cfg.voice_self_video),
+    auto_watch_stream: cfg.auto_watch_stream !== false,
     auto_stop_on_max_badge: cfg.auto_stop_on_max_badge !== false,
     discord_token: "",
     cf_cookie: "",
@@ -339,6 +350,54 @@ export function SiloZoneHub({
     }
   }, [subscription.has_access, config, loadingConfig, configError, loadConfig]);
 
+  async function handleQuickVoicePatch(patch: VoiceCampingPatch, toastLabel: string) {
+    if (!draft) return;
+    setSaving(true);
+    try {
+      const nextDraft: FormDraft = {
+        ...draft,
+        ...(patch.channel_id !== undefined ? { channel_id: patch.channel_id } : {}),
+        ...(patch.voice_camping_enabled !== undefined
+          ? { voice_camping_enabled: patch.voice_camping_enabled }
+          : {}),
+        ...(patch.auto_stream !== undefined ? { auto_stream: patch.auto_stream } : {}),
+        ...(patch.voice_self_mute !== undefined ? { voice_self_mute: patch.voice_self_mute } : {}),
+        ...(patch.voice_self_deaf !== undefined ? { voice_self_deaf: patch.voice_self_deaf } : {}),
+        ...(patch.voice_self_video !== undefined
+          ? { voice_self_video: patch.voice_self_video }
+          : {}),
+        ...(patch.auto_watch_stream !== undefined
+          ? { auto_watch_stream: patch.auto_watch_stream }
+          : {}),
+      };
+      setDraft(nextDraft);
+
+      const res = await fetch("/moonys/api/silo-zone/config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...patch,
+          voice_keeper_enabled: false,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as AdminSiloZoneConfig & {
+        error?: string;
+      };
+      if (!res.ok) {
+        toast.error(data.error || "Không thể đồng bộ trạng thái Voice Camping.");
+        return;
+      }
+      setConfig(data);
+      setDraft(configToDraft(data));
+      toast.success(`${toastLabel} (v${data.config_version})`);
+      void fetchStatus(false);
+    } catch {
+      toast.error("Lỗi mạng khi cập nhật Voice Camping.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function handleSave(triggerGameClaim = false) {
     if (!draft) return;
     if (triggerGameClaim) setTriggeringGameClaim(true);
@@ -347,6 +406,11 @@ export function SiloZoneHub({
       const payload: Record<string, unknown> = {
         channel_id: draft.channel_id.trim(),
         auto_stream: draft.auto_stream,
+        voice_camping_enabled: draft.voice_camping_enabled,
+        voice_self_mute: draft.voice_self_mute,
+        voice_self_deaf: draft.voice_self_deaf,
+        voice_self_video: draft.voice_self_video,
+        auto_watch_stream: draft.auto_watch_stream,
         auto_stop_on_max_badge: draft.auto_stop_on_max_badge,
         voice_keeper_enabled: false,
         clear_discord_token: draft.clear_discord_token,
@@ -1173,6 +1237,20 @@ export function SiloZoneHub({
             </div>
           ) : (
               <div className="mt-6 space-y-8">
+                {/* Group 0: Voice Camping 24/7 (Afterlife style + Auto Watch Stream) */}
+                <VoiceCampingPanel
+                  status={status}
+                  channelId={draft.channel_id}
+                  voiceCampingEnabled={draft.voice_camping_enabled}
+                  autoStream={draft.auto_stream}
+                  selfMute={draft.voice_self_mute}
+                  selfDeaf={draft.voice_self_deaf}
+                  selfVideo={draft.voice_self_video}
+                  autoWatchStream={draft.auto_watch_stream}
+                  busy={saving}
+                  onQuickPatch={handleQuickVoicePatch}
+                />
+
                 {/* Group 1: AutoBadge & Encrypted Secrets */}
                 <div className="grid gap-6 lg:grid-cols-2">
                   <div className="space-y-4">
