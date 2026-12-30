@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import QRCode from "qrcode";
 import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Download,
   Eye,
   EyeOff,
   KeyRound,
@@ -62,6 +64,7 @@ export function SubAccountsSection({
   const [qrModal, setQrModal] = useState<QrModalState | null>(null);
   const [qrStartingSlot, setQrStartingSlot] = useState<number | null>(null);
   const [qrNowMs, setQrNowMs] = useState(() => Date.now());
+  const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const subAccounts: SiloSubAccountStatus[] = [0, 1].map((slot) => {
     const found = status.sub_accounts?.find((s) => s.slot === slot);
@@ -142,6 +145,21 @@ export function SubAccountsSection({
   const activeQrSessionId = qrModal?.sessionId ?? null;
   const activeQrStatus = qrModal?.status ?? null;
   const activeQrSlot = qrModal?.slot ?? 0;
+  const activeQrUrl = qrModal?.qrUrl ?? null;
+
+  // Render QR code locally on <canvas> (0ms, no external image host, bypasses CSP img-src)
+  useEffect(() => {
+    if (activeQrStatus !== "ready" || !activeQrUrl || !qrCanvasRef.current) return;
+    QRCode.toCanvas(qrCanvasRef.current, activeQrUrl, {
+      width: 224,
+      margin: 2,
+      errorCorrectionLevel: "M",
+      color: {
+        dark: "#09090B",
+        light: "#FFFFFF",
+      },
+    }).catch(() => undefined);
+  }, [activeQrStatus, activeQrUrl]);
 
   // Poll QR session status every 1.5s while modal is open
   useEffect(() => {
@@ -546,20 +564,37 @@ export function SubAccountsSection({
                 </div>
               ) : qrModal.status === "ready" && qrModal.qrUrl ? (
                 <>
-                  <div className="overflow-hidden rounded-2xl border-4 border-white bg-white p-2 shadow-lg">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(qrModal.qrUrl)}`}
-                      alt="Discord QR Login"
-                      className="h-52 w-52"
+                  <div className="overflow-hidden rounded-2xl border-4 border-white bg-white p-1.5 shadow-lg">
+                    <canvas
+                      ref={qrCanvasRef}
+                      width={224}
+                      height={224}
+                      className="block h-56 w-56"
                     />
                   </div>
                   <p className="mt-3 text-xs text-[#D5D8E2]">
                     Mở app <strong>Discord trên điện thoại</strong> → Cài đặt → <strong>Quét mã QR</strong>
                   </p>
-                  <span className="mt-1 font-mono text-[11px] text-[#B8A9FF]">
-                    Hết hạn sau {qrRemainSec}s
-                  </span>
+                  <div className="mt-2 flex items-center gap-3">
+                    <span className="font-mono text-[11px] text-[#B8A9FF]">
+                      Hết hạn sau {qrRemainSec}s
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const canvas = qrCanvasRef.current;
+                        if (!canvas) return;
+                        const a = document.createElement("a");
+                        a.href = canvas.toDataURL("image/png");
+                        a.download = `discord-qr-acc-${qrModal.slot + 1}.png`;
+                        a.click();
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] text-[#EDEDEF] hover:bg-white/[0.12]"
+                    >
+                      <Download size={12} />
+                      Lưu ảnh QR
+                    </button>
+                  </div>
                 </>
               ) : qrModal.status === "scanned" ? (
                 <div className="flex h-56 w-56 flex-col items-center justify-center gap-3 rounded-2xl border border-[#10B981]/35 bg-[#10B981]/10 p-4">
