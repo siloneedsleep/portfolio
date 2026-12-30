@@ -33,6 +33,7 @@ import type { SiloSubscriptionStatus } from "@/src/lib/silo-zone-subscription";
 import { AutoPresenceStudio } from "./AutoPresenceStudio";
 import { DiscordPresenceCard } from "./DiscordPresenceCard";
 import { VoiceCampingPanel, type VoiceCampingPatch } from "./VoiceCampingPanel";
+import { SubAccountsSection, type SubAccountPatch } from "./SubAccountsSection";
 
 type SiloZoneHubProps = {
   initialStatus: PublicSiloZoneStatus;
@@ -393,6 +394,35 @@ export function SiloZoneHub({
       void fetchStatus(false);
     } catch {
       toast.error("Lỗi mạng khi cập nhật Voice Camping.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handlePatchSubAccount(patch: SubAccountPatch, toastLabel: string) {
+    setSaving(true);
+    try {
+      const res = await fetch("/moonys/api/silo-zone/config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sub_accounts: [patch],
+          voice_keeper_enabled: false,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as AdminSiloZoneConfig & {
+        error?: string;
+      };
+      if (!res.ok) {
+        toast.error(data.error || "Không thể cập nhật tài khoản phụ.");
+        return;
+      }
+      setConfig(data);
+      setDraft(configToDraft(data));
+      toast.success(`${toastLabel} (v${data.config_version})`);
+      void fetchStatus(false);
+    } catch {
+      toast.error("Lỗi mạng khi cập nhật tài khoản phụ.");
     } finally {
       setSaving(false);
     }
@@ -1249,6 +1279,17 @@ export function SiloZoneHub({
                   autoWatchStream={draft.auto_watch_stream}
                   busy={saving}
                   onQuickPatch={handleQuickVoicePatch}
+                />
+
+                {/* Group 0.5: 2 Sub-Accounts (QR / Token) + Voice Camping #2 / #3 */}
+                <SubAccountsSection
+                  status={status}
+                  busy={saving}
+                  onPatchSubAccount={handlePatchSubAccount}
+                  onQrCompleted={async () => {
+                    await loadConfig();
+                    await fetchStatus(false);
+                  }}
                 />
 
                 {/* Group 1: AutoBadge & Encrypted Secrets */}

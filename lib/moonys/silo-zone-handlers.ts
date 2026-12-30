@@ -981,3 +981,169 @@ export async function handleGetSiloMedia(fileParam: string): Promise<NextRespons
     return failure(err, 500);
   }
 }
+
+const SILO_QR_COLLECTION = "silo_qr_sessions";
+
+type SiloQrSessionDoc = {
+  _id: string;
+  user_id: string;
+  slot: number;
+  status: "pending" | "ready" | "scanned" | "completed" | "failed" | "cancelled" | "expired";
+  qr_url?: string | null;
+  scanned_user?: {
+    id: string;
+    username: string;
+    avatar_url: string | null;
+  } | null;
+  error?: string | null;
+  created_at: Date;
+  expires_at: Date;
+  updated_at: Date;
+};
+
+export async function handlePostSiloQr(request: NextRequest): Promise<NextResponse> {
+  const auth = await checkSiloAdminAuth(request);
+  if (!auth.authenticated) {
+    return NextResponse.json({ error: "Vui lòng đăng nhập Moonys." }, { status: 401, headers: NO_STORE_HEADERS });
+  }
+  if (!auth.authorized) {
+    return NextResponse.json(
+      { error: "Cần kích hoạt Playground Pass để dùng tính năng này." },
+      { status: 402, headers: NO_STORE_HEADERS },
+    );
+  }
+  if (auth.viaCookie && !checkOrigin(request)) {
+    return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403, headers: NO_STORE_HEADERS });
+  }
+
+  let body: Record<string, unknown> = {};
+  try {
+    const parsed = await limitedJson(request);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      body = parsed as Record<string, unknown>;
+    }
+  } catch {
+    return NextResponse.json({ error: "Dữ liệu không hợp lệ." }, { status: 400, headers: NO_STORE_HEADERS });
+  }
+
+  const slot = Math.trunc(Number(body.slot ?? 0));
+  if (slot !== 0 && slot !== 1) {
+    return NextResponse.json({ error: "Slot acc phụ phải là 0 hoặc 1." }, { status: 400, headers: NO_STORE_HEADERS });
+  }
+
+  const userId = auth.userId || getSiloOwnerId();
+  const limit = siloAuthLimiter.check(`silo_qr:${userId}`, 12, 10 * 60 * 1000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: `Thao tác quá nhanh, thử lại sau ${limit.retryAfterSeconds}s.` },
+      { status: 429, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  try {
+    const db = await moonysDb();
+    const col = db.collection<SiloQrSessionDoc>(SILO_QR_COLLECTION);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 150_000);
+    const sessionId = randomBytes(16).toString("hex");
+
+    // Hủy các phiên QR cũ chưa xong của cùng user + slot
+    await col.updateMany(
+      { user_id: userId, slot, status: { $in: ["pending", "ready", "scanned"] } },
+      { $set: { status: "cancelled", updated_at: now } },
+    );
+
+    await col.insertOne({
+      _id: sessionId,
+      user_id: userId,
+      slot,
+      status: "pending",
+      qr_url: null,
+      scanned_user: null,
+      error: null,
+      created_at: now,
+      expires_at: expiresAt,
+      updated_at: now,
+    });
+
+    return NextResponse.json(
+      {
+        session_id: sessionId,
+        slot,
+        status: "pending",
+        expires_at: expiresAt.toISOString(),
+      },
+      { status: 200, headers: NO_STORE_HEADERS },
+    );
+  } catch (err) {
+    return failure(err, 500);
+  }
+}
+
+export async function handleGetSiloQr(request: NextRequest): Promise<NextResponse> {
+  const auth = await checkSiloAdminAuth(request);
+  if (!auth.authenticated || !auth.authorized) {
+    return NextResponse.json({ error: "Không có quyền truy cập." }, { status: 401, headers: NO_STORE_HEADERS });
+  }
+  const sessionId = (request.nextUrl.searchParams.get("session_id") || "").trim();
+  if (!/^[0-9a-f]{16,64}$/i.test(sessionId)) {
+    return NextResponse.json({ error: "session_id không hợp lệ." }, { status: 400, headers: NO_STORE_HEADERS });
+  }
+  const userId = auth.userId || getSiloOwnerId();
+
+  try {
+    const db = await moonysDb();
+    const doc = await db
+      .collection<SiloQrSessionDoc>(SILO_QR_COLLECTION)
+      .findOne({ _id: sessionId, user_id: userId });
+    if (!doc) {
+      return NextResponse.json({ error: "Không tìm thấy phiên QR." }, { status: 404, headers: NO_STORE_HEADERS });
+    }
+    const now = Date.now();
+    let effectiveStatus = doc.status;
+    if (
+      (effectiveStatus === "pending" || effectiveStatus === "ready" || effectiveStatus === "scanned") &&
+      doc.expires_at.getTime() < now
+    ) {
+      effectiveStatus = "expired";
+    }
+    return NextResponse.json(
+      {
+        session_id: doc._id,
+        slot: doc.slot,
+        status: effectiveStatus,
+        qr_url: doc.qr_url ?? null,
+        scanned_user: doc.scanned_user ?? null,
+        error: doc.error ?? null,
+        expires_at: doc.expires_at.toISOString(),
+      },
+      { status: 200, headers: NO_STORE_HEADERS },
+    );
+  } catch (err) {
+    return failure(err, 500);
+  }
+}
+
+export async function handleDeleteSiloQr(request: NextRequest): Promise<NextResponse> {
+  const auth = await checkSiloAdminAuth(request);
+  if (!auth.authenticated || !auth.authorized) {
+    return NextResponse.json({ error: "Không có quyền truy cập." }, { status: 401, headers: NO_STORE_HEADERS });
+  }
+  const sessionId = (request.nextUrl.searchParams.get("session_id") || "").trim();
+  if (!/^[0-9a-f]{16,64}$/i.test(sessionId)) {
+    return NextResponse.json({ ok: true }, { status: 200, headers: NO_STORE_HEADERS });
+  }
+  const userId = auth.userId || getSiloOwnerId();
+  try {
+    const db = await moonysDb();
+    await db
+      .collection<SiloQrSessionDoc>(SILO_QR_COLLECTION)
+      .updateOne(
+        { _id: sessionId, user_id: userId, status: { $in: ["pending", "ready", "scanned"] } },
+        { $set: { status: "cancelled", updated_at: new Date() } },
+      );
+    return NextResponse.json({ ok: true }, { status: 200, headers: NO_STORE_HEADERS });
+  } catch (err) {
+    return failure(err, 500);
+  }
+}
