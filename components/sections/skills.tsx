@@ -1,56 +1,91 @@
 "use client";
 
-import { Reveal } from "@/components/animations/portfolio-motion";
-import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { skills } from "@/data/skills";
-import { SkillPill } from "@/components/ui/skill-pill";
 
 export function Skills() {
   const t = useTranslations("skills");
-  const groups = [
-    [t("languages"), skills.languages],
-    [t("frameworks"), skills.frameworks],
-    [t("tools"), skills.tools],
+
+  const pillars = [
+    {
+      num: "01",
+      title: t("pillars.webTitle"),
+      description: t("pillars.webDesc"),
+    },
+    {
+      num: "02",
+      title: t("pillars.realtimeTitle"),
+      description: t("pillars.realtimeDesc"),
+    },
+    {
+      num: "03",
+      title: t("pillars.desktopTitle"),
+      description: t("pillars.desktopDesc"),
+    },
+  ] as const;
+
+  const stackRows = [
+    { label: t("languages"), items: skills.languages.map((s) => s.name) },
+    { label: t("frameworks"), items: skills.frameworks.map((s) => s.name) },
+    { label: t("tools"), items: skills.tools.map((s) => s.name) },
   ] as const;
 
   return (
     <section
       id="skills"
-      className="scroll-mt-20 border-y bg-muted/30"
+      className="scroll-mt-20 border-y border-border bg-card/40"
     >
-      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
-        <Reveal>
-        <p className="font-mono text-sm text-primary">02 /</p>
-        <h2 className="text-display-h2 mt-3">{t("title")}</h2>
-        <p className="mt-4 max-w-xl text-muted-foreground">{t("subtitle")}</p>
-        </Reveal>
+      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+        <div className="max-w-2xl">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--accent-ink)]">
+            {t("index")}
+          </p>
+          <h2 className="text-display-h2 mt-3 text-foreground">{t("title")}</h2>
+          <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+            {t("subtitle")}
+          </p>
+        </div>
 
-        <div className="mt-12 grid gap-10 md:grid-cols-3">
-          {groups.map(([title, items], groupIndex) => (
-            <motion.div
-              key={title}
-              initial={{ opacity: 0, y: 16, filter: "blur(5px)" }}
-              whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              viewport={{ once: true, amount: 0.1 }}
-              transition={{
-                duration: 0.48,
-                delay: groupIndex * 0.08,
-                ease: [0.16, 1, 0.3, 1],
-              }}
+        {/* Three Editorial Practice Pillars */}
+        <div className="mt-12 grid divide-y divide-border border-y border-border md:grid-cols-3 md:divide-x md:divide-y-0">
+          {pillars.map((pillar) => (
+            <div
+              key={pillar.num}
+              className="py-7 md:px-7 md:first:pl-0 md:last:pr-0"
             >
-              <h3 className="mb-4 text-sm font-medium text-muted-foreground">
-                {title}
+              <span className="font-mono text-xs text-[var(--accent-ink)]">
+                {pillar.num}
+              </span>
+              <h3 className="font-serif-display mt-3 text-2xl text-foreground sm:text-[26px]">
+                {pillar.title}
               </h3>
-              <ul className="flex flex-wrap gap-2">
-                {items.map((item, itemIndex) => (
-                  <li key={item.name}>
-                    <SkillPill {...item} index={itemIndex} />
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                {pillar.description}
+              </p>
+            </div>
           ))}
+        </div>
+
+        {/* Structured Monochrome Technology Index */}
+        <div className="mt-14">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+            {t("stackHeading")}
+          </p>
+          <dl className="mt-4 divide-y divide-border border-y border-border">
+            {stackRows.map((row) => (
+              <div
+                key={row.label}
+                className="grid gap-2 py-4 sm:grid-cols-[200px_1fr] sm:items-baseline sm:gap-6"
+              >
+                <dt className="font-mono text-xs uppercase tracking-[0.1em] text-muted-foreground">
+                  {row.label}
+                </dt>
+                <dd className="font-mono text-sm leading-relaxed text-foreground">
+                  {row.items.join("  ·  ")}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
     </section>

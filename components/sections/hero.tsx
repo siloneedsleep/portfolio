@@ -1,179 +1,140 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowRight, Mail } from "lucide-react";
-import { motion } from "motion/react";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
 import { profile } from "@/data/profile";
-import { Magnetic } from "@/components/animations/portfolio-motion";
-
-const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
-
-const HERO_PARTICLES = [
-  { top: "18%", left: "14%", size: 4, delay: "0s", duration: "10s" },
-  { top: "32%", left: "44%", size: 3, delay: "1.4s", duration: "12s" },
-  { top: "68%", left: "22%", size: 5, delay: "2.2s", duration: "11s" },
-  { top: "24%", left: "78%", size: 4, delay: "0.8s", duration: "13s" },
-  { top: "74%", left: "68%", size: 3, delay: "3.1s", duration: "9.5s" },
-] as const;
 
 export function Hero() {
   const t = useTranslations("hero");
 
+  const indexCells = [
+    {
+      label: t("index.flagshipLabel"),
+      value: t("index.flagshipValue"),
+      href: "/moonys",
+      external: false,
+    },
+    {
+      label: t("index.focusLabel"),
+      value: t("index.focusValue"),
+    },
+    {
+      label: t("index.locationLabel"),
+      value: t("index.locationValue"),
+    },
+    {
+      label: t("index.linksLabel"),
+      value: t("index.linksValue"),
+      href: profile.bioUrl,
+      external: true,
+    },
+  ] as const;
+
   return (
-    <section
-      id="hero"
-      className="relative flex min-h-[calc(100svh-4rem)] scroll-mt-20 items-center overflow-hidden pt-16"
-    >
-      <div className="hero-ambient-layer" aria-hidden="true">
-        <div className="hero-ambient-orb-a" />
-        <div className="hero-ambient-orb-b" />
-        {HERO_PARTICLES.map((particle, index) => (
-          <span
-            key={index}
-            className="hero-particle"
-            style={{
-              top: particle.top,
-              left: particle.left,
-              width: particle.size,
-              height: particle.size,
-              animationDelay: particle.delay,
-              animationDuration: particle.duration,
-            }}
-          />
-        ))}
-      </div>
-
-      <div className="relative z-[1] mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:grid-cols-[1fr_240px] md:py-24">
-        <div className="max-w-2xl">
-          <motion.p
-            initial={{ opacity: 0, y: 12, filter: "blur(6px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 0.44, ease: EASE_OUT_EXPO }}
-            className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-primary"
-          >
-            <span className="status-breathe-dot" aria-hidden="true">
-              <span className="animate-beacon absolute inset-0 rounded-full bg-emerald-500/75" />
-              <span className="animate-status-breathe relative size-1.5 rounded-full bg-emerald-500" />
-            </span>
-            <span>{t("greeting")}</span>
-          </motion.p>
-          <h1 className="text-display hero-name text-foreground" aria-label={t("name")}>
-            {t("name").split(" ").map((word, index) => (
-              <span key={index} aria-hidden="true" className="hero-word-mask">
-                <span className="hero-word" style={{ animationDelay: `${index * 65}ms` }}>{word}</span>
-                {" "}
-              </span>
-            ))}
-          </h1>
-          <motion.div
-            initial={{ opacity: 0, y: 12, filter: "blur(5px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 0.48, delay: 0.14, ease: EASE_OUT_EXPO }}
-            className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"
-          >
-            <span className="font-mono">{t("handle")}</span>
-            <span aria-hidden="true">·</span>
-            <span>{t("title")}</span>
-          </motion.div>
-
-          <motion.p
-            initial={{ opacity: 0, y: 14, filter: "blur(6px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 0.52, delay: 0.2, ease: EASE_OUT_EXPO }}
-            className="mt-6 text-xl font-medium leading-snug text-foreground sm:text-2xl"
-          >
-            {t("headline")}
-          </motion.p>
-          <motion.p
-            initial={{ opacity: 0, y: 14, filter: "blur(5px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 0.52, delay: 0.26, ease: EASE_OUT_EXPO }}
-            className="mt-4 max-w-prose text-base leading-relaxed text-muted-foreground"
-          >
-            {t("summary")}
-          </motion.p>
-
-          <motion.blockquote
-            initial={{ opacity: 0, y: 14, filter: "blur(5px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 0.54, delay: 0.32, ease: EASE_OUT_EXPO }}
-            className="mt-6 border-l-2 border-primary/35 pl-4"
-          >
-            <p lang="zh-Hans" className="text-base italic text-foreground/85">
-              {t("tagline")}
+    <section id="hero" className="relative scroll-mt-20 pt-24 sm:pt-28">
+      <div className="mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pb-20 sm:pt-14">
+        <div className="grid items-start gap-12 lg:grid-cols-[1fr_268px] lg:gap-16">
+          <div className="max-w-3xl">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+              {t("kicker")}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">{t("taglineSub")}</p>
-          </motion.blockquote>
 
-          <motion.div
-            initial={{ opacity: 0, y: 14, filter: "blur(4px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 0.54, delay: 0.38, ease: EASE_OUT_EXPO }}
-            className="mt-8 flex flex-wrap gap-3"
-          >
-            <Magnetic>
-              <Button
-                size="lg"
-                className="group spring-lift min-h-11 active:scale-[0.98]"
-                asChild
+            <h1 className="text-display mt-6 text-foreground">
+              {t("headlineLead")}{" "}
+              <em className="italic text-[var(--accent-ink)]">
+                {t("headlineEmphasis")}
+              </em>{" "}
+              {t("headlineTail")}
+            </h1>
+
+            <p className="mt-7 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-[17px]">
+              {t("summary")}
+            </p>
+
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <a
+                href="#work"
+                className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
               >
-                <a href="#work">
-                  {t("ctaWork")}
-                  <ArrowRight
-                    className="size-4 transition-transform duration-300 group-hover:translate-x-1"
-                    aria-hidden="true"
-                  />
-                </a>
-              </Button>
-            </Magnetic>
-            <Button
-              size="lg"
-              variant="outline"
-              className="group spring-lift min-h-11 active:scale-[0.98]"
-              asChild
-            >
-              <a href="#contact">
-                <Mail
-                  className="size-4 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"
-                  aria-hidden="true"
-                />
+                <span>{t("ctaWork")}</span>
+                <ArrowDownRight className="size-4" strokeWidth={1.5} aria-hidden="true" />
+              </a>
+              <a
+                href={profile.bioUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-border bg-card px-5 py-2.5 font-mono text-xs uppercase tracking-[0.08em] text-foreground transition-colors hover:border-foreground/40"
+              >
+                <span>{t("ctaBio")}</span>
+                <ArrowUpRight className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+              </a>
+              <a
+                href="#contact"
+                className="inline-flex min-h-11 items-center px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+              >
                 {t("ctaContact")}
               </a>
-            </Button>
-          </motion.div>
-        </div>
+            </div>
 
-        <motion.div
-          initial={{ opacity: 0, scale: 0.94, y: 14, filter: "blur(6px)" }}
-          animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-          transition={{ duration: 0.58, delay: 0.16, ease: EASE_OUT_EXPO }}
-          className="avatar-shell group relative mx-auto md:mx-0 md:justify-self-end"
-        >
-          <div
-            aria-hidden="true"
-            className="avatar-aura absolute -inset-5 rounded-full bg-primary/20 blur-2xl"
-          />
-          <motion.div
-            whileHover={{ scale: 1.025 }}
-            whileTap={{ scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 320, damping: 20 }}
-            className="animate-silo-float relative"
-          >
-            <span className="avatar-shimmer-ring" aria-hidden="true" />
-            <div className="relative size-36 overflow-hidden rounded-full border-4 border-background shadow-2xl ring-4 ring-primary/20 transition-shadow duration-300 group-hover:ring-primary/45 sm:size-44">
+            <blockquote className="mt-10 border-l border-border pl-4">
+              <p lang="zh-Hans" className="font-serif-display text-lg italic text-foreground/85">
+                {t("tagline")}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t("taglineSub")}
+              </p>
+            </blockquote>
+          </div>
+
+          <figure className="mx-auto w-full max-w-[268px] lg:mx-0">
+            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-sm border border-border bg-card">
               <Image
                 src={profile.avatar}
                 alt={t("avatarAlt")}
-                width={176}
-                height={176}
+                fill
                 priority
-                className="size-full object-cover transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:scale-105"
+                sizes="(max-width: 1024px) 268px, 268px"
+                className="object-cover"
               />
             </div>
-          </motion.div>
-        </motion.div>
+            <figcaption className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+              <span>{t("portraitCaption")}</span>
+              <span>{profile.timezone}</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+
+      {/* Architectural 1px Index Strip */}
+      <div className="border-y border-border">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 divide-y divide-border px-4 sm:grid-cols-2 sm:divide-y-0 sm:px-6 lg:grid-cols-4 lg:divide-x">
+          {indexCells.map((cell) => (
+            <div
+              key={cell.label}
+              className="flex flex-col justify-between gap-1.5 py-5 sm:px-5 sm:first:pl-0 sm:last:pr-0"
+            >
+              <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+                {cell.label}
+              </span>
+              {"href" in cell && cell.href ? (
+                <a
+                  href={cell.href}
+                  target={cell.external ? "_blank" : undefined}
+                  rel={cell.external ? "noopener noreferrer" : undefined}
+                  className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-foreground transition-colors hover:text-[var(--accent-ink)]"
+                >
+                  <span>{cell.value}</span>
+                  <ArrowUpRight className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+                </a>
+              ) : (
+                <span className="text-sm font-medium text-foreground">
+                  {cell.value}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

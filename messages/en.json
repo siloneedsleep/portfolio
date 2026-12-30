@@ -1,35 +1,62 @@
 {
   "metadata": {
-    "title": "Silo — Đỗ Trường Thịnh · Full-stack, AI & Desktop Developer",
-    "description": "Portfolio of Đỗ Trường Thịnh (@siloneedsleep) — Full-stack Developer, AI Engineer, and Desktop Software builder working with Next.js, TypeScript, Rust, and Tauri."
+    "title": "Silo — Đỗ Trường Thịnh · Indie Software, AI & Systems",
+    "description": "Personal studio and landing page of Đỗ Trường Thịnh (@siloneedsleep) — building full-stack web apps, realtime Discord systems, Rust/Tauri software, and applied AI tools."
   },
   "nav": {
     "home": "Home",
     "work": "Work",
-    "skills": "Skills",
+    "skills": "Practice",
     "contact": "Contact",
+    "moonysHub": "Moonys Hub",
     "skipToContent": "Skip to main content",
     "openMenu": "Open navigation menu",
     "closeMenu": "Close navigation menu"
   },
   "hero": {
+    "kicker": "ĐỖ TRƯỜNG THỊNH · @SILONEEDSLEEP · VIETNAM (UTC+7)",
     "greeting": "Hello, I'm",
     "name": "Đỗ Trường Thịnh",
     "handle": "@siloneedsleep",
-    "title": "Full-stack Developer · AI Engineer",
-    "headline": "Smart products. Simple experiences.",
-    "summary": "I build web, AI, and desktop applications with a focus on performance and ease of use.",
+    "title": "Full-stack · Systems · Applied AI",
+    "headlineLead": "Building software that is",
+    "headlineEmphasis": "fast, resilient,",
+    "headlineTail": "and deliberate.",
+    "headline": "Building software that is fast, resilient, and deliberate.",
+    "summary": "I design and engineer full-stack web applications, realtime Discord infrastructure, Rust desktop software, and applied AI tools — focused on clarity, performance, and reliability.",
     "tagline": "有些相遇，仅仅是为了告别。",
     "taglineSub": "Some encounters happen only to teach us how to say goodbye.",
-    "ctaWork": "Explore projects",
-    "ctaContact": "Contact me",
-    "avatarAlt": "Portrait avatar of Đỗ Trường Thịnh (Silo)"
+    "ctaWork": "Explore work",
+    "ctaBio": "silo.name.vn",
+    "ctaContact": "Get in touch",
+    "avatarAlt": "Portrait of Đỗ Trường Thịnh (Silo)",
+    "portraitCaption": "SILO / BUILDER",
+    "index": {
+      "flagshipLabel": "Flagship Ecosystem",
+      "flagshipValue": "Moonys Bot & Web Hub",
+      "focusLabel": "Focus",
+      "focusValue": "Web · Realtime · Rust · AI",
+      "locationLabel": "Location",
+      "locationValue": "Vietnam · UTC+7",
+      "linksLabel": "Bio & Links",
+      "linksValue": "silo.name.vn"
+    }
   },
   "work": {
-    "title": "Selected work",
-    "subtitle": "Projects built with attention to architecture, reliability, and real-world usability.",
-    "viewRepository": "View repository",
-    "liveDemo": "Live demo",
+    "index": "01 / SELECTED PRODUCTS",
+    "title": "Products in production",
+    "subtitle": "Software built from concrete problems — prioritizing clean architecture, atomic state, and calm interfaces.",
+    "flagship": {
+      "tag": "FLAGSHIP ECOSYSTEM · PRODUCTION",
+      "title": "Moonys Ecosystem",
+      "description": "An end-to-end Discord community platform combining Moonys Bot (50+ cogs: Anti-Nuke security, atomic MoonCoin economy, Gemini Voice AI), a live Next.js/MongoDB Web Hub, and the multi-tenant zyhost worker.",
+      "openHub": "Open Moonys Hub",
+      "openRepo": "Bot Repository"
+    },
+    "archiveTitle": "Archive (Discontinued)",
+    "archiveSubtitle": "Earlier experiments retired from active development, kept for technical reference.",
+    "viewRepository": "Source",
+    "liveDemo": "Live",
     "caseStudy": "Case study",
     "statusProduction": "Production",
     "statusBeta": "Beta",
@@ -63,20 +90,32 @@
     }
   },
   "skills": {
-    "title": "Skills",
-    "subtitle": "Languages, frameworks, and tools I rely on across production projects.",
+    "index": "02 / PRACTICE & STACK",
+    "title": "How I build software",
+    "subtitle": "Clear boundaries, minimal bloat, and systems designed to run unattended 24/7.",
+    "pillars": {
+      "webTitle": "Full-stack Web Systems",
+      "webDesc": "Editorial interfaces and real-time backends powered by Next.js, TypeScript, MongoDB, and Redis.",
+      "realtimeTitle": "Realtime & Bot Infrastructure",
+      "realtimeDesc": "Modular Discord engines, atomic currency ledgers, multi-tenant workers, and resilient Gateway/Voice RTC pipelines.",
+      "desktopTitle": "Desktop & Applied AI",
+      "desktopDesc": "Cross-platform apps on Rust and Tauri paired with multimodal Gemini AI, voice synthesis, and local models."
+    },
+    "stackHeading": "Technology index",
     "languages": "Languages",
-    "frameworks": "Frameworks",
-    "tools": "Tools"
+    "frameworks": "Frameworks & Runtime",
+    "tools": "Infrastructure & Tools"
   },
   "contact": {
-    "title": "Let's make something",
-    "subtitle": "Have a web, AI, or desktop software idea in mind? Send a message and I'll reply as soon as I can.",
-    "emailLabel": "Direct email for work & project inquiries",
-    "copyEmail": "Copy email",
+    "index": "03 / CONTACT",
+    "title": "Start a conversation",
+    "subtitle": "Have a web product, AI tool, or desktop software idea in mind? Send a note or reach out directly through any channel beside the form.",
+    "emailLabel": "Direct email",
+    "copyEmail": "Copy",
     "emailCopied": "Email copied to clipboard",
-    "social": "Elsewhere",
+    "social": "Presence",
     "discordLabel": "Discord",
+    "bioLabel": "Bio page",
     "form": {
       "name": "Your name",
       "email": "Your email",
@@ -109,8 +148,8 @@
     "legal": "Legal information",
     "terms": "Terms of Service",
     "privacy": "Privacy Policy",
-    "builtWith": "Built with Next.js, TypeScript, and deliberate craft.",
-    "rights": "© 2026 Silo · Đỗ Trường Thịnh. All rights reserved."
+    "builtWith": "Independent software studio — Next.js, TypeScript, and deliberate craft.",
+    "rights": "© 2026 Silo · Đỗ Trường Thịnh."
   },
   "content": {
     "velunamusicDescription": "A music player for Android and Windows with a shared Rust core and a customizable blue glass interface.",

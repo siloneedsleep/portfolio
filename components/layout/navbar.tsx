@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -64,14 +63,13 @@ export function Navbar() {
   }, [open]);
 
   const links: readonly { id: SectionId; label: string; href: string }[] = [
-    { id: "hero", label: t("home"), href: isHome ? "#hero" : "/#hero" },
     { id: "work", label: t("work"), href: isHome ? "#work" : "/#work" },
     { id: "skills", label: t("skills"), href: isHome ? "#skills" : "/#skills" },
     { id: "contact", label: t("contact"), href: isHome ? "#contact" : "/#contact" },
   ];
 
   return (
-    <header className="site-header fixed inset-x-0 top-0 z-50 border-b bg-background/80 transition-transform duration-300 backdrop-blur-xl">
+    <header className="site-header fixed inset-x-0 top-0 z-50 border-b border-border bg-background/90 backdrop-blur-md transition-transform duration-300">
       <a href="#main-content" className="skip-link">
         {t("skipToContent")}
       </a>
@@ -81,27 +79,21 @@ export function Navbar() {
       >
         <Link
           href="/"
-          className="group inline-flex min-h-10 items-center gap-2 text-xl font-semibold tracking-tight text-foreground"
+          className="inline-flex min-h-10 items-baseline gap-2.5 text-foreground transition-opacity hover:opacity-80"
         >
-          <motion.span
-            aria-hidden="true"
-            whileHover={{ rotate: -8, scale: 1.08 }}
-            whileTap={{ scale: 0.94 }}
-            transition={{ type: "spring", stiffness: 420, damping: 20 }}
-            className="inline-flex size-7 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground shadow-sm"
-          >
-            S
-          </motion.span>
-          <span>
-            Silo<span className="text-primary">.</span>
+          <span className="font-serif-display text-2xl italic tracking-tight">
+            silo
+          </span>
+          <span className="hidden font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground sm:inline">
+            siloneedsleep.xyz
           </span>
         </Link>
 
-        <div className="hidden items-center gap-1 md:flex">
+        <div className="hidden items-center gap-6 md:flex">
           {links.map((link) => {
             const isActive = activeSection === link.id;
             const className = cn(
-              "relative rounded-lg px-3 py-2 text-sm transition-colors",
+              "text-sm transition-colors",
               isActive
                 ? "font-medium text-foreground"
                 : "text-muted-foreground hover:text-foreground",
@@ -115,14 +107,6 @@ export function Navbar() {
                 className={className}
               >
                 {link.label}
-                {isActive && (
-                  <motion.span
-                    layoutId="navbar-active-indicator"
-                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    aria-hidden="true"
-                    className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-primary"
-                  />
-                )}
               </a>
             ) : (
               <Link
@@ -132,17 +116,17 @@ export function Navbar() {
                 className={className}
               >
                 {link.label}
-                {isActive && (
-                  <motion.span
-                    layoutId="navbar-active-indicator"
-                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    aria-hidden="true"
-                    className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-primary"
-                  />
-                )}
               </Link>
             );
           })}
+          <span aria-hidden="true" className="h-3.5 w-px bg-border" />
+          <a
+            href="/moonys"
+            className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <span>{t("moonysHub")}</span>
+            <ArrowUpRight className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+          </a>
         </div>
 
         <div className="flex items-center gap-1">
@@ -158,83 +142,65 @@ export function Navbar() {
             aria-controls="mobile-nav"
             onClick={() => setOpen((prev) => !prev)}
           >
-            <AnimatePresence mode="wait" initial={false}>
-              {open ? (
-                <motion.span
-                  key="close"
-                  initial={{ rotate: -45, opacity: 0, scale: 0.8 }}
-                  animate={{ rotate: 0, opacity: 1, scale: 1 }}
-                  exit={{ rotate: 45, opacity: 0, scale: 0.8 }}
-                  transition={{ duration: 0.14 }}
-                  className="inline-flex"
-                >
-                  <X className="size-5" aria-hidden="true" />
-                </motion.span>
-              ) : (
-                <motion.span
-                  key="menu"
-                  initial={{ rotate: 45, opacity: 0, scale: 0.8 }}
-                  animate={{ rotate: 0, opacity: 1, scale: 1 }}
-                  exit={{ rotate: -45, opacity: 0, scale: 0.8 }}
-                  transition={{ duration: 0.14 }}
-                  className="inline-flex"
-                >
-                  <Menu className="size-5" aria-hidden="true" />
-                </motion.span>
-              )}
-            </AnimatePresence>
+            {open ? (
+              <X className="size-5" strokeWidth={1.5} aria-hidden="true" />
+            ) : (
+              <Menu className="size-5" strokeWidth={1.5} aria-hidden="true" />
+            )}
           </Button>
         </div>
       </nav>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            id="mobile-nav"
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-            className="border-t bg-background px-4 py-3 md:hidden sm:px-6"
-          >
-            <div className="stagger-children flex flex-col gap-1">
-              {links.map((link) => {
-                const isActive = activeSection === link.id;
-                const className = cn(
-                  "flex min-h-11 items-center rounded-lg px-3 py-2 text-sm transition-colors",
-                  isActive
-                    ? "bg-secondary font-medium text-foreground"
-                    : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
-                );
-                return isHome ? (
-                  <a
-                    key={link.id}
-                    href={link.href}
-                    aria-current={isActive ? "location" : undefined}
-                    onClick={() => {
-                      setActiveSection(link.id);
-                      setOpen(false);
-                    }}
-                    className={className}
-                  >
-                    {link.label}
-                  </a>
-                ) : (
-                  <Link
-                    key={link.id}
-                    href={link.href}
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={() => setOpen(false)}
-                    className={className}
-                  >
-                    {link.label}
-                  </Link>
-                );
-              })}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {open && (
+        <div
+          id="mobile-nav"
+          className="border-t border-border bg-background px-4 py-4 md:hidden sm:px-6"
+        >
+          <div className="flex flex-col divide-y divide-border">
+            {links.map((link) => {
+              const isActive = activeSection === link.id;
+              const className = cn(
+                "flex min-h-11 items-center py-2.5 text-sm transition-colors",
+                isActive
+                  ? "font-medium text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              );
+              return isHome ? (
+                <a
+                  key={link.id}
+                  href={link.href}
+                  aria-current={isActive ? "location" : undefined}
+                  onClick={() => {
+                    setActiveSection(link.id);
+                    setOpen(false);
+                  }}
+                  className={className}
+                >
+                  {link.label}
+                </a>
+              ) : (
+                <Link
+                  key={link.id}
+                  href={link.href}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => setOpen(false)}
+                  className={className}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+            <a
+              href="/moonys"
+              onClick={() => setOpen(false)}
+              className="flex min-h-11 items-center justify-between py-2.5 font-mono text-xs uppercase tracking-[0.1em] text-muted-foreground hover:text-foreground"
+            >
+              <span>{t("moonysHub")}</span>
+              <ArrowUpRight className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

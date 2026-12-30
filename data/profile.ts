@@ -9,8 +9,12 @@ export const profile = {
   email: "contact@siloneedsleep.xyz",
   avatar: "/avatar.png",
   siteUrl: "https://www.siloneedsleep.xyz",
+  bioUrl: "https://silo.name.vn",
   githubUrl: "https://github.com/siloneedsleep",
   facebookUrl: "https://facebook.com/siloneedsleep",
+  discordUrl: "https://discord.com/users/914831312295165982",
   discordHandle: "@siloneedsleep",
+  location: "Vietnam",
+  timezone: "UTC+7",
   enrollYear: 2026,
 } as const;

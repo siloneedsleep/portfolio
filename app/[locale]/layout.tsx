@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { headers } from "next/headers";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Instrument_Serif, Inter, JetBrains_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -13,6 +12,14 @@ import { MotionProvider } from "@/components/providers/motion-provider";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { PortfolioMotion } from "@/components/animations/portfolio-motion";
+
+const serif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-serif",
+  display: "swap",
+});
 
 const inter = Inter({
   subsets: ["latin", "vietnamese"],
@@ -65,7 +72,7 @@ export async function generateMetadata({
       description,
       images: [
         {
-          url: "/og-ocean.jpg",
+          url: "/og-image.png",
           width: 1200,
           height: 630,
           alt: title,
@@ -76,7 +83,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title,
       description,
-      images: ["/og-ocean.jpg"],
+      images: ["/og-image.png"],
     },
   };
 }
@@ -99,17 +106,8 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      <body className={`${inter.variable} ${mono.variable}`}>
-        <div className="portfolio-backdrop" aria-hidden="true">
-          <Image
-            src="/ocean-background.webp"
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-[56%_center]"
-          />
-        </div>
+      <body className={`${serif.variable} ${inter.variable} ${mono.variable}`}>
+        <div className="editorial-grain" aria-hidden="true" />
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ThemeProvider nonce={nonce}>
             <MotionProvider>

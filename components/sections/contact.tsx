@@ -1,16 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { AnimatePresence, motion, useAnimate } from "motion/react";
+import { ArrowUpRight, Check, Copy, Mail } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  Check,
-  Copy,
-  Facebook,
-  Github,
-  Mail,
-  MessageCircle,
-} from "lucide-react";
 import { profile } from "@/data/profile";
 import { Link } from "@/i18n/navigation";
 import {
@@ -20,10 +12,8 @@ import {
   type ContactField,
   type ContactValidationError,
 } from "@/lib/contact-validation";
-import { SpotlightSurface } from "@/components/animations/portfolio-motion";
 import { FloatingInput } from "@/components/ui/floating-input";
 import { ProgressButton } from "@/components/ui/progress-button";
-import { Button } from "@/components/ui/button";
 import { Toast } from "@/components/ui/toast";
 
 type FormStatus = "idle" | "sending" | "success" | "error";
@@ -48,28 +38,12 @@ export function Contact() {
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [toastOpen, setToastOpen] = useState(false);
 
-  const [formScope, animateForm] = useAnimate();
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
 
   const errorMessage = (code?: ContactValidationError) =>
     code ? t(`validation.${code}`) : undefined;
-
-  const triggerFormShake = () => {
-    if (
-      typeof window === "undefined" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      !formScope.current
-    ) {
-      return;
-    }
-    void animateForm(
-      formScope.current,
-      { x: [0, -6, 6, -4, 4, 0] },
-      { duration: 0.34, ease: "easeOut" },
-    );
-  };
 
   const focusFirstInvalid = (
     fieldErrors: Partial<Record<ContactField, ContactValidationError>>,
@@ -120,7 +94,6 @@ export function Contact() {
       setErrors(validation.errors);
       setStatus("idle");
       focusFirstInvalid(validation.errors);
-      triggerFormShake();
       return;
     }
 
@@ -154,7 +127,6 @@ export function Contact() {
         setErrors(payload.errors);
         setStatus("idle");
         focusFirstInvalid(payload.errors);
-        triggerFormShake();
         return;
       }
 
@@ -178,137 +150,93 @@ export function Contact() {
   };
 
   const mailtoHref = `mailto:${profile.email}?subject=${encodeURIComponent(
-    form.name ? `[Portfolio] ${form.name}` : "[Portfolio] Contact",
+    form.name ? `[siloneedsleep.xyz] ${form.name}` : "[siloneedsleep.xyz] Contact",
   )}&body=${encodeURIComponent(form.message)}`;
 
+  const presenceLinks = [
+    { label: t("bioLabel"), value: "silo.name.vn", href: profile.bioUrl },
+    { label: "GitHub", value: "github.com/siloneedsleep", href: profile.githubUrl },
+    { label: t("discordLabel"), value: profile.discordHandle, href: profile.discordUrl },
+    { label: "Facebook", value: "facebook.com/siloneedsleep", href: profile.facebookUrl },
+  ] as const;
+
   return (
-    <section id="contact" className="scroll-mt-20 bg-muted/20">
-      <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 sm:py-24 md:grid-cols-2">
-        <motion.div
-          initial={{ opacity: 0, y: 16, filter: "blur(5px)" }}
-          whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          viewport={{ once: true, amount: 0.08 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <p className="font-mono text-sm text-primary">03 /</p>
-          <h2 className="text-display-h2 mt-3">{t("title")}</h2>
-          <p className="mt-4 max-w-md text-muted-foreground">{t("subtitle")}</p>
+    <section id="contact" className="scroll-mt-20 bg-background">
+      <div className="mx-auto grid max-w-6xl gap-14 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-[0.95fr_1.05fr]">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--accent-ink)]">
+            {t("index")}
+          </p>
+          <h2 className="text-display-h2 mt-3 text-foreground">{t("title")}</h2>
+          <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground">
+            {t("subtitle")}
+          </p>
 
-          <SpotlightSurface className="spring-lift mt-8 rounded-2xl">
-            <div className="rounded-2xl border bg-card p-5 transition-colors hover:border-primary/35">
-              <p className="relative z-[3] text-xs font-medium text-muted-foreground">
-                {t("emailLabel")}
-              </p>
-              <div className="relative z-[3] mt-2 flex flex-wrap items-center justify-between gap-3">
-                <a
-                  className="inline-flex min-h-10 items-center gap-2 font-mono text-sm text-primary hover:underline break-all"
-                  href={`mailto:${profile.email}`}
-                >
-                  <Mail className="size-4 shrink-0" aria-hidden="true" />
-                  <span>{profile.email}</span>
-                </a>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleCopyEmail}
-                  className="spring-lift min-h-10 cursor-pointer active:scale-[0.98]"
-                >
-                  <AnimatePresence mode="wait" initial={false}>
-                    {copiedEmail ? (
-                      <motion.span
-                        key="copied"
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.9 }}
-                        transition={{ duration: 0.16 }}
-                        className="inline-flex items-center gap-1.5"
-                      >
-                        <Check className="size-3.5 text-primary" aria-hidden="true" />
-                        <span>{common("copied")}</span>
-                      </motion.span>
-                    ) : (
-                      <motion.span
-                        key="idle"
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.9 }}
-                        transition={{ duration: 0.16 }}
-                        className="inline-flex items-center gap-1.5"
-                      >
-                        <Copy className="size-3.5" aria-hidden="true" />
-                        <span>{t("copyEmail")}</span>
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </Button>
-              </div>
-            </div>
-          </SpotlightSurface>
-
-          <div className="mt-8">
-            <p className="text-xs font-medium text-muted-foreground">
-              {t("social")}
+          {/* Direct Email Row */}
+          <div className="mt-9 border-y border-border py-5">
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+              {t("emailLabel")}
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-              <SpotlightSurface className="spring-lift rounded-lg active:scale-[0.98]">
-                <a
-                  href={profile.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex min-h-11 items-center rounded-lg border bg-card px-3.5 py-2 transition-colors hover:border-primary/40 hover:text-foreground"
-                >
-                  <span className="relative z-[3] inline-flex items-center gap-2">
-                    <Github
-                      className="size-4 transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-110"
-                      aria-hidden="true"
-                    />
-                    <span>GitHub</span>
-                  </span>
-                </a>
-              </SpotlightSurface>
-              <SpotlightSurface className="spring-lift rounded-lg active:scale-[0.98]">
-                <a
-                  href={profile.facebookUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex min-h-11 items-center rounded-lg border bg-card px-3.5 py-2 transition-colors hover:border-primary/40 hover:text-foreground"
-                >
-                  <span className="relative z-[3] inline-flex items-center gap-2">
-                    <Facebook
-                      className="size-4 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3"
-                      aria-hidden="true"
-                    />
-                    <span>Facebook</span>
-                  </span>
-                </a>
-              </SpotlightSurface>
-              <SpotlightSurface className="spring-lift rounded-lg">
-                <span className="group inline-flex min-h-11 items-center rounded-lg border bg-card px-3.5 py-2 transition-colors hover:border-primary/40 hover:text-foreground">
-                  <span className="relative z-[3] inline-flex items-center gap-2">
-                    <MessageCircle
-                      className="size-4 transition-transform duration-200 group-hover:scale-110"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      {t("discordLabel")}: {profile.discordHandle}
-                    </span>
-                  </span>
-                </span>
-              </SpotlightSurface>
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
+              <a
+                className="inline-flex min-h-10 items-center gap-2 font-mono text-sm text-foreground transition-colors hover:text-[var(--accent-ink)] break-all"
+                href={`mailto:${profile.email}`}
+              >
+                <Mail className="size-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                <span>{profile.email}</span>
+              </a>
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-card px-3 py-1.5 font-mono text-xs text-foreground transition-colors hover:border-foreground/40"
+              >
+                {copiedEmail ? (
+                  <>
+                    <Check className="size-3.5 text-[var(--accent-ink)]" strokeWidth={1.5} aria-hidden="true" />
+                    <span>{common("copied")}</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+                    <span>{t("copyEmail")}</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
-        </motion.div>
 
-        <motion.form
-          ref={formScope}
+          {/* 1px-Ruled Presence List */}
+          <div className="mt-8">
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+              {t("social")}
+            </p>
+            <ul className="mt-3 divide-y divide-border border-y border-border">
+              {presenceLinks.map((item) => (
+                <li key={item.label}>
+                  <a
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex min-h-11 items-center justify-between gap-4 py-3 text-sm transition-colors hover:text-[var(--accent-ink)]"
+                  >
+                    <span className="text-muted-foreground transition-colors group-hover:text-foreground">
+                      {item.label}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-foreground group-hover:text-[var(--accent-ink)]">
+                      <span>{item.value}</span>
+                      <ArrowUpRight className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <form
           noValidate
           onSubmit={handleSubmit}
-          initial={{ opacity: 0, y: 16, filter: "blur(5px)" }}
-          whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          viewport={{ once: true, amount: 0.08 }}
-          transition={{ duration: 0.52, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-          className="flex flex-col gap-4 rounded-2xl border bg-card p-6 sm:p-8"
+          className="flex flex-col gap-4 rounded-sm border border-border bg-card p-6 sm:p-8"
         >
           <div className="sr-only" aria-hidden="true">
             <label htmlFor="contact-website">{t("form.honeypot")}</label>
@@ -369,10 +297,15 @@ export function Contact() {
             required
           />
 
-          <p className="text-sm leading-6 text-muted-foreground">
+          <p className="text-xs leading-6 text-muted-foreground">
             {t.rich("form.privacyNotice", {
               policy: (label) => (
-                <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">
+                <Link
+                  href="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-foreground underline underline-offset-4 hover:text-[var(--accent-ink)]"
+                >
                   {label}
                 </Link>
               ),
@@ -388,46 +321,34 @@ export function Contact() {
             {t("form.send")}
           </ProgressButton>
 
-          <AnimatePresence initial={false}>
-            {status === "success" && (
-              <motion.p
-                key="contact-success"
-                role="status"
-                aria-live="polite"
-                initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="rounded-lg border border-primary/25 bg-primary/10 px-3.5 py-2.5 text-sm text-foreground"
-              >
-                {t("form.success")}
-              </motion.p>
-            )}
+          {status === "success" && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="rounded-sm border border-border bg-background px-3.5 py-2.5 text-sm text-foreground"
+            >
+              {t("form.success")}
+            </p>
+          )}
 
-            {status === "error" && (
-              <motion.div
-                key="contact-error"
-                role="alert"
-                initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="flex flex-col gap-2 rounded-lg border border-destructive/35 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
-              >
-                <p>{t(`form.${serverErrorKey}`)}</p>
-                {serverErrorKey === "notConfigured" && (
-                  <a
-                    href={mailtoHref}
-                    className="inline-flex w-fit items-center gap-1.5 font-medium underline"
-                  >
-                    <Mail className="size-3.5" aria-hidden="true" />
-                    {t("form.openMailto")}
-                  </a>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.form>
+          {status === "error" && (
+            <div
+              role="alert"
+              className="flex flex-col gap-2 rounded-sm border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
+            >
+              <p>{t(`form.${serverErrorKey}`)}</p>
+              {serverErrorKey === "notConfigured" && (
+                <a
+                  href={mailtoHref}
+                  className="inline-flex w-fit items-center gap-1.5 font-medium underline"
+                >
+                  <Mail className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+                  {t("form.openMailto")}
+                </a>
+              )}
+            </div>
+          )}
+        </form>
       </div>
 
       <Toast
