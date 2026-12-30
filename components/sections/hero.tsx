@@ -145,7 +145,7 @@ export function Hero() {
 
       {/* Animated Scroll Cue */}
       <motion.a
-        href="#ecosystem"
+        href="#work"
         aria-label="Scroll down"
         style={{ opacity: cueOpacity }}
         animate={{ y: [0, 7, 0] }}
