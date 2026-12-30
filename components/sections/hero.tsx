@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowRight, Mail, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
@@ -78,7 +79,7 @@ export function Hero() {
           className="mt-9 flex flex-wrap items-center justify-center gap-3"
         >
           <Magnetic>
-            <a
+            <Link
               href="/moonys"
               className="group inline-flex h-11 items-center justify-center gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background transition-transform hover:scale-[1.02] active:scale-[0.98]"
             >
@@ -88,7 +89,7 @@ export function Hero() {
                 className="size-4 transition-transform duration-300 group-hover:translate-x-1"
                 aria-hidden="true"
               />
-            </a>
+            </Link>
           </Magnetic>
           <a
             href="#work"

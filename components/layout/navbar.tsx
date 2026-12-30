@@ -1,5 +1,6 @@
 "use client";
 
+import NextLink from "next/link";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -147,12 +148,12 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-1.5">
-          <a
+          <NextLink
             href="/moonys"
             className="hidden h-8 items-center rounded-full bg-foreground px-3.5 text-xs font-medium text-background transition-transform hover:scale-[1.02] active:scale-[0.98] sm:inline-flex"
           >
             {t("moonys")}
-          </a>
+          </NextLink>
           <ThemeToggle />
           <LanguageSwitcher />
           <Button

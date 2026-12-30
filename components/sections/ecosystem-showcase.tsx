@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   ChevronDown,
@@ -145,12 +146,12 @@ function RpcPreviewMiniCard({ item }: { item: MarqueeRpcItem }) {
       ) : null}
 
       {item.button ? (
-        <a
+        <Link
           href={item.button.href}
           className="mt-3 flex h-8 w-full items-center justify-center rounded-lg border border-white/10 bg-white/[0.06] text-xs font-medium text-neutral-200 transition-colors hover:bg-white/[0.12] hover:text-white"
         >
           {item.button.label}
-        </a>
+        </Link>
       ) : null}
     </div>
   );
@@ -592,12 +593,12 @@ export function EcosystemShowcase() {
             {t("closingSubtitle")}
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <a
+            <Link
               href="/moonys"
               className="inline-flex h-11 items-center justify-center rounded-full bg-foreground px-7 text-sm font-medium text-background transition-transform hover:scale-[1.02] active:scale-[0.98]"
             >
               {t("closingPrimary")}
-            </a>
+            </Link>
             <a
               href="#contact"
               className="inline-flex h-11 items-center justify-center rounded-full border border-border bg-card/40 px-7 text-sm font-medium text-foreground backdrop-blur-md transition-colors hover:bg-secondary/70"
