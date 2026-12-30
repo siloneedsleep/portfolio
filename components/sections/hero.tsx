@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import NextLink from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { profile } from "@/data/profile";
@@ -118,15 +119,25 @@ export function Hero() {
                 {cell.label}
               </span>
               {"href" in cell && cell.href ? (
-                <a
-                  href={cell.href}
-                  target={cell.external ? "_blank" : undefined}
-                  rel={cell.external ? "noopener noreferrer" : undefined}
-                  className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-foreground transition-colors hover:text-[var(--accent-ink)]"
-                >
-                  <span>{cell.value}</span>
-                  <ArrowUpRight className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
-                </a>
+                cell.external ? (
+                  <a
+                    href={cell.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-foreground transition-colors hover:text-[var(--accent-ink)]"
+                  >
+                    <span>{cell.value}</span>
+                    <ArrowUpRight className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+                  </a>
+                ) : (
+                  <NextLink
+                    href={cell.href}
+                    className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-foreground transition-colors hover:text-[var(--accent-ink)]"
+                  >
+                    <span>{cell.value}</span>
+                    <ArrowUpRight className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+                  </NextLink>
+                )
               ) : (
                 <span className="text-sm font-medium text-foreground">
                   {cell.value}

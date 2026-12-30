@@ -1,5 +1,6 @@
 "use client";
 
+import NextLink from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -71,14 +72,14 @@ export function Footer() {
         <div className="flex flex-col gap-2.5 text-sm">
           {externalLinks.map((item) =>
             "internal" in item && item.internal ? (
-              <a
+              <NextLink
                 key={item.label}
                 href={item.href}
                 className="inline-flex w-fit items-center gap-1 text-muted-foreground transition-colors hover:text-foreground"
               >
                 <span>{item.label}</span>
                 <ArrowUpRight className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
-              </a>
+              </NextLink>
             ) : (
               <a
                 key={item.label}

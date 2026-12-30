@@ -1,5 +1,6 @@
 "use client";
 
+import NextLink from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -120,13 +121,13 @@ export function Navbar() {
             );
           })}
           <span aria-hidden="true" className="h-3.5 w-px bg-border" />
-          <a
+          <NextLink
             href="/moonys"
             className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:text-foreground"
           >
             <span>{t("moonysHub")}</span>
             <ArrowUpRight className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
-          </a>
+          </NextLink>
         </div>
 
         <div className="flex items-center gap-1">
@@ -190,14 +191,14 @@ export function Navbar() {
                 </Link>
               );
             })}
-            <a
+            <NextLink
               href="/moonys"
               onClick={() => setOpen(false)}
               className="flex min-h-11 items-center justify-between py-2.5 font-mono text-xs uppercase tracking-[0.1em] text-muted-foreground hover:text-foreground"
             >
               <span>{t("moonysHub")}</span>
               <ArrowUpRight className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
-            </a>
+            </NextLink>
           </div>
         </div>
       )}

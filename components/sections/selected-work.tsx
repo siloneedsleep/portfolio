@@ -1,5 +1,6 @@
 "use client";
 
+import NextLink from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -96,13 +97,13 @@ export function SelectedWork() {
               {t("flagship.description")}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <a
+              <NextLink
                 href="/moonys"
                 className="inline-flex min-h-10 items-center gap-2 rounded-sm bg-primary px-4 py-2 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
               >
                 <span>{t("flagship.openHub")}</span>
                 <ArrowUpRight className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
-              </a>
+              </NextLink>
               <a
                 href="https://github.com/siloneedsleep/moonys-bot"
                 target="_blank"
