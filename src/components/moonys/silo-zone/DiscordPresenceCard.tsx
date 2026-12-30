@@ -4,6 +4,7 @@ import { ExternalLink, Radio } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import type {
   SiloPresenceButton,
+  SiloPresenceMode,
   SiloPresenceStatus,
   SiloPresenceType,
 } from "@/src/lib/silo-zone";
@@ -27,6 +28,23 @@ function resolvePresenceImagePreviewUrl(
   return null;
 }
 
+function parseDiscordEmojiPreview(
+  raw: string | null | undefined,
+): { kind: "custom"; url: string; name: string } | { kind: "unicode"; text: string } | null {
+  const val = String(raw ?? "").trim();
+  if (!val) return null;
+  const m = val.match(/^<(a?):([a-zA-Z0-9_]{1,32}):(\d{17,20})>$/);
+  if (m) {
+    const ext = m[1] === "a" ? "gif" : "png";
+    return {
+      kind: "custom",
+      name: m[2],
+      url: `https://cdn.discordapp.com/emojis/${m[3]}.${ext}?size=48`,
+    };
+  }
+  return { kind: "unicode", text: val };
+}
+
 export type DiscordPresenceCardProps = {
   presenceEnabled: boolean;
   status: SiloPresenceStatus;
@@ -36,6 +54,10 @@ export type DiscordPresenceCardProps = {
   state: string;
   largeImage: string;
   smallImage: string;
+  largeText?: string | null;
+  smallText?: string | null;
+  detailsUrl?: string | null;
+  stateUrl?: string | null;
   applicationId?: string;
   streamUrl?: string;
   buttons: SiloPresenceButton[];
@@ -43,6 +65,14 @@ export type DiscordPresenceCardProps = {
   displayName?: string | null;
   avatarUrl?: string | null;
   startedAt?: string | null;
+  endAt?: string | null;
+  partySize?: number | null;
+  partyMax?: number | null;
+  platform?: string | null;
+  customStatusText?: string | null;
+  customStatusEmoji?: string | null;
+  activeRichMode?: SiloPresenceMode | null;
+  activeSlotLabel?: string | null;
   isLivePreview?: boolean;
   isHostOnline?: boolean;
   isStreamActive?: boolean;
@@ -65,11 +95,16 @@ const STATUS_META: Record<SiloPresenceStatus, { label: string; color: string }> 
   invisible: { label: "Ẩn danh", color: "#80848E" },
 };
 
-function formatElapsed(startedAt: string | null | undefined, nowMs: number): string | null {
-  if (!startedAt) return null;
-  const parsed = Date.parse(startedAt);
-  if (Number.isNaN(parsed)) return null;
-  const totalSec = Math.max(0, Math.floor((nowMs - parsed) / 1000));
+const MODE_LABELS: Record<SiloPresenceMode, string> = {
+  off: "Tắt",
+  static: "Cố định",
+  loop: "Xoay vòng",
+  random: "Ngẫu nhiên",
+  schedule: "Lịch trình",
+};
+
+function formatClock(totalSecRaw: number): string {
+  const totalSec = Math.max(0, Math.floor(totalSecRaw));
   const h = Math.floor(totalSec / 3600);
   const m = Math.floor((totalSec % 3600) / 60);
   const s = totalSec % 60;
@@ -86,6 +121,10 @@ export function DiscordPresenceCard({
   state,
   largeImage,
   smallImage,
+  largeText,
+  smallText,
+  detailsUrl,
+  stateUrl,
   applicationId,
   streamUrl,
   buttons,
@@ -93,6 +132,14 @@ export function DiscordPresenceCard({
   displayName,
   avatarUrl,
   startedAt,
+  endAt,
+  partySize,
+  partyMax,
+  platform,
+  customStatusText,
+  customStatusEmoji,
+  activeRichMode,
+  activeSlotLabel,
   isLivePreview = false,
   isHostOnline = false,
   isStreamActive = false,
@@ -116,10 +163,10 @@ export function DiscordPresenceCard({
   }, [avatarUrl]);
 
   useEffect(() => {
-    if (!startedAt) return;
+    if (!startedAt && !endAt) return;
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [startedAt]);
+  }, [startedAt, endAt]);
 
   const effectiveStatus: SiloPresenceStatus = isHostOnline || isLivePreview ? status : "invisible";
   const statusMeta = STATUS_META[effectiveStatus];
@@ -127,8 +174,33 @@ export function DiscordPresenceCard({
   const resolvedTag = (userTag || "@siloneedsleep").trim() || "@siloneedsleep";
   const largeSrc = resolvePresenceImagePreviewUrl(largeImage, applicationId);
   const smallSrc = resolvePresenceImagePreviewUrl(smallImage, applicationId);
-  const elapsed = formatElapsed(startedAt, nowMs);
   const visibleButtons = (buttons || []).filter((b) => b.label.trim() && b.url.trim()).slice(0, 2);
+
+  const startMs = startedAt ? Date.parse(startedAt) : Number.NaN;
+  const endMs = endAt ? Date.parse(endAt) : Number.NaN;
+  const hasStart = !Number.isNaN(startMs);
+  const hasEnd = !Number.isNaN(endMs) && endMs > (hasStart ? startMs : 0);
+
+  const elapsedStr = hasStart ? formatClock((nowMs - startMs) / 1000) : null;
+  const remainingStr = hasEnd ? formatClock((endMs - nowMs) / 1000) : null;
+  const progressInfo =
+    hasStart && hasEnd
+      ? {
+          current: formatClock(Math.min(endMs - startMs, Math.max(0, nowMs - startMs)) / 1000),
+          total: formatClock((endMs - startMs) / 1000),
+          pct: Math.max(0, Math.min(100, ((nowMs - startMs) / (endMs - startMs)) * 100)),
+        }
+      : null;
+
+  const emojiObj = parseDiscordEmojiPreview(customStatusEmoji);
+  const hasCustomBubble = Boolean(
+    (customStatusText && customStatusText.trim()) || emojiObj,
+  );
+  const showParty =
+    typeof partySize === "number" &&
+    partySize > 0 &&
+    typeof partyMax === "number" &&
+    partyMax >= partySize;
 
   return (
     <div className="mapp-v2-glass-panel overflow-hidden">
@@ -140,10 +212,18 @@ export function DiscordPresenceCard({
             background:
               type === 1 && presenceEnabled
                 ? "linear-gradient(135deg, rgba(168, 85, 247, 0.34) 0%, rgba(59, 25, 112, 0.36) 55%, rgba(16, 10, 34, 0.45) 100%)"
-                : "linear-gradient(135deg, rgba(184, 169, 255, 0.22) 0%, rgba(42, 24, 78, 0.32) 58%, rgba(15, 10, 32, 0.42) 100%)",
+                : type === 2 && presenceEnabled
+                  ? "linear-gradient(135deg, rgba(29, 185, 84, 0.25) 0%, rgba(20, 44, 34, 0.36) 58%, rgba(12, 16, 20, 0.45) 100%)"
+                  : "linear-gradient(135deg, rgba(184, 169, 255, 0.22) 0%, rgba(42, 24, 78, 0.32) 58%, rgba(15, 10, 32, 0.42) 100%)",
           }}
         />
-        <div className="absolute right-3 top-3 flex items-center gap-1.5">
+        <div className="absolute right-3 top-3 flex flex-wrap items-center justify-end gap-1.5">
+          {activeRichMode && activeRichMode !== "off" ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#B8A9FF]/35 bg-[#B8A9FF]/15 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#DDD6FE] backdrop-blur-md">
+              {MODE_LABELS[activeRichMode]}
+              {activeSlotLabel ? ` · ${activeSlotLabel}` : ""}
+            </span>
+          ) : null}
           {isStreamActive ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F23F43]/45 bg-[#F23F43]/20 px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#FECACA] backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-[#F23F43]" />
@@ -215,13 +295,32 @@ export function DiscordPresenceCard({
           <div className="truncate text-lg font-semibold tracking-tight text-[#EDEDEF]">
             {resolvedName}
           </div>
-          <div className="truncate font-mono text-xs text-[#A3A8B8]">
-            {resolvedTag}
-          </div>
+          <div className="truncate font-mono text-xs text-[#A3A8B8]">{resolvedTag}</div>
         </div>
 
-        {/* Custom Status (type 4) */}
-        {presenceEnabled && type === 4 ? (
+        {/* Simultaneous Custom Status Bubble (type 4 — runs alongside Rich Presence!) */}
+        {hasCustomBubble ? (
+          <div className="mt-3 flex items-center gap-2 rounded-2xl border border-white/[0.14] border-t-white/[0.24] bg-white/[0.05] px-3.5 py-2.5 text-xs text-[#EDEDEF] backdrop-blur-md">
+            {emojiObj?.kind === "custom" ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={emojiObj.url}
+                alt={emojiObj.name}
+                width={18}
+                height={18}
+                className="h-[18px] w-[18px] shrink-0 object-contain"
+              />
+            ) : emojiObj?.kind === "unicode" ? (
+              <span className="shrink-0 text-sm leading-none">{emojiObj.text}</span>
+            ) : null}
+            <span className="min-w-0 truncate">
+              {customStatusText?.trim() || `Đang hoạt động tại ${brandName}`}
+            </span>
+          </div>
+        ) : null}
+
+        {/* Legacy Custom Status only (when type === 4 and no simultaneous bubble) */}
+        {presenceEnabled && type === 4 && !hasCustomBubble ? (
           <div className="mt-4 rounded-2xl border border-white/[0.14] border-t-white/[0.24] bg-white/[0.05] px-4 py-3 backdrop-blur-md">
             <div className="text-[11px] font-medium uppercase tracking-wider text-[#A3A8B8]">
               {ACTIVITY_TYPE_LABELS[4]}
@@ -239,25 +338,32 @@ export function DiscordPresenceCard({
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#EDEDEF]">
                 {type === 1 ? (
                   <span className="h-2 w-2 rounded-full bg-[#9147FF]" />
+                ) : type === 2 ? (
+                  <span className="h-2 w-2 rounded-full bg-[#1DB954]" />
                 ) : (
                   <Radio size={12} strokeWidth={1.5} className="text-[#C7CAD1]" />
                 )}
                 {ACTIVITY_TYPE_LABELS[type]}
+                {platform ? (
+                  <span className="rounded bg-white/[0.10] px-1.5 py-0.5 font-mono text-[9.5px] text-[#D5D8E2]">
+                    {platform}
+                  </span>
+                ) : null}
               </span>
-              {elapsed ? (
+              {!progressInfo && (remainingStr || elapsedStr) ? (
                 <span className="font-mono text-[11px] tabular-nums text-[#A3A8B8]">
-                  {elapsed}
+                  {remainingStr ? `${remainingStr} còn lại` : elapsedStr}
                 </span>
               ) : null}
             </div>
 
             <div className="flex items-start gap-3">
-              <div className="relative h-16 w-16 shrink-0">
+              <div className="relative h-16 w-16 shrink-0" title={largeText || undefined}>
                 {largeSrc && !largeErr ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={largeSrc}
-                    alt={name || "Activity"}
+                    alt={largeText || name || "Activity"}
                     width={64}
                     height={64}
                     onError={() => setLargeErr(true)}
@@ -273,7 +379,8 @@ export function DiscordPresenceCard({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={smallSrc}
-                    alt=""
+                    alt={smallText || ""}
+                    title={smallText || undefined}
                     width={24}
                     height={24}
                     onError={() => setSmallErr(true)}
@@ -287,10 +394,39 @@ export function DiscordPresenceCard({
                   {name.trim() || "Moonys Hub"}
                 </div>
                 {details.trim() ? (
-                  <div className="truncate text-xs text-[#D5D8E2]">{details.trim()}</div>
+                  detailsUrl?.trim() ? (
+                    <a
+                      href={detailsUrl.trim()}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="block truncate text-xs text-[#D5D8E2] hover:underline"
+                    >
+                      {details.trim()}
+                    </a>
+                  ) : (
+                    <div className="truncate text-xs text-[#D5D8E2]">{details.trim()}</div>
+                  )
                 ) : null}
-                {state.trim() ? (
-                  <div className="truncate text-xs text-[#A3A8B8]">{state.trim()}</div>
+                {state.trim() || showParty ? (
+                  <div className="truncate text-xs text-[#A3A8B8]">
+                    {stateUrl?.trim() && state.trim() ? (
+                      <a
+                        href={stateUrl.trim()}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="hover:underline"
+                      >
+                        {state.trim()}
+                      </a>
+                    ) : (
+                      state.trim()
+                    )}
+                    {showParty ? (
+                      <span className="ml-1 font-mono text-[11px] text-[#C7CAD1]">
+                        ({partySize} trên {partyMax})
+                      </span>
+                    ) : null}
+                  </div>
                 ) : null}
                 {type === 1 && streamUrl?.trim() ? (
                   <div className="truncate pt-0.5 font-mono text-[10.5px] text-[#A3A8B8]">
@@ -299,6 +435,21 @@ export function DiscordPresenceCard({
                 ) : null}
               </div>
             </div>
+
+            {progressInfo ? (
+              <div className="mt-3 space-y-1">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.12]">
+                  <div
+                    className="h-full rounded-full bg-[#EDEDEF] transition-all duration-500"
+                    style={{ width: `${progressInfo.pct}%` }}
+                  />
+                </div>
+                <div className="flex justify-between font-mono text-[10px] tabular-nums text-[#A3A8B8]">
+                  <span>{progressInfo.current}</span>
+                  <span>{progressInfo.total}</span>
+                </div>
+              </div>
+            ) : null}
 
             {visibleButtons.length > 0 ? (
               <div className="mt-3 grid gap-2">
@@ -319,9 +470,9 @@ export function DiscordPresenceCard({
           </div>
         ) : null}
 
-        {!presenceEnabled ? (
+        {!presenceEnabled && !hasCustomBubble ? (
           <div className="mt-4 rounded-2xl border border-dashed border-white/[0.16] bg-white/[0.03] px-3.5 py-4 text-center text-xs text-[#A3A8B8]">
-            Custom Presence đang tắt. Tài khoản chỉ hiển thị trạng thái mặc định của Discord.
+            AutoPresence đang tắt. Tài khoản chỉ hiển thị trạng thái mặc định của Discord.
           </div>
         ) : null}
       </div>

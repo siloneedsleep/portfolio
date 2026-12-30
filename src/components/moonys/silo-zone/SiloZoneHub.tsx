@@ -2,7 +2,6 @@
 
 import {
   AlertCircle,
-  Bookmark,
   CalendarClock,
   Check,
   Clock,
@@ -21,8 +20,6 @@ import {
   Save,
   ShieldCheck,
   Sparkles,
-  Trash2,
-  Upload,
   Users,
   Video,
 } from "lucide-react";
@@ -31,12 +28,10 @@ import { toast } from "sonner";
 import type {
   AdminSiloZoneConfig,
   PublicSiloZoneStatus,
-  SiloPresenceButton,
-  SiloPresencePreset,
-  SiloPresenceStatus,
-  SiloPresenceType,
+  SiloPresenceEngineConfig,
 } from "@/src/lib/silo-zone";
 import type { SiloSubscriptionStatus } from "@/src/lib/silo-zone-subscription";
+import { AutoPresenceStudio } from "./AutoPresenceStudio";
 import { DiscordPresenceCard } from "./DiscordPresenceCard";
 
 type SiloZoneHubProps = {
@@ -71,36 +66,8 @@ type FormDraft = {
   game_hours_per_game: number;
   game_claim_count: number;
   game_claim_hours: number;
-  presence_enabled: boolean;
-  presence_status: SiloPresenceStatus;
-  presence_type: SiloPresenceType;
-  presence_name: string;
-  presence_details: string;
-  presence_state: string;
-  presence_large_image: string;
-  presence_small_image: string;
-  presence_application_id: string;
-  presence_stream_url: string;
-  presence_start_offset_seconds: number;
-  presence_buttons: SiloPresenceButton[];
-  presets: SiloPresencePreset[];
+  presence_engine: SiloPresenceEngineConfig;
 };
-
-const STATUS_OPTIONS: Array<{ value: SiloPresenceStatus; label: string; color: string }> = [
-  { value: "online", label: "Trực tuyến", color: "#23A55A" },
-  { value: "idle", label: "Vắng mặt", color: "#F0B232" },
-  { value: "dnd", label: "Không làm phiền", color: "#F23F43" },
-  { value: "invisible", label: "Ẩn danh", color: "#80848E" },
-];
-
-const TYPE_OPTIONS: Array<{ value: SiloPresenceType; label: string }> = [
-  { value: 0, label: "Đang chơi (0)" },
-  { value: 1, label: "Đang phát trực tiếp (1)" },
-  { value: 2, label: "Đang nghe (2)" },
-  { value: 3, label: "Đang xem (3)" },
-  { value: 4, label: "Trạng thái tùy chỉnh (4)" },
-  { value: 5, label: "Đang thi đấu (5)" },
-];
 
 const GLASS_SUBCARD =
   "rounded-2xl border border-white/[0.13] border-t-white/[0.24] bg-white/[0.045] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]";
@@ -113,9 +80,6 @@ const GLASS_BTN_SECONDARY =
 
 const GLASS_BTN_PRIMARY =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-[#B8A9FF] font-medium text-[#08090D] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_10px_28px_rgba(184,169,255,0.22)] transition-[background-color,transform] duration-150 hover:bg-[#C6B9FF] active:scale-[0.985] disabled:pointer-events-none disabled:opacity-45";
-
-const GLASS_BTN_DANGER =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-[#F43F5E]/30 bg-[#F43F5E]/[0.10] text-[#FDA4AF] backdrop-blur-md transition-colors hover:border-[#F43F5E]/55 hover:bg-[#F43F5E]/22 hover:text-white";
 
 function formatDurationHMS(secondsRaw: number): string {
   const sec = Math.max(0, Math.floor(secondsRaw));
@@ -165,25 +129,7 @@ function configToDraft(cfg: AdminSiloZoneConfig): FormDraft {
     game_hours_per_game: cfg.game_hours_per_game ?? 1,
     game_claim_count: cfg.game_claim_count ?? 5,
     game_claim_hours: cfg.game_claim_hours ?? 1,
-    presence_enabled: Boolean(cfg.presence_enabled),
-    presence_status: cfg.presence_status,
-    presence_type: cfg.presence_type,
-    presence_name: cfg.presence_name || "",
-    presence_details: cfg.presence_details || "",
-    presence_state: cfg.presence_state || "",
-    presence_large_image: cfg.presence_large_image || "",
-    presence_small_image: cfg.presence_small_image || "",
-    presence_application_id: cfg.presence_application_id || "",
-    presence_stream_url: cfg.presence_stream_url || "",
-    presence_start_offset_seconds:
-      typeof cfg.presence_start_offset_seconds === "number" &&
-      Number.isFinite(cfg.presence_start_offset_seconds)
-        ? Math.max(-1, Math.trunc(cfg.presence_start_offset_seconds))
-        : 0,
-    presence_buttons: Array.isArray(cfg.presence_buttons)
-      ? cfg.presence_buttons.slice(0, 2).map((b) => ({ label: b.label, url: b.url }))
-      : [],
-    presets: Array.isArray(cfg.presets) ? cfg.presets : [],
+    presence_engine: cfg.presence_engine,
   };
 }
 
@@ -260,8 +206,16 @@ export function SiloZoneHub({
   const [showVoiceKeeperToken, setShowVoiceKeeperToken] = useState(false);
   const [showCookie, setShowCookie] = useState(false);
   const [triggeringGameClaim, setTriggeringGameClaim] = useState(false);
-  const [newPresetLabel, setNewPresetLabel] = useState("");
-  const [uploadingSlot, setUploadingSlot] = useState<"large" | "small" | null>(null);
+  const [selectedRichId, setSelectedRichId] = useState<string>(
+    initialStatus.presence_engine?.rich_static_id ||
+      initialStatus.presence_engine?.rich_slots?.[0]?.id ||
+      "",
+  );
+  const [selectedStatusId, setSelectedStatusId] = useState<string>(
+    initialStatus.presence_engine?.status_static_id ||
+      initialStatus.presence_engine?.status_slots?.[0]?.id ||
+      "",
+  );
 
   const fetchStatus = useCallback(async (manual = false) => {
     if (!subscription.has_access) return;
@@ -315,6 +269,14 @@ export function SiloZoneHub({
       const data = (await res.json()) as AdminSiloZoneConfig;
       setConfig(data);
       setDraft(configToDraft(data));
+      setSelectedRichId(
+        data.presence_engine?.rich_static_id || data.presence_engine?.rich_slots?.[0]?.id || "",
+      );
+      setSelectedStatusId(
+        data.presence_engine?.status_static_id ||
+          data.presence_engine?.status_slots?.[0]?.id ||
+          "",
+      );
     } catch {
       const msg = "Lỗi mạng khi tải cấu hình.";
       setConfigError(msg);
@@ -418,21 +380,7 @@ export function SiloZoneHub({
         game_claim_count: draft.game_claim_count,
         game_claim_hours: draft.game_claim_hours,
         trigger_game_claim: triggerGameClaim,
-        presence_enabled: draft.presence_enabled,
-        presence_status: draft.presence_status,
-        presence_type: draft.presence_type,
-        presence_name: draft.presence_name,
-        presence_details: draft.presence_details,
-        presence_state: draft.presence_state,
-        presence_large_image: draft.presence_large_image,
-        presence_small_image: draft.presence_small_image,
-        presence_application_id: draft.presence_application_id,
-        presence_stream_url: draft.presence_stream_url,
-        presence_start_offset_seconds: draft.presence_start_offset_seconds,
-        presence_buttons: draft.presence_buttons.filter(
-          (b) => b.label.trim() || b.url.trim(),
-        ),
-        presets: draft.presets,
+        presence_engine: draft.presence_engine,
       };
       if (draft.discord_token.trim()) payload.discord_token = draft.discord_token.trim();
       if (draft.voice_keeper_token.trim()) {
@@ -492,146 +440,6 @@ export function SiloZoneHub({
     }
   }
 
-  function applyPreset(preset: SiloPresencePreset) {
-    setDraft((prev) =>
-      prev
-        ? {
-            ...prev,
-            presence_enabled: preset.presence_enabled,
-            presence_status: preset.presence_status,
-            presence_type: preset.presence_type,
-            presence_name: preset.presence_name,
-            presence_details: preset.presence_details,
-            presence_state: preset.presence_state,
-            presence_large_image: preset.presence_large_image,
-            presence_small_image: preset.presence_small_image,
-            presence_application_id:
-              preset.presence_application_id || prev.presence_application_id,
-            presence_stream_url: preset.presence_stream_url,
-            presence_start_offset_seconds: preset.presence_start_offset_seconds ?? 0,
-            presence_buttons: preset.presence_buttons
-              .slice(0, 2)
-              .map((b) => ({ label: b.label, url: b.url })),
-          }
-        : prev,
-    );
-    toast.success(`Đã áp dụng mẫu "${preset.label}". Bấm Lưu & Đồng bộ để gửi xuống host.`);
-  }
-
-  function saveCurrentAsPreset() {
-    if (!draft) return;
-    const label = newPresetLabel.trim();
-    if (!label) {
-      toast.error("Nhập tên mẫu trước khi lưu Preset.");
-      return;
-    }
-    const id = `custom-${Date.now().toString(36)}`;
-    const nextPreset: SiloPresencePreset = {
-      id,
-      label: label.slice(0, 48),
-      presence_enabled: draft.presence_enabled,
-      presence_status: draft.presence_status,
-      presence_type: draft.presence_type,
-      presence_name: draft.presence_name,
-      presence_details: draft.presence_details,
-      presence_state: draft.presence_state,
-      presence_large_image: draft.presence_large_image,
-      presence_small_image: draft.presence_small_image,
-      presence_application_id: draft.presence_application_id,
-      presence_stream_url: draft.presence_stream_url,
-      presence_start_offset_seconds: draft.presence_start_offset_seconds,
-      presence_buttons: draft.presence_buttons.slice(0, 2).map((b) => ({ ...b })),
-    };
-    setDraft({
-      ...draft,
-      presets: [...draft.presets.slice(0, 15), nextPreset],
-    });
-    setNewPresetLabel("");
-    toast.success(`Đã thêm mẫu "${nextPreset.label}". Bấm Lưu & Đồng bộ để ghi vào DB.`);
-  }
-
-  function removePreset(id: string) {
-    setDraft((prev) =>
-      prev ? { ...prev, presets: prev.presets.filter((p) => p.id !== id) } : prev,
-    );
-  }
-
-  function updateButton(index: number, patch: Partial<SiloPresenceButton>) {
-    setDraft((prev) => {
-      if (!prev) return prev;
-      const next = prev.presence_buttons.map((b, i) =>
-        i === index ? { ...b, ...patch } : b,
-      );
-      return { ...prev, presence_buttons: next };
-    });
-  }
-
-  function addButton() {
-    setDraft((prev) => {
-      if (!prev || prev.presence_buttons.length >= 2) return prev;
-      return {
-        ...prev,
-        presence_buttons: [...prev.presence_buttons, { label: "", url: "https://" }],
-      };
-    });
-  }
-
-  function removeButton(index: number) {
-    setDraft((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        presence_buttons: prev.presence_buttons.filter((_, i) => i !== index),
-      };
-    });
-  }
-
-  async function handleUploadImage(
-    slot: "large" | "small",
-    e: React.ChangeEvent<HTMLInputElement>,
-  ) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    if (file.size > 3.5 * 1024 * 1024) {
-      toast.error("Ảnh / GIF tối đa 3.5 MB.");
-      return;
-    }
-    setUploadingSlot(slot);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await fetch("/moonys/api/silo-zone/upload", {
-        method: "POST",
-        credentials: "include",
-        body: formData,
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        url?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.url) {
-        toast.error(data.error || "Tải ảnh/GIF thất bại.");
-        return;
-      }
-      setDraft((prev) =>
-        prev
-          ? {
-              ...prev,
-              ...(slot === "large"
-                ? { presence_large_image: data.url! }
-                : { presence_small_image: data.url! }),
-            }
-          : prev,
-      );
-      toast.success("Đã tải ảnh/GIF lên thành công. Bấm Lưu & Đồng bộ để áp dụng.");
-    } catch {
-      toast.error("Lỗi kết nối khi tải ảnh/GIF.");
-    } finally {
-      setUploadingSlot(null);
-    }
-  }
-
   const liveBadge = (() => {
     switch (status.live_state) {
       case "live":
@@ -661,19 +469,55 @@ export function SiloZoneHub({
     }
   })();
 
-  const previewSource = draft
+  const draftEngine = draft?.presence_engine ?? null;
+  const draftRichSlot = draftEngine
+    ? draftEngine.rich_slots.find((s) => s.id === selectedRichId) ??
+      draftEngine.rich_slots.find((s) => s.id === draftEngine.rich_static_id) ??
+      draftEngine.rich_slots[0] ??
+      null
+    : null;
+  const draftStatusSlot = draftEngine
+    ? draftEngine.status_slots.find((s) => s.id === selectedStatusId) ??
+      draftEngine.status_slots.find((s) => s.id === draftEngine.status_static_id) ??
+      draftEngine.status_slots[0] ??
+      null
+    : null;
+
+  const previewSource = draftEngine
     ? {
-        presenceEnabled: draft.presence_enabled,
-        status: draft.presence_status,
-        type: draft.presence_type,
-        name: draft.presence_name,
-        details: draft.presence_details,
-        state: draft.presence_state,
-        largeImage: draft.presence_large_image,
-        smallImage: draft.presence_small_image,
-        applicationId: draft.presence_application_id,
-        streamUrl: draft.presence_stream_url,
-        buttons: draft.presence_buttons,
+        presenceEnabled: draftEngine.rich_mode !== "off" && Boolean(draftRichSlot),
+        status:
+          draftEngine.status_mode !== "off" && draftStatusSlot
+            ? draftStatusSlot.online_status
+            : draftEngine.default_online_status,
+        type: (draftRichSlot?.activity_type ?? 0) as 0 | 1 | 2 | 3 | 4 | 5,
+        name: draftRichSlot?.name || "Moonys Hub",
+        details: draftRichSlot?.details || "",
+        state: draftRichSlot?.state || "",
+        detailsUrl: draftRichSlot?.details_url || null,
+        stateUrl: draftRichSlot?.state_url || null,
+        largeImage: draftRichSlot?.large_image || "",
+        smallImage: draftRichSlot?.small_image || "",
+        largeText: draftRichSlot?.large_text || null,
+        smallText: draftRichSlot?.small_text || null,
+        applicationId: draftRichSlot?.application_id || "",
+        streamUrl: draftRichSlot?.stream_url || "",
+        buttons: draftRichSlot?.buttons || [],
+        partySize: draftRichSlot?.party_size || null,
+        partyMax: draftRichSlot?.party_max || null,
+        platform:
+          draftRichSlot?.platform ||
+          (draftRichSlot?.listen_platform === "spotify"
+            ? "Spotify"
+            : draftRichSlot?.watch_platform && draftRichSlot.watch_platform !== "none"
+              ? draftRichSlot.watch_platform
+              : null),
+        customStatusText:
+          draftEngine.status_mode !== "off" && draftStatusSlot ? draftStatusSlot.text : null,
+        customStatusEmoji:
+          draftEngine.status_mode !== "off" && draftStatusSlot ? draftStatusSlot.emoji : null,
+        activeRichMode: draftEngine.rich_mode,
+        activeSlotLabel: draftRichSlot?.config_name || null,
         isLivePreview: true,
       }
     : {
@@ -685,41 +529,42 @@ export function SiloZoneHub({
         state: status.presence.presence_state,
         largeImage: status.presence.presence_large_image,
         smallImage: status.presence.presence_small_image,
+        largeText: status.presence.large_text ?? null,
+        smallText: status.presence.small_text ?? null,
         applicationId: status.presence.presence_application_id,
         streamUrl: status.presence.presence_stream_url,
         buttons: status.presence.presence_buttons,
+        partySize: status.presence.party_size ?? null,
+        partyMax: status.presence.party_max ?? null,
+        platform: status.presence.platform ?? null,
+        customStatusText: status.presence.active_status_text ?? null,
+        customStatusEmoji: status.presence.active_status_emoji ?? null,
+        activeRichMode: status.presence.active_rich_mode ?? null,
+        activeSlotLabel: status.presence.active_rich_slot_name ?? null,
         isLivePreview: false,
       };
 
   const previewStartedAt = (() => {
-    const offset = draft
-      ? draft.presence_start_offset_seconds
-      : (status.presence.presence_start_offset_seconds ?? 0);
-    if (offset < 0) return null;
-    if (draft) {
-      return new Date(Math.max(1000, previewAnchorMs - offset * 1000)).toISOString();
+    if (draftEngine && draftRichSlot) {
+      if (draftRichSlot.timestamp_mode === "none") return null;
+      return new Date(
+        Math.max(1000, previewAnchorMs - (draftRichSlot.start_offset_seconds || 0) * 1000),
+      ).toISOString();
     }
     return status.presence.started_at;
   })();
 
-  const draftTimerHidden = (draft?.presence_start_offset_seconds ?? 0) < 0;
-  const draftTimerTotalSec = Math.max(0, draft?.presence_start_offset_seconds ?? 0);
-  const draftTimerH = Math.floor(draftTimerTotalSec / 3600);
-  const draftTimerM = Math.floor((draftTimerTotalSec % 3600) / 60);
-  const draftTimerS = draftTimerTotalSec % 60;
-
-  function setDraftTimerHMS(h: number, m: number, s: number) {
-    setDraft((prev) => {
-      if (!prev) return prev;
-      const safeH = Math.max(0, Math.min(87_600, Math.trunc(Number.isFinite(h) ? h : 0)));
-      const safeM = Math.max(0, Math.min(59, Math.trunc(Number.isFinite(m) ? m : 0)));
-      const safeS = Math.max(0, Math.min(59, Math.trunc(Number.isFinite(s) ? s : 0)));
-      return {
-        ...prev,
-        presence_start_offset_seconds: safeH * 3600 + safeM * 60 + safeS,
-      };
-    });
-  }
+  const previewEndAt = (() => {
+    if (draftEngine && draftRichSlot) {
+      if (draftRichSlot.timestamp_mode === "countdown" && draftRichSlot.end_offset_seconds > 0) {
+        return new Date(
+          previewAnchorMs + draftRichSlot.end_offset_seconds * 1000,
+        ).toISOString();
+      }
+      return null;
+    }
+    return status.presence.end_at ?? null;
+  })();
 
   const tier = status.tier_progress;
   const gameTier = status.game_tier_progress;
@@ -1348,6 +1193,7 @@ export function SiloZoneHub({
             displayName={status.presence.display_name}
             avatarUrl={status.presence.avatar_url}
             startedAt={previewStartedAt}
+            endAt={previewEndAt}
             isHostOnline={status.is_online}
             isStreamActive={status.live_state === "live"}
             brandName={brandName}
@@ -1953,442 +1799,16 @@ export function SiloZoneHub({
                   </div>
                 </div>
 
-                {/* Group 2: Custom Presence Editor + Presets */}
-                <div className="space-y-5 border-t border-white/[0.10] pt-6">
-                  <div>
-                    <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#C7CAD1]">
-                      Custom Presence Editor (Opcode 3)
-                    </h3>
-                    <p className="mt-1 text-xs text-[#A3A8B8]">
-                      Áp dụng thẳng trên kết nối Gateway của streamer — đổi trạng thái &amp; ảnh/GIF ngay mà không ngắt Go Live.
-                    </p>
-                  </div>
-
-                  {/* Presets Bar */}
-                  <div className={`${GLASS_SUBCARD} space-y-3 p-4`}>
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-[#EDEDEF]">
-                      <Bookmark size={13.5} strokeWidth={1.5} className="text-[#B8A9FF]" />
-                      <span>Presets 1-Click</span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {draft.presets.map((preset) => (
-                        <div
-                          key={preset.id}
-                          className="inline-flex items-center overflow-hidden rounded-xl border border-white/[0.15] border-t-white/[0.25] bg-white/[0.06] backdrop-blur-md"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => applyPreset(preset)}
-                            className="px-3 py-1.5 text-xs font-medium text-[#EDEDEF] transition-colors hover:bg-white/[0.10]"
-                          >
-                            {preset.label}
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`Xóa mẫu ${preset.label}`}
-                            onClick={() => removePreset(preset.id)}
-                            className="border-l border-white/[0.12] px-2 py-1.5 text-[#A3A8B8] transition-colors hover:bg-[#F43F5E]/20 hover:text-[#FDA4AF]"
-                          >
-                            <Trash2 size={12} strokeWidth={1.5} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="flex flex-col gap-2 pt-1 sm:flex-row">
-                      <input
-                        type="text"
-                        value={newPresetLabel}
-                        onChange={(e) => setNewPresetLabel(e.target.value)}
-                        placeholder="Tên mẫu mới (ví dụ: Treo Đêm)..."
-                        className="h-9 flex-1 rounded-xl border border-white/[0.14] bg-white/[0.05] px-3 text-xs text-[#EDEDEF] placeholder:text-[#8A8F98]/70 outline-none focus:border-white/[0.3]"
-                      />
-                      <button
-                        type="button"
-                        onClick={saveCurrentAsPreset}
-                        className={`${GLASS_BTN_SECONDARY} h-9 shrink-0 px-3.5 text-xs`}
-                      >
-                        <Plus size={13.5} strokeWidth={1.5} />
-                        <span>Lưu thành mẫu</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <ToggleSwitch
-                    checked={draft.presence_enabled}
-                    onChange={(next) => setDraft({ ...draft, presence_enabled: next })}
-                    label="Bật Custom Presence"
-                    description="Gửi Activity tùy chỉnh kèm trạng thái trực tuyến lên tài khoản chính."
-                  />
-
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-[#EDEDEF]">
-                        Trạng thái hiển thị
-                      </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        {STATUS_OPTIONS.map((opt) => {
-                          const active = draft.presence_status === opt.value;
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() =>
-                                setDraft({ ...draft, presence_status: opt.value })
-                              }
-                              className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs backdrop-blur-md transition-colors ${
-                                active
-                                  ? "border-white/[0.30] border-t-white/[0.42] bg-white/[0.12] text-[#EDEDEF]"
-                                  : "border-white/[0.12] bg-white/[0.04] text-[#A3A8B8] hover:border-white/[0.22] hover:bg-white/[0.07]"
-                              }`}
-                            >
-                              <span
-                                className="h-2 w-2 rounded-full"
-                                style={{ backgroundColor: opt.color }}
-                              />
-                              <span>{opt.label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-[#EDEDEF]">
-                        Loại hoạt động
-                      </label>
-                      <select
-                        value={draft.presence_type}
-                        onChange={(e) =>
-                          setDraft({
-                            ...draft,
-                            presence_type: Number(e.target.value) as SiloPresenceType,
-                          })
-                        }
-                        className={GLASS_INPUT}
-                      >
-                        {TYPE_OPTIONS.map((opt) => (
-                          <option
-                            key={opt.value}
-                            value={opt.value}
-                            className="bg-[#160D2A] text-[#EDEDEF]"
-                          >
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-[#EDEDEF]">
-                        Tên hoạt động (Name)
-                      </label>
-                      <input
-                        type="text"
-                        maxLength={128}
-                        value={draft.presence_name}
-                        onChange={(e) =>
-                          setDraft({ ...draft, presence_name: e.target.value })
-                        }
-                        placeholder="Moonys Hub"
-                        className={GLASS_INPUT}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-[#EDEDEF]">
-                        Chi tiết (Details)
-                      </label>
-                      <input
-                        type="text"
-                        maxLength={128}
-                        value={draft.presence_details}
-                        onChange={(e) =>
-                          setDraft({ ...draft, presence_details: e.target.value })
-                        }
-                        placeholder={`${brandName} · AutoBadge 24/7`}
-                        className={GLASS_INPUT}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-[#EDEDEF]">
-                        Trạng thái phụ (State)
-                      </label>
-                      <input
-                        type="text"
-                        maxLength={128}
-                        value={draft.presence_state}
-                        onChange={(e) =>
-                          setDraft({ ...draft, presence_state: e.target.value })
-                        }
-                        placeholder="siloneedsleep.xyz/moonys"
-                        className={GLASS_INPUT}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-[#EDEDEF]">
-                        Ảnh lớn (URL https://, mã mp:... hoặc tải ảnh/GIF)
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          maxLength={512}
-                          value={draft.presence_large_image}
-                          onChange={(e) =>
-                            setDraft({ ...draft, presence_large_image: e.target.value })
-                          }
-                          placeholder="https://... hoặc tải file .gif / .png"
-                          className={`${GLASS_INPUT} min-w-0 flex-1 font-mono text-xs`}
-                        />
-                        <label
-                          className={`${GLASS_BTN_SECONDARY} h-10 shrink-0 cursor-pointer px-3.5 text-xs ${
-                            uploadingSlot === "large" ? "pointer-events-none opacity-50" : ""
-                          }`}
-                        >
-                          <Upload size={13.5} strokeWidth={1.5} />
-                          <span>{uploadingSlot === "large" ? "Đang tải..." : "Up GIF"}</span>
-                          <input
-                            type="file"
-                            accept="image/gif,image/png,image/jpeg,image/webp"
-                            onChange={(e) => void handleUploadImage("large", e)}
-                            className="sr-only"
-                          />
-                        </label>
-                      </div>
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-[#EDEDEF]">
-                        Ảnh nhỏ (góc dưới phải · hỗ trợ GIF)
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          maxLength={512}
-                          value={draft.presence_small_image}
-                          onChange={(e) =>
-                            setDraft({ ...draft, presence_small_image: e.target.value })
-                          }
-                          placeholder="https://... hoặc tải file .gif / .png"
-                          className={`${GLASS_INPUT} min-w-0 flex-1 font-mono text-xs`}
-                        />
-                        <label
-                          className={`${GLASS_BTN_SECONDARY} h-10 shrink-0 cursor-pointer px-3.5 text-xs ${
-                            uploadingSlot === "small" ? "pointer-events-none opacity-50" : ""
-                          }`}
-                        >
-                          <Upload size={13.5} strokeWidth={1.5} />
-                          <span>{uploadingSlot === "small" ? "Đang tải..." : "Up GIF"}</span>
-                          <input
-                            type="file"
-                            accept="image/gif,image/png,image/jpeg,image/webp"
-                            onChange={(e) => void handleUploadImage("small", e)}
-                            className="sr-only"
-                          />
-                        </label>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-[#EDEDEF]">
-                        Application ID (khuyến nghị khi dùng ảnh/GIF ngoài &amp; nút bấm)
-                      </label>
-                      <input
-                        type="text"
-                        maxLength={32}
-                        value={draft.presence_application_id}
-                        onChange={(e) =>
-                          setDraft({
-                            ...draft,
-                            presence_application_id: e.target.value,
-                          })
-                        }
-                        placeholder="Snowflake 17–20 chữ số"
-                        className={`${GLASS_INPUT} font-mono`}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-[#EDEDEF]">
-                        Stream URL (chỉ dùng cho loại Streaming = 1)
-                      </label>
-                      <input
-                        type="text"
-                        maxLength={256}
-                        value={draft.presence_stream_url}
-                        onChange={(e) =>
-                          setDraft({ ...draft, presence_stream_url: e.target.value })
-                        }
-                        placeholder="https://www.twitch.tv/..."
-                        className={`${GLASS_INPUT} font-mono text-xs`}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Presence Elapsed Timer (timestamps.start) */}
-                  <div className={`${GLASS_SUBCARD} space-y-3 p-4`}>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <div className="text-xs font-medium text-[#EDEDEF]">
-                          Thời gian hiển thị (bộ đếm giờ trên hồ sơ Discord)
-                        </div>
-                        <p className="mt-0.5 text-[11px] text-[#A3A8B8]">
-                          Tùy chỉnh mốc bắt đầu của bộ đếm (VD: 100:00:00) hoặc ẩn hoàn toàn.
-                        </p>
-                      </div>
-                      <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#C7CAD1]">
-                        <input
-                          type="checkbox"
-                          checked={draftTimerHidden}
-                          onChange={(e) =>
-                            setDraft({
-                              ...draft,
-                              presence_start_offset_seconds: e.target.checked ? -1 : 0,
-                            })
-                          }
-                          className="h-4 w-4 rounded accent-[#B8A9FF]"
-                        />
-                        <span>Ẩn bộ đếm giờ</span>
-                      </label>
-                    </div>
-
-                    {!draftTimerHidden ? (
-                      <div className="grid grid-cols-3 gap-3">
-                        <div className="space-y-1">
-                          <label className="text-[11px] text-[#A3A8B8]">Giờ</label>
-                          <input
-                            type="number"
-                            min={0}
-                            max={87600}
-                            value={draftTimerH}
-                            onChange={(e) =>
-                              setDraftTimerHMS(Number(e.target.value), draftTimerM, draftTimerS)
-                            }
-                            className={`${GLASS_INPUT} font-mono`}
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-[11px] text-[#A3A8B8]">Phút</label>
-                          <input
-                            type="number"
-                            min={0}
-                            max={59}
-                            value={draftTimerM}
-                            onChange={(e) =>
-                              setDraftTimerHMS(draftTimerH, Number(e.target.value), draftTimerS)
-                            }
-                            className={`${GLASS_INPUT} font-mono`}
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-[11px] text-[#A3A8B8]">Giây</label>
-                          <input
-                            type="number"
-                            min={0}
-                            max={59}
-                            value={draftTimerS}
-                            onChange={(e) =>
-                              setDraftTimerHMS(draftTimerH, draftTimerM, Number(e.target.value))
-                            }
-                            className={`${GLASS_INPUT} font-mono`}
-                          />
-                        </div>
-                      </div>
-                    ) : null}
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        { label: "0:00 (Mặc định)", sec: 0 },
-                        { label: "1 giờ", sec: 3600 },
-                        { label: "24 giờ", sec: 24 * 3600 },
-                        { label: "100 giờ", sec: 100 * 3600 },
-                        { label: "999 giờ", sec: 999 * 3600 },
-                        { label: "Ẩn", sec: -1 },
-                      ].map((opt) => {
-                        const active = draft.presence_start_offset_seconds === opt.sec;
-                        return (
-                          <button
-                            key={opt.label}
-                            type="button"
-                            onClick={() =>
-                              setDraft({ ...draft, presence_start_offset_seconds: opt.sec })
-                            }
-                            className={`rounded-full border px-2.5 py-1 font-mono text-[11px] transition-colors ${
-                              active
-                                ? "border-[#B8A9FF]/70 bg-[#B8A9FF]/20 text-[#EDEDEF]"
-                                : "border-white/[0.14] bg-white/[0.04] text-[#C7CAD1] hover:border-white/[0.28] hover:bg-white/[0.08]"
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Presence Buttons */}
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-medium text-[#EDEDEF]">
-                        Nút bấm Discord (tối đa 2 nút)
-                      </label>
-                      {draft.presence_buttons.length < 2 ? (
-                        <button
-                          type="button"
-                          onClick={addButton}
-                          className={`${GLASS_BTN_SECONDARY} h-8 px-3 text-xs`}
-                        >
-                          <Plus size={13} strokeWidth={1.5} />
-                          <span>Thêm nút</span>
-                        </button>
-                      ) : null}
-                    </div>
-                    {draft.presence_buttons.length === 0 ? (
-                      <p className="text-xs text-[#A3A8B8]">
-                        Chưa có nút bấm nào. Bạn có thể thêm tối đa 2 nút liên kết.
-                      </p>
-                    ) : (
-                      <div className="space-y-2">
-                        {draft.presence_buttons.map((btn, idx) => (
-                          <div
-                            key={idx}
-                            className="grid gap-2 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)_auto]"
-                          >
-                            <input
-                              type="text"
-                              maxLength={32}
-                              value={btn.label}
-                              onChange={(e) =>
-                                updateButton(idx, { label: e.target.value })
-                              }
-                              placeholder={`Nhãn nút ${idx + 1}`}
-                              className={GLASS_INPUT}
-                            />
-                            <input
-                              type="text"
-                              maxLength={512}
-                              value={btn.url}
-                              onChange={(e) => updateButton(idx, { url: e.target.value })}
-                              placeholder="https://siloneedsleep.xyz/moonys"
-                              className={`${GLASS_INPUT} font-mono text-xs`}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => removeButton(idx)}
-                              aria-label={`Xóa nút ${idx + 1}`}
-                              className={`${GLASS_BTN_DANGER} h-10 px-3.5`}
-                            >
-                              <Trash2 size={14} strokeWidth={1.5} />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
+                {/* Group 2: AutoPresence Studio (Multi-Slot, Custom Status, Rotation, Schedule) */}
+                <AutoPresenceStudio
+                  engine={draft.presence_engine}
+                  onChange={(nextEngine) => setDraft({ ...draft, presence_engine: nextEngine })}
+                  selectedRichId={selectedRichId}
+                  onSelectRichId={setSelectedRichId}
+                  selectedStatusId={selectedStatusId}
+                  onSelectStatusId={setSelectedStatusId}
+                  brandName={brandName}
+                />
 
                 {/* Single Primary Save CTA */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.10] pt-5">

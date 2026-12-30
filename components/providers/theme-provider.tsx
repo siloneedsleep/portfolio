@@ -12,8 +12,8 @@ export function ThemeProvider({
   return (
     <NextThemes
       attribute="class"
-      defaultTheme="system"
-      enableSystem
+      defaultTheme="dark"
+      enableSystem={false}
       disableTransitionOnChange
       nonce={nonce}
     >

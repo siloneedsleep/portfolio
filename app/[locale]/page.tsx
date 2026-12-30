@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { profile } from "@/data/profile";
 import { Hero } from "@/components/sections/hero";
+import { EcosystemShowcase } from "@/components/sections/ecosystem-showcase";
 import { SelectedWork } from "@/components/sections/selected-work";
 import { Skills } from "@/components/sections/skills";
 import { Contact } from "@/components/sections/contact";
@@ -53,6 +54,7 @@ export default async function LocalePage({
         dangerouslySetInnerHTML={{ __html: jsonLd }}
       />
       <Hero />
+      <EcosystemShowcase />
       <SelectedWork />
       <Skills />
       <Contact />

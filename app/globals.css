@@ -59,23 +59,23 @@
 
 .dark {
   color-scheme: dark;
-  --background: #141416;
-  --foreground: #f4f4f5;
-  --card: #1c1c20;
-  --card-foreground: #f4f4f5;
-  --primary: #60a5fa;
-  --primary-foreground: #090d16;
-  --secondary: #27272a;
+  --background: #050505;
+  --foreground: #fafafa;
+  --card: #0c0c0e;
+  --card-foreground: #fafafa;
+  --primary: #fafafa;
+  --primary-foreground: #09090b;
+  --secondary: #18181b;
   --secondary-foreground: #e4e4e7;
-  --muted: #1f1f23;
+  --muted: #141417;
   --muted-foreground: #a1a1aa;
-  --accent: #1e3a8a;
-  --accent-foreground: #dbeafe;
+  --accent: #1f1f24;
+  --accent-foreground: #fafafa;
   --destructive: #f87171;
   --destructive-foreground: #18181b;
-  --border: #2e2e34;
-  --input: #3f3f46;
-  --ring: #60a5fa;
+  --border: rgb(255 255 255 / 0.1);
+  --input: rgb(255 255 255 / 0.15);
+  --ring: rgb(255 255 255 / 0.45);
 }
 
 @theme inline {
@@ -837,21 +837,84 @@ dialog.discontinued-dialog[open]:where(:not([data-closing])) {
   z-index: -1;
   overflow: clip;
   pointer-events: none;
-  background: #063c87;
+  background: var(--background);
+}
+
+.portfolio-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgb(0 0 0 / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.04) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 75% 60% at 50% 15%, black 30%, transparent 100%);
+}
+
+.dark .portfolio-backdrop::before {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.035) 1px, transparent 1px);
 }
 
 .portfolio-backdrop::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgb(255 255 255 / .94), rgb(255 255 255 / .82) 48%, rgb(255 255 255 / .5));
+  background: radial-gradient(ellipse 70% 45% at 50% -8%, rgb(0 0 0 / 0.05), transparent 70%);
 }
 
 .dark .portfolio-backdrop::after {
-  background: linear-gradient(90deg, rgb(10 16 29 / .9), rgb(10 16 29 / .76) 48%, rgb(10 16 29 / .44));
+  background: radial-gradient(ellipse 75% 50% at 50% -10%, rgb(255 255 255 / 0.075), transparent 68%);
 }
 
-@media (max-width: 767px) {
-  .portfolio-backdrop::after { background: rgb(255 255 255 / .87); }
-  .dark .portfolio-backdrop::after { background: rgb(10 16 29 / .78); }
+@keyframes after-marquee-y {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes flow-horizontal {
+  from {
+    stroke-dashoffset: 48;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes flow-vertical {
+  from {
+    stroke-dashoffset: 48;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-after-marquee-y {
+  animation: after-marquee-y 26s linear infinite;
+}
+
+.animate-after-marquee-y:hover {
+  animation-play-state: paused;
+}
+
+.animate-flow-horizontal {
+  animation: flow-horizontal 2.4s linear infinite;
+}
+
+.animate-flow-vertical {
+  animation: flow-vertical 2.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-after-marquee-y,
+  .animate-flow-horizontal,
+  .animate-flow-vertical {
+    animation: none !important;
+  }
 }

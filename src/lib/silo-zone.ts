@@ -16,17 +16,32 @@ import {
   listActiveSiloUserIds,
 } from "./silo-zone-subscription.ts";
 
+import {
+  buildDefaultPresenceEngineFromLegacy,
+  projectLegacyFieldsFromEngine,
+  sanitizePresenceEngine,
+  type SiloPresenceButton,
+  type SiloPresenceEngineConfig,
+  type SiloPresenceMode,
+  type SiloPresenceStatus,
+  type SiloPresenceType,
+  type SiloRichPresenceSlot,
+  type SiloCustomStatusSlot,
+} from "./presence-engine.ts";
+
+export type {
+  SiloPresenceButton,
+  SiloPresenceEngineConfig,
+  SiloPresenceMode,
+  SiloPresenceStatus,
+  SiloPresenceType,
+  SiloRichPresenceSlot,
+  SiloCustomStatusSlot,
+};
+
 export const SILO_CONFIG_COLLECTION = "silo_zone_config";
 export const SILO_STATUS_COLLECTION = "silo_zone_status";
 export const SILO_DEFAULT_DOC_ID = "default";
-
-export type SiloPresenceStatus = "online" | "idle" | "dnd" | "invisible";
-export type SiloPresenceType = 0 | 1 | 2 | 3 | 4 | 5;
-
-export type SiloPresenceButton = {
-  label: string;
-  url: string;
-};
 
 export type SiloPresenceFields = {
   presence_enabled: boolean;
@@ -74,6 +89,7 @@ export type SiloConfigDoc = SiloPresenceFields & {
   game_claim_count: number;
   game_claim_hours: number;
   presets: SiloPresencePreset[];
+  presence_engine?: SiloPresenceEngineConfig;
   config_version: number;
   updated_at: Date;
 };
@@ -86,6 +102,16 @@ export type SiloCurrentPresenceSnapshot = Partial<SiloPresenceFields> & {
   channel_id?: string | null;
   channel_name?: string | null;
   started_at?: string | null;
+  active_rich_mode?: SiloPresenceMode | null;
+  active_rich_slot_name?: string | null;
+  active_status_text?: string | null;
+  active_status_emoji?: string | null;
+  large_text?: string | null;
+  small_text?: string | null;
+  party_size?: number | null;
+  party_max?: number | null;
+  platform?: string | null;
+  end_at?: string | null;
 };
 
 export type SiloProfileBadge = {
@@ -161,7 +187,18 @@ export type PublicSiloZoneStatus = {
     display_name: string | null;
     avatar_url: string | null;
     started_at: string | null;
+    active_rich_mode?: SiloPresenceMode | null;
+    active_rich_slot_name?: string | null;
+    active_status_text?: string | null;
+    active_status_emoji?: string | null;
+    large_text?: string | null;
+    small_text?: string | null;
+    party_size?: number | null;
+    party_max?: number | null;
+    platform?: string | null;
+    end_at?: string | null;
   };
+  presence_engine: SiloPresenceEngineConfig;
   tier_progress: SiloStreamTierProgress;
   server_time: string;
 };
@@ -192,6 +229,7 @@ export type AdminSiloZoneConfig = SiloPresenceFields & {
   total_game_hours: number;
   total_games_claimed: number;
   presets: SiloPresencePreset[];
+  presence_engine: SiloPresenceEngineConfig;
   config_version: number;
   updated_at: string;
   total_stream_hours: number;
@@ -221,6 +259,7 @@ export type HostSyncConfigPayload = SiloPresenceFields & {
   game_claim_nonce: number;
   game_claim_count: number;
   game_claim_hours: number;
+  presence_engine: SiloPresenceEngineConfig;
   config_version: number;
   updated_at: string;
 };
@@ -555,7 +594,7 @@ function hydrateConfigDoc(
     return { ...base, _id: docId, id: docId };
   }
   const resolvedId = docId || doc._id || doc.id || SILO_DEFAULT_DOC_ID;
-  return {
+  const hydrated: SiloConfigDoc = {
     ...base,
     ...doc,
     _id: resolvedId,
@@ -688,6 +727,15 @@ function hydrateConfigDoc(
         : 1,
     updated_at: doc.updated_at instanceof Date ? doc.updated_at : new Date(),
   };
+
+  const brand =
+    resolvedId === SILO_DEFAULT_DOC_ID || isSiloOwnerId(resolvedId) ? "Silo Zone" : "Playground";
+  const defaultEngine = buildDefaultPresenceEngineFromLegacy(hydrated, brand);
+  hydrated.presence_engine = doc.presence_engine
+    ? sanitizePresenceEngine(doc.presence_engine, defaultEngine)
+    : defaultEngine;
+
+  return hydrated;
 }
 
 export function buildPublicStatusFromDocs(
@@ -782,6 +830,30 @@ export function buildPublicStatusFromDocs(
     display_name: typeof snap?.display_name === "string" ? snap.display_name : null,
     avatar_url: typeof snap?.avatar_url === "string" ? snap.avatar_url : null,
     started_at: effective.isOnline && typeof snap?.started_at === "string" ? snap.started_at : null,
+    active_rich_mode:
+      useSnap && typeof snap?.active_rich_mode === "string"
+        ? (snap.active_rich_mode as SiloPresenceMode)
+        : cfg.presence_engine?.rich_mode ?? null,
+    active_rich_slot_name:
+      useSnap && typeof snap?.active_rich_slot_name === "string"
+        ? snap.active_rich_slot_name
+        : null,
+    active_status_text:
+      useSnap && typeof snap?.active_status_text === "string" ? snap.active_status_text : null,
+    active_status_emoji:
+      useSnap && typeof snap?.active_status_emoji === "string" ? snap.active_status_emoji : null,
+    large_text: useSnap && typeof snap?.large_text === "string" ? snap.large_text : null,
+    small_text: useSnap && typeof snap?.small_text === "string" ? snap.small_text : null,
+    party_size:
+      useSnap && typeof snap?.party_size === "number" && Number.isFinite(snap.party_size)
+        ? Math.max(0, Math.trunc(snap.party_size))
+        : null,
+    party_max:
+      useSnap && typeof snap?.party_max === "number" && Number.isFinite(snap.party_max)
+        ? Math.max(0, Math.trunc(snap.party_max))
+        : null,
+    platform: useSnap && typeof snap?.platform === "string" ? snap.platform : null,
+    end_at: effective.isOnline && typeof snap?.end_at === "string" ? snap.end_at : null,
   };
 
   const totalGameHours =
@@ -868,6 +940,7 @@ export function buildPublicStatusFromDocs(
       ? statusDocRaw.profile_badges.slice(0, 30)
       : [],
     presence,
+    presence_engine: cfg.presence_engine!,
     tier_progress: computeStreamTierProgress(totalHours),
     server_time: new Date(nowMs).toISOString(),
   };
@@ -1013,6 +1086,7 @@ export async function getAdminSiloZoneConfig(
     presence_start_offset_seconds: cfg.presence_start_offset_seconds,
     presence_buttons: cfg.presence_buttons,
     presets: cfg.presets,
+    presence_engine: cfg.presence_engine!,
     config_version: cfg.config_version,
     updated_at: cfg.updated_at.toISOString(),
     total_stream_hours: Math.round(totalHours * 1000) / 1000,
@@ -1082,7 +1156,20 @@ export async function updateAdminSiloZoneConfig(
       ? body.voice_keeper_op20_enabled
       : existing.voice_keeper_op20_enabled;
 
-  const presence = normalizePresenceFields(body, existing);
+  const baseEngine =
+    existing.presence_engine ??
+    buildDefaultPresenceEngineFromLegacy(
+      existing,
+      isSiloOwnerId(docId) ? "Silo Zone" : "Playground",
+    );
+  const rawEngine =
+    body.presence_engine !== undefined
+      ? sanitizePresenceEngine(body.presence_engine, baseEngine)
+      : null;
+
+  const presence = rawEngine
+    ? projectLegacyFieldsFromEngine(rawEngine)
+    : normalizePresenceFields(body, existing);
   const presets = sanitizePresets(body.presets, existing.presets);
 
   let discord_token_enc = existing.discord_token_enc;
@@ -1210,6 +1297,27 @@ export async function updateAdminSiloZoneConfig(
     presence_small_image: resolvedSmallImage,
   };
 
+  let resolvedEngine: SiloPresenceEngineConfig = rawEngine ?? baseEngine;
+  if (!rawEngine) {
+    // Keep legacy-only callers synced into the engine's default slot
+    resolvedEngine = buildDefaultPresenceEngineFromLegacy(
+      resolvedPresence,
+      isSiloOwnerId(docId) ? "Silo Zone" : "Playground",
+    );
+  } else {
+    const resolvedRichSlots = await Promise.all(
+      resolvedEngine.rich_slots.map(async (slot) => {
+        const slotAppId = slot.application_id || resolvedPresence.presence_application_id || defaultAppId();
+        const [lg, sm] = await Promise.all([
+          resolvePresenceImageToDiscordMp(slot.large_image, slotAppId, discord_token_enc),
+          resolvePresenceImageToDiscordMp(slot.small_image, slotAppId, discord_token_enc),
+        ]);
+        return { ...slot, large_image: lg, small_image: sm };
+      }),
+    );
+    resolvedEngine = { ...resolvedEngine, rich_slots: resolvedRichSlots };
+  }
+
   const now = new Date();
   const nextVersion = existing.config_version + 1;
 
@@ -1242,6 +1350,7 @@ export async function updateAdminSiloZoneConfig(
         game_claim_hours,
         ...resolvedPresence,
         presets,
+        presence_engine: resolvedEngine,
         config_version: nextVersion,
         updated_at: now,
       },
@@ -1340,6 +1449,7 @@ function serializeHostConfig(cfg: SiloConfigDoc): HostSyncConfigPayload {
     presence_stream_url: cfg.presence_stream_url,
     presence_start_offset_seconds: cfg.presence_start_offset_seconds,
     presence_buttons: cfg.presence_buttons,
+    presence_engine: cfg.presence_engine!,
     config_version: cfg.config_version,
     updated_at: cfg.updated_at.toISOString(),
   };
@@ -1432,6 +1542,36 @@ async function upsertSingleWorkerStatus(
       channel_name:
         typeof rawSnap.channel_name === "string" ? rawSnap.channel_name.slice(0, 100) : null,
       started_at: typeof rawSnap.started_at === "string" ? rawSnap.started_at.slice(0, 64) : null,
+      active_rich_mode:
+        typeof rawSnap.active_rich_mode === "string"
+          ? (rawSnap.active_rich_mode.slice(0, 16) as SiloPresenceMode)
+          : null,
+      active_rich_slot_name:
+        typeof rawSnap.active_rich_slot_name === "string"
+          ? rawSnap.active_rich_slot_name.slice(0, 64)
+          : null,
+      active_status_text:
+        typeof rawSnap.active_status_text === "string"
+          ? rawSnap.active_status_text.slice(0, 128)
+          : null,
+      active_status_emoji:
+        typeof rawSnap.active_status_emoji === "string"
+          ? rawSnap.active_status_emoji.slice(0, 64)
+          : null,
+      large_text:
+        typeof rawSnap.large_text === "string" ? rawSnap.large_text.slice(0, 128) : null,
+      small_text:
+        typeof rawSnap.small_text === "string" ? rawSnap.small_text.slice(0, 128) : null,
+      party_size:
+        typeof rawSnap.party_size === "number" && Number.isFinite(rawSnap.party_size)
+          ? Math.max(0, Math.min(999, Math.trunc(rawSnap.party_size)))
+          : null,
+      party_max:
+        typeof rawSnap.party_max === "number" && Number.isFinite(rawSnap.party_max)
+          ? Math.max(0, Math.min(999, Math.trunc(rawSnap.party_max)))
+          : null,
+      platform: typeof rawSnap.platform === "string" ? rawSnap.platform.slice(0, 24) : null,
+      end_at: typeof rawSnap.end_at === "string" ? rawSnap.end_at.slice(0, 64) : null,
     };
   }
 

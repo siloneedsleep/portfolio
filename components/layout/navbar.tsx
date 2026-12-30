@@ -10,7 +10,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { LanguageSwitcher } from "./language-switcher";
 import { Button } from "@/components/ui/button";
 
-const SECTION_IDS = ["hero", "work", "skills", "contact"] as const;
+const SECTION_IDS = ["hero", "ecosystem", "work", "skills", "contact"] as const;
 type SectionId = (typeof SECTION_IDS)[number];
 
 export function Navbar() {
@@ -65,13 +65,14 @@ export function Navbar() {
 
   const links: readonly { id: SectionId; label: string; href: string }[] = [
     { id: "hero", label: t("home"), href: isHome ? "#hero" : "/#hero" },
+    { id: "ecosystem", label: t("ecosystem"), href: isHome ? "#ecosystem" : "/#ecosystem" },
     { id: "work", label: t("work"), href: isHome ? "#work" : "/#work" },
     { id: "skills", label: t("skills"), href: isHome ? "#skills" : "/#skills" },
     { id: "contact", label: t("contact"), href: isHome ? "#contact" : "/#contact" },
   ];
 
   return (
-    <header className="site-header fixed inset-x-0 top-0 z-50 border-b bg-background/80 transition-transform duration-300 backdrop-blur-xl">
+    <header className="site-header fixed inset-x-0 top-0 z-50 border-b border-border/70 bg-background/70 transition-transform duration-300 backdrop-blur-xl">
       <a href="#main-content" className="skip-link">
         {t("skipToContent")}
       </a>
@@ -145,7 +146,13 @@ export function Navbar() {
           })}
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
+          <a
+            href="/moonys"
+            className="hidden h-8 items-center rounded-full bg-foreground px-3.5 text-xs font-medium text-background transition-transform hover:scale-[1.02] active:scale-[0.98] sm:inline-flex"
+          >
+            {t("moonys")}
+          </a>
           <ThemeToggle />
           <LanguageSwitcher />
           <Button

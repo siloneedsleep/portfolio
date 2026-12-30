@@ -8,6 +8,13 @@ import {
   shouldSendExpiryReminder,
 } from "../src/lib/silo-zone-subscription.ts";
 import {
+  buildDefaultPresenceEngineFromLegacy,
+  extractSpotifyTrackId,
+  projectLegacyFieldsFromEngine,
+  resolveScheduledConfigId,
+  sanitizePresenceEngine,
+} from "../src/lib/presence-engine.ts";
+import {
   computeEffectiveLiveState,
   computeStreamTierProgress,
   constantTimeMatch,
@@ -195,4 +202,60 @@ test("detectMaxBadgeCompletion triggers on 5000h or Tier 10 profile badge", () =
     }),
     { streamMaxed: true, gameMaxed: true },
   );
+});
+
+test("AutoPresence engine sanitization, Spotify parser, schedule wrap-around & legacy projection", () => {
+  assert.equal(
+    extractSpotifyTrackId("https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=abc"),
+    "4cOdK2wGLETKBW3PvgPWqT",
+  );
+  assert.equal(extractSpotifyTrackId("spotify:track:4cOdK2wGLETKBW3PvgPWqT"), "4cOdK2wGLETKBW3PvgPWqT");
+
+  const base = buildDefaultPresenceEngineFromLegacy({
+    presence_enabled: true,
+    presence_status: "dnd",
+    presence_type: 0,
+    presence_name: "Moonys Hub",
+    presence_details: "AutoPresence",
+    presence_state: "24/7",
+    presence_large_image: "",
+    presence_small_image: "",
+    presence_application_id: "",
+    presence_stream_url: "",
+    presence_start_offset_seconds: 0,
+    presence_buttons: [],
+  });
+  assert.equal(base.rich_mode, "static");
+  assert.equal(base.rich_slots.length, 1);
+
+  const sanitized = sanitizePresenceEngine(
+    {
+      ...base,
+      rich_mode: "schedule",
+      rich_rotation_seconds: 5, // clamped to 15
+      rich_schedule: {
+        repeat: "daily",
+        timezone: "Asia/Ho_Chi_Minh",
+        daily_slots: [
+          { id: "a", time: "22:00", config_id: "night" },
+          { id: "b", time: "08:00", config_id: "morning" },
+        ],
+        weekly_slots: {},
+      },
+    },
+    base,
+  );
+  assert.equal(sanitized.rich_rotation_seconds, 15);
+  assert.equal(
+    resolveScheduledConfigId(sanitized.rich_schedule, new Date("2026-06-01T02:30:00Z")),
+    "morning",
+  );
+  assert.equal(
+    resolveScheduledConfigId(sanitized.rich_schedule, new Date("2026-05-31T20:00:00Z")),
+    "night",
+  );
+
+  const projected = projectLegacyFieldsFromEngine(base);
+  assert.equal(projected.presence_enabled, true);
+  assert.equal(projected.presence_name, "Moonys Hub");
 });

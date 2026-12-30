@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { headers } from "next/headers";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -14,14 +13,14 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { PortfolioMotion } from "@/components/animations/portfolio-motion";
 
-const inter = Inter({
-  subsets: ["latin", "vietnamese"],
+const inter = Geist({
+  subsets: ["latin"],
   variable: "--font-inter",
   display: "swap",
 });
 
-const mono = JetBrains_Mono({
-  subsets: ["latin", "vietnamese"],
+const mono = Geist_Mono({
+  subsets: ["latin"],
   variable: "--font-jetbrains",
   display: "swap",
 });
@@ -100,16 +99,7 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} suppressHydrationWarning>
       <body className={`${inter.variable} ${mono.variable}`}>
-        <div className="portfolio-backdrop" aria-hidden="true">
-          <Image
-            src="/ocean-background.webp"
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-[56%_center]"
-          />
-        </div>
+        <div className="portfolio-backdrop" aria-hidden="true" />
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ThemeProvider nonce={nonce}>
             <MotionProvider>
