@@ -14,8 +14,8 @@ export function Footer() {
 
   const links = [
     ["hero", t("home")],
+    ["ecosystem", t("ecosystem")],
     ["work", t("work")],
-    ["skills", t("skills")],
     ["contact", t("contact")],
   ] as const;
 

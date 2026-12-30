@@ -11,7 +11,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { LanguageSwitcher } from "./language-switcher";
 import { Button } from "@/components/ui/button";
 
-const SECTION_IDS = ["hero", "ecosystem", "work", "skills", "contact"] as const;
+const SECTION_IDS = ["hero", "ecosystem", "work", "contact"] as const;
 type SectionId = (typeof SECTION_IDS)[number];
 
 export function Navbar() {
@@ -68,7 +68,6 @@ export function Navbar() {
     { id: "hero", label: t("home"), href: isHome ? "#hero" : "/#hero" },
     { id: "ecosystem", label: t("ecosystem"), href: isHome ? "#ecosystem" : "/#ecosystem" },
     { id: "work", label: t("work"), href: isHome ? "#work" : "/#work" },
-    { id: "skills", label: t("skills"), href: isHome ? "#skills" : "/#skills" },
     { id: "contact", label: t("contact"), href: isHome ? "#contact" : "/#contact" },
   ];
 

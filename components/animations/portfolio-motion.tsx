@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Lenis from "lenis";
 import { ArrowUp } from "lucide-react";
+import { motion, useScroll, useSpring, useTransform } from "motion/react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
@@ -20,43 +22,127 @@ export function Reveal({
   variant?: "up" | "left" | "right" | "scale";
   delay?: number;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    if (prefersReducedMotion()) {
-      node.dataset.revealed = "true";
-      return;
-    }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          node.dataset.revealed = "true";
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.01 },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+  const initialMap = {
+    up: { opacity: 0, y: 28, filter: "blur(6px)" },
+    left: { opacity: 0, x: -32, filter: "blur(6px)" },
+    right: { opacity: 0, x: 32, filter: "blur(6px)" },
+    scale: { opacity: 0, scale: 0.94, filter: "blur(6px)" },
+  } as const;
 
   return (
-    <div
-      ref={ref}
-      data-reveal={variant}
-      style={{ "--reveal-delay": `${delay}ms` } as React.CSSProperties}
-      className={cn("reveal", className)}
+    <motion.div
+      initial={initialMap[variant]}
+      whileInView={{ opacity: 1, x: 0, y: 0, scale: 1, filter: "blur(0px)" }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{
+        duration: 0.62,
+        delay: delay / 1000,
+        ease: [0.16, 1, 0.3, 1],
+      }}
+      className={className}
     >
       {children}
+    </motion.div>
+  );
+}
+
+/**
+ * Scrubbed vertical parallax tied directly to scroll progress.
+ */
+export function ScrollParallax({
+  children,
+  className,
+  offset = 44,
+}: {
+  children: ReactNode;
+  className?: string;
+  offset?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start end", "end start"],
+  });
+  const smooth = useSpring(scrollYProgress, {
+    stiffness: 140,
+    damping: 26,
+    mass: 0.35,
+  });
+  const y = useTransform(smooth, [0, 1], [offset, -offset]);
+
+  return (
+    <div ref={ref} className={className}>
+      <motion.div style={{ y }}>{children}</motion.div>
+    </div>
+  );
+}
+
+/**
+ * Scroll-scrubbed scale + elevation entrance as the element enters viewport.
+ */
+export function ScrollScaleReveal({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start 0.96", "start 0.48"],
+  });
+  const smooth = useSpring(scrollYProgress, {
+    stiffness: 160,
+    damping: 28,
+    mass: 0.3,
+  });
+  const y = useTransform(smooth, [0, 1], [40, 0]);
+  const scale = useTransform(smooth, [0, 1], [0.95, 1]);
+  const opacity = useTransform(smooth, [0, 1], [0.25, 1]);
+
+  return (
+    <div ref={ref} className={className}>
+      <motion.div style={{ y, scale, opacity }}>{children}</motion.div>
+    </div>
+  );
+}
+
+/**
+ * Hairline divider that draws itself smoothly across the viewport on scroll.
+ */
+export function ScrollDivider({ className }: { className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start 0.95", "start 0.5"],
+  });
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 150,
+    damping: 28,
+    mass: 0.3,
+  });
+
+  return (
+    <div ref={ref} className={cn("mx-auto max-w-6xl px-4 sm:px-6", className)} aria-hidden="true">
+      <motion.div
+        style={{ scaleX }}
+        className="h-px origin-left bg-gradient-to-r from-border via-foreground/30 to-border"
+      />
     </div>
   );
 }
 
 export function PortfolioMotion() {
   const [showTop, setShowTop] = useState(false);
+  const lenisRef = useRef<Lenis | null>(null);
   const t = useTranslations("common");
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 30,
+    restDelta: 0.001,
+  });
 
   useEffect(() => {
     const root = document.documentElement;
@@ -65,13 +151,11 @@ export function PortfolioMotion() {
 
     const update = () => {
       frame = 0;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      root.style.setProperty("--scroll-progress", `${ratio}`);
-      root.classList.toggle("nav-scrolled", window.scrollY > 12);
-      root.classList.toggle("nav-hidden", window.scrollY > lastY && window.scrollY > 96);
-      setShowTop(window.scrollY > 500);
-      lastY = window.scrollY;
+      const y = window.scrollY;
+      root.classList.toggle("nav-scrolled", y > 12);
+      root.classList.toggle("nav-hidden", y > lastY && y > 96);
+      setShowTop(y > 420);
+      lastY = y;
     };
 
     const onScroll = () => {
@@ -80,28 +164,62 @@ export function PortfolioMotion() {
 
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
+
+    let rafId = 0;
+    let lenis: Lenis | null = null;
+    if (!prefersReducedMotion()) {
+      lenis = new Lenis({
+        duration: 1.15,
+        easing: (x) => Math.min(1, 1.001 - Math.pow(2, -10 * x)),
+        smoothWheel: true,
+        touchMultiplier: 1.5,
+      });
+      lenisRef.current = lenis;
+
+      const raf = (time: number) => {
+        lenis?.raf(time);
+        rafId = requestAnimationFrame(raf);
+      };
+      rafId = requestAnimationFrame(raf);
+    }
+
     return () => {
       window.removeEventListener("scroll", onScroll);
       if (frame) cancelAnimationFrame(frame);
+      if (rafId) cancelAnimationFrame(rafId);
+      if (lenis) {
+        lenis.destroy();
+        lenisRef.current = null;
+      }
     };
   }, []);
 
   return (
     <>
-      <div className="scroll-progress" aria-hidden="true" />
-      <button
+      <motion.div
+        style={{ scaleX: smoothProgress }}
+        className="fixed inset-x-0 top-0 z-[100] h-[2px] origin-left bg-gradient-to-r from-foreground/40 via-foreground to-foreground/60 pointer-events-none"
+        aria-hidden="true"
+      />
+      <motion.button
         type="button"
         aria-label={t("scrollToTop")}
-        onClick={() =>
-          window.scrollTo({
-            top: 0,
-            behavior: prefersReducedMotion() ? "auto" : "smooth",
-          })
-        }
+        whileHover={{ scale: 1.08, y: -2 }}
+        whileTap={{ scale: 0.94 }}
+        onClick={() => {
+          if (lenisRef.current) {
+            lenisRef.current.scrollTo(0, { duration: 1.1 });
+          } else {
+            window.scrollTo({
+              top: 0,
+              behavior: prefersReducedMotion() ? "auto" : "smooth",
+            });
+          }
+        }}
         className={cn("scroll-top cursor-pointer", showTop && "scroll-top-visible")}
       >
         <ArrowUp aria-hidden="true" />
-      </button>
+      </motion.button>
     </>
   );
 }
@@ -123,8 +241,8 @@ export function Magnetic({
         if (window.innerWidth < 768 || prefersReducedMotion() || !ref.current) return;
         const rect = ref.current.getBoundingClientRect();
         ref.current.style.transform = `translate3d(${
-          (event.clientX - rect.left - rect.width / 2) * 0.06
-        }px, ${(event.clientY - rect.top - rect.height / 2) * 0.06}px, 0)`;
+          (event.clientX - rect.left - rect.width / 2) * 0.1
+        }px, ${(event.clientY - rect.top - rect.height / 2) * 0.1}px, 0)`;
       }}
       onPointerLeave={() => {
         if (ref.current) ref.current.style.transform = "translate3d(0, 0, 0)";
@@ -217,11 +335,11 @@ export function TiltCard({
           node.style.setProperty("--spot-y", `${py.toFixed(1)}%`);
           node.style.setProperty(
             "--tilt-x",
-            `${(((clientY - rect.top) / rect.height - 0.5) * -1.4).toFixed(2)}deg`,
+            `${(((clientY - rect.top) / rect.height - 0.5) * -2.2).toFixed(2)}deg`,
           );
           node.style.setProperty(
             "--tilt-y",
-            `${(((clientX - rect.left) / rect.width - 0.5) * 1.4).toFixed(2)}deg`,
+            `${(((clientX - rect.left) / rect.width - 0.5) * 2.2).toFixed(2)}deg`,
           );
         });
       }}

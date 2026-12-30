@@ -20,7 +20,11 @@ import {
   type ContactField,
   type ContactValidationError,
 } from "@/lib/contact-validation";
-import { SpotlightSurface } from "@/components/animations/portfolio-motion";
+import {
+  ScrollDivider,
+  ScrollScaleReveal,
+  SpotlightSurface,
+} from "@/components/animations/portfolio-motion";
 import { FloatingInput } from "@/components/ui/floating-input";
 import { ProgressButton } from "@/components/ui/progress-button";
 import { Button } from "@/components/ui/button";
@@ -182,15 +186,20 @@ export function Contact() {
   )}&body=${encodeURIComponent(form.message)}`;
 
   return (
-    <section id="contact" className="scroll-mt-20 bg-muted/20">
-      <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 sm:py-24 md:grid-cols-2">
-        <motion.div
-          initial={{ opacity: 0, y: 16, filter: "blur(5px)" }}
-          whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          viewport={{ once: true, amount: 0.08 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <p className="font-mono text-sm text-primary">03 /</p>
+    <>
+      <ScrollDivider />
+      <section id="contact" className="scroll-mt-20">
+        <ScrollScaleReveal>
+          <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 sm:py-28 md:grid-cols-2">
+            <motion.div
+              initial={{ opacity: 0, y: 16, filter: "blur(5px)" }}
+              whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              viewport={{ once: true, amount: 0.08 }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <p className="font-mono text-xs tracking-[0.2em] text-muted-foreground uppercase">
+                02 / CONTACT
+              </p>
           <h2 className="text-display-h2 mt-3">{t("title")}</h2>
           <p className="mt-4 max-w-md text-muted-foreground">{t("subtitle")}</p>
 
@@ -429,6 +438,7 @@ export function Contact() {
           </AnimatePresence>
         </motion.form>
       </div>
+        </ScrollScaleReveal>
 
       <Toast
         open={toastOpen}
@@ -437,5 +447,6 @@ export function Contact() {
         onClose={() => setToastOpen(false)}
       />
     </section>
+    </>
   );
 }

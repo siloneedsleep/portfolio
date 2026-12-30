@@ -1,6 +1,10 @@
 "use client";
 
-import { Reveal } from "@/components/animations/portfolio-motion";
+import {
+  Reveal,
+  ScrollDivider,
+  ScrollScaleReveal,
+} from "@/components/animations/portfolio-motion";
 import { useState } from "react";
 import { FolderOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -54,89 +58,95 @@ export function SelectedWork() {
   };
 
   return (
-    <section
-      id="work"
-      className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6 sm:py-24"
-    >
-      <Reveal>
-        <p className="font-mono text-sm text-primary">01 /</p>
-        <h2 className="text-display-h2 mt-3">{t("title")}</h2>
-        <p className="mt-4 max-w-xl text-muted-foreground">{t("subtitle")}</p>
-      </Reveal>
+    <>
+      <ScrollDivider />
+      <section
+        id="work"
+        className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6 sm:py-28"
+      >
+        <Reveal>
+          <p className="font-mono text-xs tracking-[0.2em] text-muted-foreground uppercase">
+            01 / SELECTED WORK
+          </p>
+          <h2 className="text-display-h2 mt-3">{t("title")}</h2>
+          <p className="mt-4 max-w-xl text-muted-foreground">{t("subtitle")}</p>
+        </Reveal>
 
-      <div className="mt-10">
-        {validProjects.length ? (
-          <div className="grid gap-8 md:grid-cols-2">
-            {validProjects.map((project, index) => {
-              const isDiscontinued =
-                "discontinued" in project && Boolean(project.discontinued);
-              const altKey = project.images[0]?.altKey;
-              let imageAlt: string = project.title;
-              if (altKey) {
-                try {
-                  imageAlt = content(altKey);
-                } catch {
-                  imageAlt = project.title;
+        <div className="mt-12">
+          {validProjects.length ? (
+            <div className="grid gap-8 md:grid-cols-2">
+              {validProjects.map((project, index) => {
+                const isDiscontinued =
+                  "discontinued" in project && Boolean(project.discontinued);
+                const altKey = project.images[0]?.altKey;
+                let imageAlt: string = project.title;
+                if (altKey) {
+                  try {
+                    imageAlt = content(altKey);
+                  } catch {
+                    imageAlt = project.title;
+                  }
                 }
-              }
 
-              return (
-                <ProjectCard
-                  key={project.id}
-                  index={index}
-                  project={{
-                    id: project.id,
-                    slug: project.slug,
-                    title: project.title,
-                    description: getProjectDescription(
-                      project.id,
-                      project.description,
-                    ),
-                    stack: project.stack,
-                    image: project.images[0].src,
-                    imageAlt,
-                    demoUrl:
-                      !isDiscontinued && "demoUrl" in project
-                        ? project.demoUrl
-                        : undefined,
-                    repositoryUrl:
-                      !isDiscontinued && "repositoryUrl" in project
-                        ? project.repositoryUrl
-                        : undefined,
-                    status: project.status,
-                    discontinued: isDiscontinued,
-                    hasCaseStudy: !isDiscontinued && project.hasCaseStudy,
-                  }}
-                  statusLabel={getStatusLabel(project.status)}
-                  caseStudyLabel={t("caseStudy")}
-                  liveDemoLabel={t("liveDemo")}
-                  repositoryLabel={t("viewRepository")}
-                  discontinuedBadge={t("discontinuedBadge")}
-                  discontinuedAction={t("discontinuedAction")}
-                  onSelectDiscontinued={handleSelectDiscontinued}
-                />
-              );
-            })}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed p-14 text-center text-muted-foreground">
-            <FolderOpen className="size-8 text-primary" aria-hidden="true" />
-            <p>{t("empty")}</p>
-          </div>
-        )}
-      </div>
+                return (
+                  <ScrollScaleReveal key={project.id} className="h-full">
+                    <ProjectCard
+                      index={index}
+                      project={{
+                        id: project.id,
+                        slug: project.slug,
+                        title: project.title,
+                        description: getProjectDescription(
+                          project.id,
+                          project.description,
+                        ),
+                        stack: project.stack,
+                        image: project.images[0].src,
+                        imageAlt,
+                        demoUrl:
+                          !isDiscontinued && "demoUrl" in project
+                            ? project.demoUrl
+                            : undefined,
+                        repositoryUrl:
+                          !isDiscontinued && "repositoryUrl" in project
+                            ? project.repositoryUrl
+                            : undefined,
+                        status: project.status,
+                        discontinued: isDiscontinued,
+                        hasCaseStudy: !isDiscontinued && project.hasCaseStudy,
+                      }}
+                      statusLabel={getStatusLabel(project.status)}
+                      caseStudyLabel={t("caseStudy")}
+                      liveDemoLabel={t("liveDemo")}
+                      repositoryLabel={t("viewRepository")}
+                      discontinuedBadge={t("discontinuedBadge")}
+                      discontinuedAction={t("discontinuedAction")}
+                      onSelectDiscontinued={handleSelectDiscontinued}
+                    />
+                  </ScrollScaleReveal>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed p-14 text-center text-muted-foreground">
+              <FolderOpen className="size-8 text-primary" aria-hidden="true" />
+              <p>{t("empty")}</p>
+            </div>
+          )}
+        </div>
 
-      <DiscontinuedProjectDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        projectTitle={selectedDiscontinued?.title ?? ""}
-        badgeLabel={t("discontinuedBadge")}
-        title={t("discontinuedModalTitle")}
-        description={t("discontinuedModalDescription", {
-          project: selectedDiscontinued?.title ?? "",
-        })}
-        closeLabel={t("discontinuedModalClose")}
-      />
-    </section>
+        <DiscontinuedProjectDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          projectTitle={selectedDiscontinued?.title ?? ""}
+          badgeLabel={t("discontinuedBadge")}
+          title={t("discontinuedModalTitle")}
+          description={t("discontinuedModalDescription", {
+            project: selectedDiscontinued?.title ?? "",
+          })}
+          closeLabel={t("discontinuedModalClose")}
+        />
+      </section>
+    </>
   );
 }
