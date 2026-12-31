@@ -288,6 +288,13 @@ export default async function middleware(request: NextRequest) {
     return response;
   }
 
+  if (pathname === "/gift-for-yui" || pathname.startsWith("/gift-for-yui/")) {
+    const response = NextResponse.next({ request: { headers: requestHeaders } });
+    response.headers.set("Content-Security-Policy", cspHeader);
+    response.headers.set("X-Frame-Options", "DENY");
+    return response;
+  }
+
   const modifiedRequest = new NextRequest(request.url, {
     headers: requestHeaders,
   });
