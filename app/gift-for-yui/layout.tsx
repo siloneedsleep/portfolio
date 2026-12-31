@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
+import { headers } from "next/headers";
+
+export const dynamic = "force-dynamic";
 
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],
@@ -26,11 +29,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function GiftForYuiLayout({
+export default async function GiftForYuiLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  await headers();
   return (
     <html
       lang="vi"
