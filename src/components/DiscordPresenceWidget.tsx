@@ -154,7 +154,18 @@ export function DiscordPresenceWidget({
     const largeSrc = resolveActivityAsset(activity.assets?.large_image, activity.application_id);
     const smallSrc = resolveActivityAsset(activity.assets?.small_image, activity.application_id);
     const isCode = /visual studio|vscode|cursor|neovim|intellij|webstorm/i.test(activity.name);
-    const elapsedMs = activity.timestamps?.start ? now - activity.timestamps.start : null;
+    const startTs = activity.timestamps?.start;
+    const endTs = activity.timestamps?.end;
+    const hasProgressBar = Boolean(startTs && endTs && endTs > startTs);
+    const durationMs = hasProgressBar ? Math.max(1, endTs! - startTs!) : 0;
+    const elapsedMs = startTs
+      ? hasProgressBar
+        ? Math.min(durationMs, Math.max(0, now - startTs))
+        : now - startTs
+      : null;
+    const progressPct = hasProgressBar && elapsedMs !== null
+      ? Math.min(100, (elapsedMs / durationMs) * 100)
+      : 0;
 
     return (
       <div className="rounded-xl border border-[#9F7374]/22 bg-[#21120F]/70 p-3.5 transition-colors hover:border-[#9F7374]/35">
@@ -190,7 +201,7 @@ export function DiscordPresenceWidget({
               <span className="truncate font-mono text-[10.5px] uppercase tracking-wider text-[#d4a5a6]">
                 {activityVerb(activity.type)}
               </span>
-              {elapsedMs !== null && elapsedMs >= 0 ? (
+              {!hasProgressBar && elapsedMs !== null && elapsedMs >= 0 ? (
                 <span className="shrink-0 font-mono text-[10px] tabular-nums text-[#b89b9b]/80">
                   {formatDuration(elapsedMs)}
                 </span>
@@ -205,6 +216,21 @@ export function DiscordPresenceWidget({
             ) : null}
           </div>
         </div>
+
+        {hasProgressBar && elapsedMs !== null ? (
+          <div className="mt-3 space-y-1.5">
+            <div className="h-[3px] w-full overflow-hidden rounded-full bg-[#9F7374]/20">
+              <div
+                className="h-full rounded-full bg-[#d4a5a6] transition-[width] duration-700 ease-linear"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <div className="flex justify-between font-mono text-[10px] tabular-nums text-[#b89b9b]/80">
+              <span>{formatDuration(elapsedMs)}</span>
+              <span>{formatDuration(durationMs)}</span>
+            </div>
+          </div>
+        ) : null}
       </div>
     );
   }
