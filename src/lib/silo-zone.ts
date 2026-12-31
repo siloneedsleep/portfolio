@@ -820,15 +820,15 @@ function hydrateConfigDoc(
         : base.game_playtime_enabled,
     game_interval_minutes:
       typeof doc.game_interval_minutes === "number" && Number.isFinite(doc.game_interval_minutes)
-        ? Math.max(5, Math.min(120, Math.trunc(doc.game_interval_minutes)))
+        ? Math.max(1, Math.min(120, Math.trunc(doc.game_interval_minutes)))
         : base.game_interval_minutes,
     game_batch_count:
       typeof doc.game_batch_count === "number" && Number.isFinite(doc.game_batch_count)
-        ? Math.max(1, Math.min(50, Math.trunc(doc.game_batch_count)))
+        ? Math.max(1, Math.min(250, Math.trunc(doc.game_batch_count)))
         : base.game_batch_count,
     game_hours_per_game:
       typeof doc.game_hours_per_game === "number" && Number.isFinite(doc.game_hours_per_game)
-        ? Math.max(0.25, Math.min(24, Number(doc.game_hours_per_game)))
+        ? Math.max(0.25, Math.min(48, Number(doc.game_hours_per_game)))
         : base.game_hours_per_game,
     game_fingerprint_enc:
       typeof doc.game_fingerprint_enc === "string" && doc.game_fingerprint_enc
@@ -846,11 +846,11 @@ function hydrateConfigDoc(
         : 0,
     game_claim_count:
       typeof doc.game_claim_count === "number" && Number.isFinite(doc.game_claim_count)
-        ? Math.max(1, Math.min(200, Math.trunc(doc.game_claim_count)))
+        ? Math.max(1, Math.min(500, Math.trunc(doc.game_claim_count)))
         : base.game_claim_count,
     game_claim_hours:
       typeof doc.game_claim_hours === "number" && Number.isFinite(doc.game_claim_hours)
-        ? Math.max(0.25, Math.min(24, Number(doc.game_claim_hours)))
+        ? Math.max(0.25, Math.min(48, Number(doc.game_claim_hours)))
         : base.game_claim_hours,
     presence_enabled:
       typeof doc.presence_enabled === "boolean" ? doc.presence_enabled : base.presence_enabled,
@@ -1603,27 +1603,27 @@ export async function updateAdminSiloZoneConfig(
 
   const game_interval_minutes =
     body.game_interval_minutes !== undefined
-      ? Math.max(5, Math.min(120, Math.trunc(Number(body.game_interval_minutes) || 15)))
+      ? Math.max(1, Math.min(120, Math.trunc(Number(body.game_interval_minutes) || 15)))
       : existing.game_interval_minutes;
 
   const game_batch_count =
     body.game_batch_count !== undefined
-      ? Math.max(1, Math.min(50, Math.trunc(Number(body.game_batch_count) || 1)))
+      ? Math.max(1, Math.min(250, Math.trunc(Number(body.game_batch_count) || 1)))
       : existing.game_batch_count;
 
   const game_hours_per_game =
     body.game_hours_per_game !== undefined
-      ? Math.max(0.25, Math.min(24, Number(body.game_hours_per_game) || 1))
+      ? Math.max(0.25, Math.min(48, Number(body.game_hours_per_game) || 1))
       : existing.game_hours_per_game;
 
   const game_claim_count =
     body.game_claim_count !== undefined
-      ? Math.max(1, Math.min(200, Math.trunc(Number(body.game_claim_count) || 5)))
+      ? Math.max(1, Math.min(500, Math.trunc(Number(body.game_claim_count) || 5)))
       : existing.game_claim_count;
 
   const game_claim_hours =
     body.game_claim_hours !== undefined
-      ? Math.max(0.25, Math.min(24, Number(body.game_claim_hours) || 1))
+      ? Math.max(0.25, Math.min(48, Number(body.game_claim_hours) || 1))
       : existing.game_claim_hours;
 
   const game_claim_nonce =

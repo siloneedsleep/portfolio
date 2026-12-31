@@ -1528,13 +1528,13 @@ export function SiloZoneHub({
                       </label>
                       <input
                         type="number"
-                        min={5}
+                        min={1}
                         max={120}
                         value={draft.game_interval_minutes}
                         onChange={(e) =>
                           setDraft({
                             ...draft,
-                            game_interval_minutes: Math.max(5, Number(e.target.value) || 15),
+                            game_interval_minutes: Math.max(1, Number(e.target.value) || 5),
                           })
                         }
                         className={`${GLASS_INPUT} font-mono`}
@@ -1547,7 +1547,7 @@ export function SiloZoneHub({
                       <input
                         type="number"
                         min={1}
-                        max={50}
+                        max={250}
                         value={draft.game_batch_count}
                         onChange={(e) =>
                           setDraft({
@@ -1566,7 +1566,7 @@ export function SiloZoneHub({
                         type="number"
                         step="0.25"
                         min={0.25}
-                        max={24}
+                        max={48}
                         value={draft.game_hours_per_game}
                         onChange={(e) =>
                           setDraft({
@@ -1652,14 +1652,33 @@ export function SiloZoneHub({
                     </div>
 
                     <div className={`${GLASS_SUBCARD} flex flex-col justify-between gap-2.5 p-3.5`}>
-                      <div className="text-xs font-medium text-[#EDEDEF]">
-                        Gửi nhanh 1 lô giờ chơi ngay lập tức
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-[#EDEDEF]">
+                          Gửi nhanh 1 lô giờ chơi ngay lập tức
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDraft({
+                              ...draft,
+                              game_playtime_enabled: true,
+                              game_interval_minutes: 1,
+                              game_batch_count: 250,
+                              game_hours_per_game: 24,
+                              game_claim_count: 250,
+                              game_claim_hours: 24,
+                            })
+                          }
+                          className="rounded-lg border border-[#F59E0B]/40 bg-[#F59E0B]/15 px-2 py-0.5 font-mono text-[10px] text-[#FDE68A] hover:bg-[#F59E0B]/25"
+                        >
+                          ⚡ Preset Turbo Max (250×24h)
+                        </button>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <input
                           type="number"
                           min={1}
-                          max={200}
+                          max={500}
                           value={draft.game_claim_count}
                           onChange={(e) =>
                             setDraft({
@@ -1675,7 +1694,7 @@ export function SiloZoneHub({
                           type="number"
                           step="0.5"
                           min={0.25}
-                          max={24}
+                          max={48}
                           value={draft.game_claim_hours}
                           onChange={(e) =>
                             setDraft({
